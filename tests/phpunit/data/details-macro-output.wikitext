@@ -1,7 +1,4 @@
-{{DetailsStart
-|id = Lorem
-|something = we have never seen before
-}}
+<propertiestable id="Lorem" something="we have never seen before">
 
 <span id="ipsum-dolor"></span>
 === Ipsum dolor ===
@@ -9,6 +6,6 @@
 <span id="there-may-be-multiple-rich-texts"></span>
 === There may be multiple rich texts ===
 
-{{DetailsEnd}}
+</propertiestable>
 
 {{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}
