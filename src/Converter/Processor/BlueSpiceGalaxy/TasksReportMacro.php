@@ -22,9 +22,6 @@ class TasksReportMacro extends StructuredMacroProcessorBase implements IUsesPlac
 
 	public const REQUIRED_EXTENSIONS = [ 'UnifiedTaskOverview' ];
 
-	/**
-	 * @param PlaceholderManager $placeholderManager
-	 */
 	public function __construct(
 		private readonly PlaceholderManager $placeholderManager
 	) {
