@@ -50,20 +50,12 @@ class ViewFileMacro extends StructuredMacroProcessorBase {
 			return;
 		}
 
-		$riFilename = $params['_riFilename'];
 		unset( $params['_riFilename'] );
-
-		// The attachment may live on another page (and space) than the current one.
-		$spaceId = $this->currentSpaceId;
-		$pageTitle = $params['_riPageTitle'] ?? $this->rawPageTitle;
-		if ( isset( $params['_riSpaceKey'] ) ) {
-			$spaceId = $this->dataLookup->getSpaceIdFromSpaceKey( $params['_riSpaceKey'] ) ?? $spaceId;
-		}
-		unset( $params['_riPageTitle'], $params['_riSpaceKey'] );
 
 		$filenameResolver = new FilenameResolver( $this->dataLookup, $this->migrationConfig );
 		[ 'title' => $targetFilename, 'isBroken' => $isBrokenLink ] =
-			$filenameResolver->resolve( $spaceId, $pageTitle, $riFilename );
+			$filenameResolver->resolveAttachment( $params['_riNode'], $this->currentSpaceId, $this->rawPageTitle );
+		unset( $params['_riNode'] );
 
 		// Insert filename first so the template renders params in the expected order.
 		$params = array_merge( [ 'filename' => $targetFilename ], $params );
@@ -114,15 +106,7 @@ class ViewFileMacro extends StructuredMacroProcessorBase {
 							if ( $attachmentNode->hasAttribute( 'ri:filename' ) ) {
 								$params['_riFilename'] = $attachmentNode->getAttribute( 'ri:filename' );
 							}
-							$pageEl = $attachmentNode->getElementsByTagName( 'page' )->item( 0 );
-							if ( $pageEl instanceof DOMElement ) {
-								if ( $pageEl->getAttribute( 'ri:content-title' ) !== '' ) {
-									$params['_riPageTitle'] = $pageEl->getAttribute( 'ri:content-title' );
-								}
-								if ( $pageEl->getAttribute( 'ri:space-key' ) !== '' ) {
-									$params['_riSpaceKey'] = $pageEl->getAttribute( 'ri:space-key' );
-								}
-							}
+							$params['_riNode'] = $attachmentNode;
 							if ( $attachmentNode->hasAttribute( 'ri:version-at-save' ) ) {
 								$params['version-at-save'] = $attachmentNode
 									->getAttribute( 'ri:version-at-save' );
