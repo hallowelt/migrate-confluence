@@ -83,6 +83,11 @@ class EscapePipesInTemplateBodyTest extends TestCase {
 				"{{Info|body = ###BREAK###\n{| class=\"{{Cls|a}}\"\n|-\n| x\n|}\n}}",
 				"{{Info|body = ###BREAK###\n{{{!}} class=\"{{Cls|a}}\"\n{{!}}-\n{{!}} x\n{{!}}}\n}}",
 			],
+			'cell attribute separator, link and nested template pipes' => [
+				"{{Info|body = ###BREAK###\n{| class=\"w\"\n|-\n| style=\"a\"| [[P|x]] {{Jira|key = K}}\n|}\n}}",
+				"{{Info|body = ###BREAK###\n{{{!}} class=\"w\"\n{{!}}-\n" .
+					"{{!}} style=\"a\"{{!}} [[P|x]] {{Jira|key = K}}\n{{!}}}\n}}",
+			],
 			'brace directly after table open is separated' => [
 				"{{Info|body = ###BREAK###\n{|}\n}}",
 				"{{Info|body = ###BREAK###\n{{{!}} }\n}}",
