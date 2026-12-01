@@ -1182,6 +1182,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$pageAttachments = $this->dataLookup->getPageAttachmentsForPageId( $this->pageId );
 		if ( !empty( $pageAttachments ) ) {
 			$mediaExludeList = $this->buildMediaExcludeList( $this->wikiText );
+			$historicalBodies = implode( "\n", $this->dataLookup->getHistoricalBodiesForPageId( $this->pageId ) );
 
 			$attachmentList = [];
 			foreach ( $pageAttachments as $attachment ) {
@@ -1194,6 +1195,13 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				}
 
 				if ( str_ends_with( $matches[2], '.unknown' ) ) {
+					continue;
+				}
+
+				// Files only used in past versions are migrated, but not listed on the current page
+				$needle = 'ri:filename="'
+					. htmlspecialchars( $attachment['original_attachment_filename'], ENT_COMPAT | ENT_XML1 ) . '"';
+				if ( str_contains( $historicalBodies, $needle ) ) {
 					continue;
 				}
 

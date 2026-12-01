@@ -4490,6 +4490,34 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns the bodies of all historical versions of a page.
+	 *
+	 * @param int $pageId
+	 * @return string[]
+	 */
+	public function getHistoricalBodiesForPageId( int $pageId ): array {
+		$stmt = $this->cachedPrepare(
+			'SELECT body_content_ids FROM pages WHERE original_version_id = :page_id'
+		);
+		$stmt->bindValue( ':page_id', $pageId, SQLITE3_INTEGER );
+		$result = $stmt->execute();
+		if ( $result === false ) {
+			return [];
+		}
+
+		$bodies = [];
+		foreach ( $this->fetchDbArray( $result ) as $row ) {
+			foreach ( json_decode( $row['body_content_ids'] ?? '[]', true ) ?: [] as $bodyContentId ) {
+				$body = $this->getBodyContentBodyByBodyContentId( (int)$bodyContentId );
+				if ( $body !== null ) {
+					$bodies[] = $body;
+				}
+			}
+		}
+		return $bodies;
+	}
+
+	/**
 	 * Inserts a user row, or updates an existing one (e.g. pre-populated from
 	 * a --usermap CSV file). The `wiki_user_name` of an existing row is kept
 	 * as-is; `email` and `properties` are always updated to the given values.

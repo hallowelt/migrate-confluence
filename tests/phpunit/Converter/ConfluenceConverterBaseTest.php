@@ -118,6 +118,31 @@ class ConfluenceConverterBaseTest extends TestCase {
 	}
 
 	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::addAdditionalAttachments
+	 */
+	public function testAttachmentsListSkipsFilesOnlyUsedInHistoricalVersions(): void {
+		$database = ( new WorkspaceDbMock() )->createEmpty();
+		$database->addPage( 1, 1, 'Page', 'page', 'Page', 'current', '', '', '2', -1, -1, [ 10 ], [], [], [] );
+		$database->addPage( 2, 1, 'Page', 'page', 'Page', 'historical', '', '', '1', 1, -1, [ 20 ], [], [], [] );
+		$database->addBodyContentBody( 10, '<ri:attachment ri:filename="new.png" />' );
+		$database->addBodyContentBody( 20, '<ri:attachment ri:filename="old &amp; gone.png" />' );
+		$database->addPageAttachment( 100, 1, 'old & gone.png', 'Old_gone.png' );
+		$database->addPageAttachment( 101, 1, 'unused.png', 'Unused.png' );
+
+		$converter = $this->newConverter();
+		$this->initMinimalPropertiesForProcessors( $converter );
+		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
+		$this->setProperty( $converter, 'pageId', 1 );
+		$this->setProperty( $converter, 'wikiText', '' );
+
+		$wikiText = ( new ReflectionMethod( ConfluenceConverterBase::class, 'addAdditionalAttachments' ) )
+			->invoke( $converter );
+
+		$this->assertStringContainsString( 'Unused.png', $wikiText );
+		$this->assertStringNotContainsString( 'Old_gone.png', $wikiText );
+	}
+
+	/**
 	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::matchesProfile
 	 */
 	public function testMatchesProfileIsFalseForBaseClass(): void {
