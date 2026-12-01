@@ -63,4 +63,30 @@ class EscapePipesInTemplateBodyTest extends TestCase {
 			],
 		];
 	}
+
+	/**
+	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\EscapePipesInTemplateBody::postprocess
+	 * @dataProvider provideTableOpenCases
+	 * @param string $input
+	 * @param string $expected
+	 */
+	public function testTableOpen( string $input, string $expected ): void {
+		$this->assertEquals( $expected, $this->postprocessor->postprocess( $input ) );
+	}
+
+	/**
+	 * @return array
+	 */
+	public static function provideTableOpenCases(): array {
+		return [
+			'nested template in table attributes' => [
+				"{{Info|body = ###BREAK###\n{| class=\"{{Cls|a}}\"\n|-\n| x\n|}\n}}",
+				"{{Info|body = ###BREAK###\n{{{!}} class=\"{{Cls|a}}\"\n{{!}}-\n{{!}} x\n{{!}}}\n}}",
+			],
+			'brace directly after table open is separated' => [
+				"{{Info|body = ###BREAK###\n{|}\n}}",
+				"{{Info|body = ###BREAK###\n{{{!}} }\n}}",
+			],
+		];
+	}
 }

@@ -123,10 +123,8 @@ class EscapePipesInTemplateBody implements IPostprocessor {
 	 * Replace pipe characters that are part of wikitable syntax with `{{!}}`.
 	 *
 	 * Rules:
-	 *  - `{|`  (table open) — becomes `{{(!}}`; a plain `{` in front of `{{!}}`
-	 *    would form an ambiguous `{{{` sequence that MediaWiki misparses as
-	 *    the start of a `{{{parameter}}}` placeholder, so the dedicated
-	 *    `{{(!}}` magic word/template is used instead.
+	 *  - `{|`  (table open) — becomes `{{{!}}`; this relies only on the core `{{!}}`
+	 *    magic word, as `{{(!}}` would need a template that is not defined.
 	 *  - `||`  (inline cell separator) — both pipes become `{{!}}{{!}}`
 	 *  - `|`   at the start of a line (row sep, cell, caption, close) — becomes `{{!}}`
 	 */
@@ -136,7 +134,12 @@ class EscapePipesInTemplateBody implements IPostprocessor {
 			// The table open may be preceded by whitespace, e.g. when it follows
 			// the body marker on the same line; that whitespace must be kept.
 			if ( preg_match( '/^(\s*)\{\|/', $line, $tableMatches ) ) {
-				$line = $tableMatches[1] . '{{(!}}' . substr( $line, strlen( $tableMatches[0] ) );
+				$rest = substr( $line, strlen( $tableMatches[0] ) );
+				// `{{{!}}}` would be parsed as a `{{{parameter}}}` placeholder
+				if ( strpos( $rest, '}' ) === 0 ) {
+					$rest = ' ' . $rest;
+				}
+				$line = $tableMatches[1] . '{{{!}}' . $rest;
 				continue;
 			}
 			// Replace inline cell separator first so the leading-pipe check still works.
