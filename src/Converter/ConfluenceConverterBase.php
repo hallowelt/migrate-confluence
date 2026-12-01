@@ -27,6 +27,7 @@ use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table;
+use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\UnwrapEmptyEmphasis;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
 use HalloWelt\MigrateConfluence\Converter\Processor\AcAdfExtensionGeneric;
 use HalloWelt\MigrateConfluence\Converter\Processor\AlignMacro;
@@ -1059,6 +1060,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapeWikiMarkup( $this->placeholderManager ),
 			new ProtectBareUrls( $this->placeholderManager ),
 			new SanitizeLinkContent(),
+			new UnwrapEmptyEmphasis(),
 			new HoistMacroFromHeading(),
 			new Table()
 		];
