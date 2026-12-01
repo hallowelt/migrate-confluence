@@ -37,21 +37,21 @@ class EscapePipesInTemplateBodyTest extends TestCase {
 	public static function provideTestCases(): array {
 		$fixtureDir = __DIR__ . '/EscapePipesInTemplateBody';
 		return [
-			'temlate with body attrib and with linebreak has escaped table (1)' => [
-				"$fixtureDir/temlate_with_body_with_linebreak-input.wikitext",
-				"$fixtureDir/temlate_with_body_with_linebreak-output.wikitext",
+			'template with body attrib and with linebreak has escaped table (1)' => [
+				"$fixtureDir/template_with_body_with_linebreak-input.wikitext",
+				"$fixtureDir/template_with_body_with_linebreak-output.wikitext",
 			],
-			'temlate with body attrib and without linebreak has escaped table (2)' => [
-				"$fixtureDir/temlate_with_body_without_linebreak-input.wikitext",
-				"$fixtureDir/temlate_with_body_without_linebreak-output.wikitext",
+			'template with body attrib and without linebreak has escaped table (2)' => [
+				"$fixtureDir/template_with_body_without_linebreak-input.wikitext",
+				"$fixtureDir/template_with_body_without_linebreak-output.wikitext",
 			],
-			'temlate without body attrib and with linebreak has escaped table (3)' => [
-				"$fixtureDir/temlate_without_body_with_linebreak-input.wikitext",
-				"$fixtureDir/temlate_without_body_with_linebreak-output.wikitext",
+			'template without body attrib and with linebreak has escaped table (3)' => [
+				"$fixtureDir/template_without_body_with_linebreak-input.wikitext",
+				"$fixtureDir/template_without_body_with_linebreak-output.wikitext",
 			],
-			'temlate without body attrib and without linebreak has escaped table (4)' => [
-				"$fixtureDir/temlate_without_body_without_linebreak-input.wikitext",
-				"$fixtureDir/temlate_without_body_without_linebreak-output.wikitext",
+			'template without body attrib and without linebreak has escaped table (4)' => [
+				"$fixtureDir/template_without_body_without_linebreak-input.wikitext",
+				"$fixtureDir/template_without_body_without_linebreak-output.wikitext",
 			],
 			'template without table stays unchanged (5)' => [
 				"$fixtureDir/template_without_table-input.wikitext",

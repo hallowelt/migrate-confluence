@@ -1,4 +1,0 @@
-{| class="wikitable"
-|-
-| A || B
-|}
