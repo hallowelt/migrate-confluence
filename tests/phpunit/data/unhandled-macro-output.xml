@@ -1,16 +1,16 @@
 <xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">
 <p>
-		<div class="ac-align">convert:placeholder=0[[Category:Broken_macro/align]]</div>
+		convert:placeholder=0[[Category:Broken_macro/align]]
 	</p>
 	<p>sit amet</p>
 <p>
-		<div class="ac-toc">convert:placeholder=1[[Category:Broken_macro/toc]]</div>
+		convert:placeholder=1[[Category:Broken_macro/toc]]
 	</p>
 	<p>Lorem ipsum</p>
-	 <div class="ac-table-filter">convert:placeholder=2[[Category:Broken_macro/table-filter]]</div>
-	<div class="ac-viewxls">convert:placeholder=3[[Category:Broken_macro/viewxls]]</div>
+	 convert:placeholder=2[[Category:Broken_macro/table-filter]]
+	convert:placeholder=3[[Category:Broken_macro/viewxls]]
 <p>
-		<div class="ac-tasks-report-macro">convert:placeholder=4[[Category:Broken_macro/tasks-report-macro]]</div>
+		convert:placeholder=4[[Category:Broken_macro/tasks-report-macro]]
 	</p>
-	<div class="ac-tasks-report-macro">convert:placeholder=5[[Category:Broken_macro/tasks-report-macro]]</div>
+	convert:placeholder=5[[Category:Broken_macro/tasks-report-macro]]
 </xml>
