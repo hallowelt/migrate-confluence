@@ -123,7 +123,7 @@ class EscapePipesInTemplateBody implements IPostprocessor {
 	 * Replace pipe characters that are part of wikitable syntax with `{{!}}`.
 	 *
 	 * Rules:
-	 *  - `{|`  (table open at line start) — becomes `{{{!}}`; this relies only on the core
+	 *  - `{|`  (table open) — becomes `{{{!}}`, on its own line; this relies only on the core
 	 *    `{{!}}` magic word, as `{{(!}}` would need a template that is not defined.
 	 *  - every other `|` that is not inside a `[[link]]` or nested `{{template}}`
 	 *    (row sep, cell, caption, close, `||`, and the `attrs | content` cell
@@ -137,20 +137,21 @@ class EscapePipesInTemplateBody implements IPostprocessor {
 		foreach ( $lines as &$line ) {
 			$out = '';
 			$len = strlen( $line );
-			$i = 0;
-			// The table open may be preceded by whitespace, e.g. when it follows
-			// the body marker on the same line; that whitespace must be kept.
-			if ( $braceDepth === 0 && $linkDepth === 0 && preg_match( '/^(\s*)\{\|/', $line, $m ) ) {
-				$i = strlen( $m[0] );
-				$out = $m[1] . '{{{!}}';
-				// `{{{!}}}` would be parsed as a `{{{parameter}}}` placeholder
-				if ( $i < $len && $line[$i] === '}' ) {
-					$out .= ' ';
-				}
-			}
-			for ( ; $i < $len; $i++ ) {
+			for ( $i = 0; $i < $len; $i++ ) {
 				$two = substr( $line, $i, 2 );
-				if ( $two === '{{' ) {
+				if ( $two === '{|' && $braceDepth === 0 && $linkDepth === 0 ) {
+					// MediaWiki only detects a table open at the start of a line, so a
+					// nested table following a cell marker has to be moved to its own line.
+					if ( trim( $out ) !== '' ) {
+						$out = rtrim( $out, " \t" ) . "\n";
+					}
+					$out .= '{{{!}}';
+					// `{{{!}}}` would be parsed as a `{{{parameter}}}` placeholder
+					if ( ( $line[$i + 2] ?? '' ) === '}' ) {
+						$out .= ' ';
+					}
+					$i++;
+				} elseif ( $two === '{{' ) {
 					$braceDepth++;
 					$out .= $two;
 					$i++;

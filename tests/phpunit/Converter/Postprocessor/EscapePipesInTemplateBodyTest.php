@@ -88,6 +88,11 @@ class EscapePipesInTemplateBodyTest extends TestCase {
 				"{{Info|body = ###BREAK###\n{{{!}} class=\"w\"\n{{!}}-\n" .
 					"{{!}} style=\"a\"{{!}} [[P|x]] {{Jira|key = K}}\n{{!}}}\n}}",
 			],
+			'nested table after cell marker moves to own line' => [
+				"{{Info|body = ###BREAK###\n{| class=\"o\"\n|-\n| {| class=\"i\"\n|-\n| x\n|}\n| y\n|}\n}}",
+				"{{Info|body = ###BREAK###\n{{{!}} class=\"o\"\n{{!}}-\n{{!}}\n{{{!}} class=\"i\"\n" .
+					"{{!}}-\n{{!}} x\n{{!}}}\n{{!}} y\n{{!}}}\n}}",
+			],
 			'brace directly after table open is separated' => [
 				"{{Info|body = ###BREAK###\n{|}\n}}",
 				"{{Info|body = ###BREAK###\n{{{!}} }\n}}",
