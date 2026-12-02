@@ -3,6 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Converter;
 
 use DOMDocument;
+use DOMXPath;
 use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
@@ -12,17 +13,9 @@ class UnhandledMacroConverter extends ConversionHelper implements IProcessor, IU
 	) {
 	}
 
-	/**
-	 * @param DOMDocument $dom
-	 * @return void
-	 */
 	public function process( DOMDocument $dom ): void {
-		$this->handle( 'macro', $dom );
-		$this->handle( 'structured-macro', $dom );
-	}
-
-	private function handle( string $type, DOMDocument $dom ): void {
-		$macros = $dom->getElementsByTagName( $type );
+		$xpath = new DOMXPath( $dom );
+		$macros = $xpath->query( '//*[local-name()="macro" or local-name()="structured-macro"]' );
 
 		$nonLiveList = [];
 		foreach ( $macros as $macro ) {
@@ -31,28 +24,26 @@ class UnhandledMacroConverter extends ConversionHelper implements IProcessor, IU
 
 		foreach ( $nonLiveList as $macro ) {
 			$macroName = $macro->getAttribute( 'ac:name' );
+			$fragment = $dom->createDocumentFragment();
 
-			$replacement = $macro->ownerDocument->createElement( 'div' );
-			$replacement->setAttribute( 'class', 'ac-' . $macroName );
-
-			$replacement->appendChild(
+			$fragment->appendChild(
 				$this->createTextNode(
-					$replacement->ownerDocument,
+					$dom,
 					$this->placeholderManager->getPlaceholder(
-						"<!--" . $macro->ownerDocument->saveXML( $macro ) . "-->" ),
+						"<!--" . $dom->saveXML( $macro ) . "-->" ),
 					__METHOD__
 				)
 			);
 
-			$replacement->appendChild(
+			$fragment->appendChild(
 				$this->createTextNode(
-					$replacement->ownerDocument,
+					$dom,
 					$this->getCategoryBrokenMacro( $macroName ),
 					__METHOD__
 				)
 			);
 
-			$macro->parentNode->replaceChild( $replacement, $macro );
+			$macro->parentNode->replaceChild( $fragment, $macro );
 		}
 	}
 }

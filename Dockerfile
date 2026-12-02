@@ -25,6 +25,15 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 #
 FROM php:8.5.11-cli-alpine
 
+# symlink vi to vim
+RUN printf '#!/bin/sh\nexec /bin/vi "$@"\n' > /usr/local/bin/vim && \
+    chmod +x /usr/local/bin/vim
+ENV EDITOR=vim
+ENV VISUAL=vim
+
+# install xmllint as debugging helper
+RUN apk add --no-cache libxml2-utils
+
 # install pandoc
 COPY --from=pandoc/minimal:3.11.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
 RUN ln -sf /usr/local/bin/pandoc /usr/local/bin/pandoc-server
