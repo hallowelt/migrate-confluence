@@ -20,6 +20,7 @@ use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTemplate;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixTableCellValign;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\InvalidContentCategories;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\NestedHeadings;
+use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveEmptyTextFormatting;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveMultipleLinebreaks;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\EscapeWikiMarkup;
@@ -855,6 +856,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapePipesInTemplateBody(),
 			new FixTableCellValign(),
 			new FixMultilineTable(),
+			new RemoveEmptyTextFormatting(),
 			new RemoveMultipleLinebreaks(),
 			new AddDisplayTitle( $this->confluencePageTitle, $this->wikiPageTitle ),
 		];
