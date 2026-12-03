@@ -20,21 +20,9 @@ class AttachmentLink extends LinkProcessorBase {
 	 * @return void
 	 */
 	protected function doProcessLink( DOMElement $node ): void {
-		$riFilename = $node->getAttribute( 'ri:filename' );
-		$spaceId = $this->ensureSpaceId( $node ) ?? 0;
-		// TODO: Log if spaceId is null, but we should be able to
-		// resolve the filename without spaceId as well, so we can continue processing
-
-		$nestedPageEl = $node->getElementsByTagName( 'page' )->item( 0 );
-
-		$rawPageTitle = $this->rawPageTitle;
-		if ( $nestedPageEl instanceof DOMElement ) {
-			$rawPageTitle = $nestedPageEl->getAttribute( 'ri:content-title' );
-		}
-
 		$filenameResolver = new FilenameResolver( $this->dataLookup, $this->migrationConfig );
 		[ 'title' => $targetFilename, 'isBroken' => $isBrokenLink ] =
-			$filenameResolver->resolve( $spaceId, $rawPageTitle, $riFilename );
+			$filenameResolver->resolveAttachment( $node, $this->currentSpaceId, $this->rawPageTitle );
 
 		$linkParts = [ $targetFilename ];
 		$this->getLinkBody( $node, $linkParts );
@@ -50,26 +38,6 @@ class AttachmentLink extends LinkProcessorBase {
 		}
 
 		$this->replaceLink( $node, $replacement );
-	}
-
-	/**
-	 * @param DOMElement $node
-	 * @return int|null
-	 */
-	private function ensureSpaceId( DOMElement $node ): ?int {
-		$spaceId = $this->currentSpaceId;
-		$pageNode = $node->getElementsByTagName( 'page' )->item( 0 );
-
-		if ( !$pageNode ) {
-			return $spaceId;
-		}
-		$spaceKey = $pageNode->getAttribute( 'ri:space-key' );
-
-		if ( !empty( $spaceKey ) ) {
-			$spaceId = $this->dataLookup->getSpaceIdFromSpaceKey( $spaceKey );
-		}
-
-		return $spaceId;
 	}
 
 	/**

@@ -50,12 +50,12 @@ class ViewFileMacro extends StructuredMacroProcessorBase {
 			return;
 		}
 
-		$riFilename = $params['_riFilename'];
 		unset( $params['_riFilename'] );
 
 		$filenameResolver = new FilenameResolver( $this->dataLookup, $this->migrationConfig );
 		[ 'title' => $targetFilename, 'isBroken' => $isBrokenLink ] =
-			$filenameResolver->resolve( $this->currentSpaceId, $this->rawPageTitle, $riFilename );
+			$filenameResolver->resolveAttachment( $params['_riNode'], $this->currentSpaceId, $this->rawPageTitle );
+		unset( $params['_riNode'] );
 
 		// Insert filename first so the template renders params in the expected order.
 		$params = array_merge( [ 'filename' => $targetFilename ], $params );
@@ -106,6 +106,7 @@ class ViewFileMacro extends StructuredMacroProcessorBase {
 							if ( $attachmentNode->hasAttribute( 'ri:filename' ) ) {
 								$params['_riFilename'] = $attachmentNode->getAttribute( 'ri:filename' );
 							}
+							$params['_riNode'] = $attachmentNode;
 							if ( $attachmentNode->hasAttribute( 'ri:version-at-save' ) ) {
 								$params['version-at-save'] = $attachmentNode
 									->getAttribute( 'ri:version-at-save' );
