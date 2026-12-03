@@ -1,0 +1,15 @@
+<propertiestable id="releases">
+{| class="wikitable"
+|-
+! Release
+! Owner
+! Target date
+|-
+| 2.4
+| Platform team
+| Q3 2024
+|}
+
+</propertiestable>
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

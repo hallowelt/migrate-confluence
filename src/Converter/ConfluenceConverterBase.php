@@ -690,7 +690,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				$this->placeholderManager
 			),
 			new ExpandMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new DetailsMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
+			new DetailsMacro( $this->placeholderManager ),
 			new DetailsSummaryMacro(),
 			new AlignMacro(),
 			new TmMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),

@@ -1,0 +1,24 @@
+Introduction text before the page properties.
+
+<propertiestable id="control" hidden="true">
+
+<span id="control-details"></span>
+=== Control details ===
+
+{| class="wikitable wrapped"
+|-
+! Control owner
+| [[User:UserA|UserA]]
+|-
+! Due date
+| <datetime>2024-03-15</datetime>
+|-
+! Status
+| In progress
+|}
+
+</propertiestable>
+
+Text after the page properties.
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

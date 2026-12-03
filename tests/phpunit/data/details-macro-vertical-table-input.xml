@@ -1,0 +1,35 @@
+<xml xmlns:ac="sample_namespace" xmlns:ri="sample_namespace">
+    <p>Introduction text before the page properties.</p>
+    <ac:structured-macro ac:name="details" ac:schema-version="1" ac:macro-id="0b6c1f4e-8a1d-4a2b-9a62-3f0d7c2f5e11">
+        <ac:parameter ac:name="id">control</ac:parameter>
+        <ac:parameter ac:name="hidden">true</ac:parameter>
+        <ac:rich-text-body>
+            <h3>Control details</h3>
+            <table class="wrapped">
+                <colgroup>
+                    <col />
+                    <col />
+                </colgroup>
+                <tbody>
+                    <tr>
+                        <th>Control owner</th>
+                        <td>
+                            <p><ac:link><ri:user ri:userkey="8a24c45f93bbe67901943c7033640000" /></ac:link></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Due date</th>
+                        <td>
+                            <p><time datetime="2024-03-15" /></p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th>Status</th>
+                        <td>In progress</td>
+                    </tr>
+                </tbody>
+            </table>
+        </ac:rich-text-body>
+    </ac:structured-macro>
+    <p>Text after the page properties.</p>
+</xml>
