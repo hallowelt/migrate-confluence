@@ -65,11 +65,11 @@ class FilenameResolver {
 
 		$page = $riAttachment->getElementsByTagName( 'page' )->item( 0 );
 		if ( $page instanceof DOMElement ) {
-			if ( $page->getAttribute( 'ri:content-title' ) !== '' ) {
+			if ( !empty( $page->getAttribute( 'ri:content-title' ) ) ) {
 				$pageTitle = $page->getAttribute( 'ri:content-title' );
 			}
 			$spaceKey = $page->getAttribute( 'ri:space-key' );
-			if ( $spaceKey !== '' ) {
+			if ( !empty( $spaceKey ) ) {
 				$resolved = $this->dataLookup->getSpaceIdFromSpaceKey( $spaceKey );
 				$unknownSpace = $resolved === null;
 				$spaceId = $resolved ?? 0;
