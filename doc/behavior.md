@@ -100,6 +100,9 @@ skipping its <n> history versions.`) in the `logging` table.
 Older versions of a current attachment are not migrated as separate files. With
 `include-history` enabled they are uploaded as revisions of the one wiki file page.
 
+A current attachment that is referenced only in an older version of its page (not in the
+current content) is still migrated as a file, but is not listed in the page's attachments list.
+
 If several current attachments of the same wiki would get the same file title, the one
 with the newest modification date keeps the plain title. The others get a suffix like `-(1)`,
 ordered by attachment ID.
