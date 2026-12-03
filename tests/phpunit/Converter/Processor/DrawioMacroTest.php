@@ -176,6 +176,61 @@ XML;
 	}
 
 	/**
+	 * Regression test: the original attachment names are "Diagram. " (data) and "Diagram. .png"
+	 * (image). The wiki titles lose the space ("PageTitle-Diagram." / "PageTitle-Diagram..png"), and
+	 * the template must receive "PageTitle-Diagram." (it appends ".png" itself).
+	 *
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\DrawioMacro::process
+	 * @dataProvider provideDiagramNamesWithSpace
+	 * @param string $diagramName
+	 * @return void
+	 */
+	public function testDiagramNameWithSpaceAfterDot( string $diagramName ): void {
+		$this->tempDir = dirname( __DIR__, 3 ) . '/.tmp/drawio-dot-test-' . uniqid();
+		mkdir( $this->tempDir, 0755, true );
+
+		$dataDir = dirname( __DIR__, 2 ) . '/Utility/DrawIOFileHandler/data';
+		$db = ( new WorkspaceDbMock() )->createWithDrawioAttachments(
+			1,
+			'DiagramPage',
+			'Diagram. ',
+			$dataDir . '/diagram.drawio',
+			'Diagram. .png',
+			$dataDir . '/diagram.drawio.png',
+			'Diagram.. ',
+			'Diagram..png'
+		);
+
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<xml xmlns:ac="some" xmlns:ri="thing">'
+			. '<ac:structured-macro ac:name="drawio" ac:schema-version="1" ac:macro-id="t">'
+			. '<ac:parameter ac:name="diagramName">' . $diagramName . '</ac:parameter>'
+			. '</ac:structured-macro></xml>'
+		);
+
+		$placeholderManager = new PlaceholderManager();
+		$processor = new DrawioMacro(
+			$this->createConverterDataWriter(),
+			new DBConversionDataLookup( $db ),
+			new ConversionDataWriter( $this->tempDir ),
+			1,
+			'DiagramPage',
+			$placeholderManager
+		);
+		$processor->process( $dom );
+		$this->resolvePlaceholders( $dom, $placeholderManager );
+
+		$this->assertMatchesRegularExpression( '/diagramName=DiagramPage-Diagram\.\s/', $dom->saveXML() );
+	}
+
+	public static function provideDiagramNamesWithSpace(): array {
+		return [
+			'with trailing space' => [ 'Diagram. ' ],
+		];
+	}
+
+	/**
 	 * @param int $spaceId
 	 * @param string $input
 	 * @param string $output

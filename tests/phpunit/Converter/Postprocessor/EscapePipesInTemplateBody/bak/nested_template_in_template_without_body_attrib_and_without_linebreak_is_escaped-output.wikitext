@@ -1,6 +1,0 @@
-{{Info|{{Bold|text}}}}
-
-{{Info|{{(!}} class="wikitable"\n
-{{!}}-\n
-{{!}} {{Bold|text}} {{!}}{{!}} B\n
-{{!}}}}}

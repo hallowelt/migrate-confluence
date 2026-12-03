@@ -1,15 +1,15 @@
 {{Info###BREAK###|body = ###BREAK###
-{{(!}} class="wikitable"
+{{{!}} class="wikitable"
 {{!}}-
 {{!}} {{Bold|text}} {{!}}{{!}} B
 {{!}}}}}
 
-{{Info###BREAK###|body =###BREAK### {{(!}} class="wikitable"
+{{Info###BREAK###|body =###BREAK### {{{!}} class="wikitable"
 {{!}}-
 {{!}} {{Bold|text}} {{!}}{{!}} B
 {{!}}}}}
 
-{{Info###BREAK###| body=###BREAK###{{(!}} class="wikitable"
+{{Info###BREAK###| body=###BREAK###{{{!}} class="wikitable"
 {{!}}-
 {{!}} {{Bold|text}} {{!}}{{!}} B
 {{!}}}}}
