@@ -14,10 +14,23 @@ unchanged.
 ## Blocking
 
 ### Q1. Deleted content
-- The XML export has 2 pages with `contentStatus=deleted`. The CSV has none.
-- No code under `src` refers to deleted content. Downstream queries already use `content_status = 'current'`, so it is probably ignored today.
-- **Proposal:** accept the loss and log one info line, "CSV export contains no deleted content".
-- **Decide:** is that acceptable under the "no silent loss" rule?
+- Goal: a near-identical `workspace.sqlite` for XML and CSV exports of the same space.
+- **Findings** (showcase `Exp1`, XML vs CSV of the same space, 2026-12-03):
+  - The XML has 10 deleted objects: 5 Pages ("This will be deleted", "This will be purged", "A", 2 templates), 4 CustomContent and 1 Attachment.
+  - The CSV contains **none of the deleted pages or custom content** (trashed and purged look the same). Their 9 body contents and about 19 content properties are also absent.
+  - The CSV **does** contain the deleted attachment (`content_status = deleted`).
+  - Statuses seen in all samples: `current`, `draft`, `deleted`. An older XML export also had one `archived`. How CSV represents archiving is unverified.
+- **Downstream behavior:**
+  - Most queries, title extraction, comments, body-ID fallback and sidebar filter on `current` or skip other statuses. `LogSkippedDeletedAttachments` logs deleted attachments.
+  - Exception: `TitleBuilder` walks the parent chain over **all** `pages` rows, and lookups by page id (wiki title, Confluence title, space id, `pageIdExists`) do not filter by status. A current page under a deleted parent would get a different wiki title if the parent row is missing.
+  - In all showcase XML files, no current object has a non-current parent or container, so output would not change there.
+- **Proposal:**
+  1. Store `content_status` verbatim, including `deleted` where the CSV has it.
+  2. Accept that deleted pages and custom content are absent from the CSV. Log one info line per unit.
+  3. Log every current page whose parent id is not found in the CSV, so the gap is visible.
+  4. Add a synthetic test: a current child of a deleted parent, wiki titles with and without the parent row.
+  5. Keep the XML path unchanged. Whether to drop deleted rows in both formats can be decided later.
+- **Decide:** is the residual DB difference (deleted pages and custom content) acceptable under the "no silent loss" rule?
 
 ### Q2. User mentions in page bodies
 - Cloud CSV bodies use `ri:account-id`. The converter reads only `ri:userkey`, so every mention becomes a broken link.
@@ -28,18 +41,30 @@ unchanged.
   - Body content stays untouched.
   - Several converter classes change, and the format leaks into later steps.
 - **Decide:** A or B.
+- **Findings** (showcase `Exp1`, XML vs CSV, 2026-12-03):
+  - XML body: `<ri:user ri:userkey="712020:e317…"/>`. CSV body: `<ri:user ri:account-id="712020:e317…" ri:local-id="…"/>`. After A the CSV body is not byte-identical (extra attributes) but converts identically.
+  - In this Cloud sample the XML `userkey` equals the account id, so using the account id as key matches the XML. Old Server-era users (e.g. `8a7f808a…`) have a different key and need `user_mapping`.
+  - Option A does **not** make the `users` table identical: XML 6 users, CSV 5 (the user mentioned in the body, `712020:e317…`, is missing in `user_mapping`).
+  - Usernames differ for some users: `712020:42edc1f6…` is `daniel.riedmueller@hallowelt.com` in the XML and the account id in the CSV. The two add-on users also differ (account id in the XML, `addon_…` in the CSV). So wiki user names (`makeMWUserName`) differ for those users. Email is absent in both.
+  - A mention of a user missing in the CSV falls back to the raw account id, which matches the XML in this sample.
+- **Proposal:** A. Identical user rows are impossible because the export lacks the data; a `--usermap` is needed for readable names either way.
 
 ### Q3. Drafts and history
-- In the sample, the CSV has 28 draft rows and the XML 17. The cause is unexplained.
+- In the research sample, the CSV has 28 draft rows and the XML 17. The cause is unexplained.
+- Showcase `Exp1` shows the same pattern: the CSV has 5 draft pages (with bodies) that the XML lacks, each a draft of a page that exists in both. The XML has no drafts the CSV lacks. So the difference looks systematic, not caused by edits between exports. The `DATABASE` and `EMBED` content types (CSV) are exported as `Page` in the XML.
 - Proposed rule: historical version = `prevver` set and `content_status = current`. Drafts are excluded, as in the XML.
 - **Decide:** confirm the rule, and confirm whether the sample exports were meant to be equal.
 
 ### Q4. `ext-zlib`
 - The `*.csv.gz` files in the sample are plain text (0 of 56 have the gzip magic bytes).
-- Real gzip files may appear in other exports.
-- **Option 1:** don't add the extension. Read plain files, and fail with a clear error on real gzip.
-- **Option 2:** add `ext-zlib` to `composer.json` `require`, so both work.
+- Real gzip files appear in **site backup** CSV exports (not verified here; no sample).
+- **Two CSV flavors:**
+  - **Space export** (our sample): `*.csv.gz` files are plain text. This is the focus of the current work.
+  - **Site backup**: real gzipped files. It would be handled by another source adapter later (same layering as the DB source: `IExportSource` plus a table reader), and it may differ in layout and content scope. This is out of scope for now.
+- **Option 1:** don't add the extension. Read plain files, and fail with a clear error on real gzip. Sufficient for space exports.
+- **Option 2:** add `ext-zlib` to `composer.json` `require`, so both work. Needed once the site backup adapter is built.
 - Adding it is a manifest change and needs approval. Q9 may bring similar extension requirements for DB drivers.
+- **Proposal:** Option 1 for now. The table reader keeps the gzip sniffing, so the site backup adapter only needs `ext-zlib` added later.
 - **Decide:** Option 1 or 2.
 
 ## DB source

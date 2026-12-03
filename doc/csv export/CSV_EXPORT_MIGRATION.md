@@ -43,10 +43,10 @@ Status legend: `[ ]` open, `[~]` in progress, `[x]` done, `[!]` blocked / needs 
 
 ## Open questions / decisions
 
-- [ ] Q1: Is dropping deleted content acceptable (CSV has none)?
-- [ ] Q2: Approve additive `ri:userkey` rewrite in analyze (instead of converter lookup)?
+- [ ] Q1: Is the residual difference acceptable? CSV has no deleted pages/custom content (it does keep deleted attachments). See DECISIONS.md for findings and proposal.
+- [ ] Q2: Approve additive `ri:userkey` rewrite in analyze (proposal A; `users` table still differs, see DECISIONS.md).
 - [ ] Q3: Draft rows (CSV 28 vs XML 17 in sample): confirm rule historical = `prevver` set + `content_status = current`.
-- [ ] Q4: May `ext-zlib` be added to `composer.json`? (Files in sample are plain text despite `.csv.gz`; without zlib: read plain, fail clearly on real gzip.)
+- [ ] Q4: May `ext-zlib` be added to `composer.json`? Space exports (focus) are plain text; site backup CSV has real gzip and would be a separate adapter later. Proposal: Option 1 (no zlib) for now.
 - [ ] Q5: Provide anonymized CSV snippets for BLOGPOST, page templates, labels in my/team namespaces.
 - [ ] Q6: Log messages using `xmlReader->baseURI`: neutral description, empty, or keep?
 - [ ] Q7: Whiteboard payloads / page restrictions (`content_permissions`) as later enhancement ticket?
@@ -86,6 +86,10 @@ Status legend: `[ ]` open, `[~]` in progress, `[x]` done, `[!]` blocked / needs 
 - [ ] Value normalization
 - [ ] Attachment own-id layout flag + tests (3 versions fixture)
 - [ ] `ri:userkey` addition + tests
+- [ ] Store `content_status` verbatim; log current pages whose parent id is missing; info line when no deleted content
+- [ ] Map CSV content types `DATABASE` and `EMBED` to `Page` (new, seen in showcase `Exp1`); log unknown types
+- [ ] Test: current child of a deleted parent (wiki titles with/without parent row)
+- [ ] Find out how archived pages are represented in XML and CSV (unverified)
 - [ ] Completeness check vs `space_export_counts.csv.gz`, skip/unknown-type logging
 
 ### 3b. DB source (later)
@@ -106,3 +110,4 @@ Status legend: `[ ]` open, `[~]` in progress, `[x]` done, `[!]` blocked / needs 
 | 2026-11-25 | Tracking document created.                                              |
 | 2026-11-30 | Research added. Decided: Option A, analyze-only scope, keep step names. |
 | 2026-12-02 | New requirement: pluggable sources incl. direct DB access; layering added. |
+| 2026-12-03 | Compared showcase `Exp1` XML vs CSV: CSV lacks deleted pages/custom content, has extra drafts, new types DATABASE/EMBED. Q1/Q3 updated. |
