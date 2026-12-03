@@ -20,6 +20,7 @@ use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTemplate;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixTableCellValign;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\InvalidContentCategories;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\NestedHeadings;
+use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveEmptyTextFormatting;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveMultipleLinebreaks;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\EscapeWikiMarkup;
@@ -27,7 +28,6 @@ use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\UnwrapEmptyEmphasis;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
 use HalloWelt\MigrateConfluence\Converter\Processor\AcAdfExtensionGeneric;
 use HalloWelt\MigrateConfluence\Converter\Processor\AlignMacro;
@@ -403,9 +403,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		$unhandledMacroProcessor = new UnhandledMacroConverter( $this->placeholderManager );
 		$unhandledMacroProcessor->process( $dom );
-
-		// Macros are now invisible comments plus categories, so formatting around them is empty
-		( new UnwrapEmptyEmphasis( $this->placeholderManager ) )->preprocess( $dom );
 
 		$xpath = new DOMXPath( $dom );
 		$xpath->registerNamespace( 'ac', 'some' );
@@ -858,6 +855,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapePipesInTemplateBody(),
 			new FixTableCellValign(),
 			new FixMultilineTable(),
+			new RemoveEmptyTextFormatting(),
 			new RemoveMultipleLinebreaks(),
 			new AddDisplayTitle( $this->confluencePageTitle, $this->wikiPageTitle ),
 		];
@@ -1063,7 +1061,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapeWikiMarkup( $this->placeholderManager ),
 			new ProtectBareUrls( $this->placeholderManager ),
 			new SanitizeLinkContent(),
-			new UnwrapEmptyEmphasis(),
 			new HoistMacroFromHeading(),
 			new Table()
 		];
