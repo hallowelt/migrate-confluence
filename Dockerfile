@@ -1,7 +1,7 @@
 #
 # Build Step
 #
-FROM composer:2.10.3 AS build
+FROM composer:2.11.3 AS build
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 #
 # Main Image
 #
-FROM php:8.5.11-cli-alpine
+FROM php:8.5.13-cli-alpine
 
 # symlink vi to vim
 RUN printf '#!/bin/sh\nexec /bin/vi "$@"\n' > /usr/local/bin/vim && \
@@ -35,7 +35,7 @@ ENV VISUAL=vim
 RUN apk add --no-cache libxml2-utils
 
 # install pandoc
-COPY --from=pandoc/minimal:3.11.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
+COPY --from=pandoc/minimal:3.14.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
 RUN ln -sf /usr/local/bin/pandoc /usr/local/bin/pandoc-server
 
 # set our php.ini settings
