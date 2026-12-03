@@ -41,6 +41,16 @@ class PlaceholderManager {
 	}
 
 	/**
+	 * get the original string behind a placeholder
+	 *
+	 * @param string $placeholder
+	 * @return string|null null if the placeholder is unknown
+	 */
+	public function getOriginal( string $placeholder ): ?string {
+		return $this->placeholders[ $placeholder ] ?? null;
+	}
+
+	/**
 	 * replace all placeholders to their original values
 	 *
 	 * strtr() does a bit of magic under the hood by replacing the longest

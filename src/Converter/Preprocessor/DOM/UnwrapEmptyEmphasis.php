@@ -5,17 +5,28 @@ namespace HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM;
 use DOMDocument;
 use DOMElement;
 use HalloWelt\MigrateConfluence\Converter\IDomPreprocessor;
+use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
- * Removes bold/italic wrappers that contain only line breaks or whitespace.
+ * Removes bold/italic wrappers that contain only line breaks, whitespace or
+ * invisible broken-macro output (hidden comment and broken-macro category).
  *
- * Wikitext quotes around a bare <br /> render as stray apostrophes.
- * The content (the line breaks) is kept, only the formatting is dropped.
+ * Wikitext quotes around such content render as stray apostrophes.
+ * The content is kept, only the formatting is dropped.
  */
 class UnwrapEmptyEmphasis implements IDomPreprocessor {
 
 	/** @var string[] */
 	private const TAGS = [ 'strong', 'b', 'em', 'i' ];
+
+	/**
+	 * @param PlaceholderManager|null $placeholderManager Needed to recognize placeholders of
+	 *  hidden comments; without it only line breaks are considered.
+	 */
+	public function __construct(
+		private readonly ?PlaceholderManager $placeholderManager = null
+	) {
+	}
 
 	/**
 	 * @inheritDoc
@@ -40,7 +51,25 @@ class UnwrapEmptyEmphasis implements IDomPreprocessor {
 	 * @return bool
 	 */
 	private function hasOnlyBreaks( DOMElement $element ): bool {
-		if ( trim( $element->textContent ) !== '' ) {
+		$text = $element->textContent;
+		$hidden = 0;
+		if ( $this->placeholderManager !== null ) {
+			$text = preg_replace_callback(
+				'/convert:placeholder=\d+/',
+				function ( array $matches ) use ( &$hidden ) {
+					$original = $this->placeholderManager->getOriginal( $matches[0] );
+					if ( $original === null || !str_starts_with( $original, '<!--' ) ) {
+						return $matches[0];
+					}
+					$hidden++;
+					return '';
+				},
+				$text
+			);
+			$text = preg_replace( '/\[\[Category:Broken_[^\]\n]*\]\]/', '', $text, -1, $categories );
+			$hidden += $categories;
+		}
+		if ( trim( $text ) !== '' ) {
 			return false;
 		}
 		foreach ( $element->getElementsByTagName( '*' ) as $descendant ) {
@@ -48,7 +77,7 @@ class UnwrapEmptyEmphasis implements IDomPreprocessor {
 				return false;
 			}
 		}
-		return $element->getElementsByTagName( 'br' )->length > 0;
+		return $hidden > 0 || $element->getElementsByTagName( 'br' )->length > 0;
 	}
 
 	/**
