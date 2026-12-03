@@ -4495,7 +4495,7 @@ class WorkspaceDB implements LogEntryWriter {
 	 * @param int $pageId
 	 * @return string[]
 	 */
-	public function getHistoricalBodiesForPageId( int $pageId ): array {
+	public function getPagesHistoricalBodiesForPageId( int $pageId ): array {
 		$stmt = $this->cachedPrepare(
 			'SELECT body_content_ids FROM pages WHERE original_version_id = :page_id'
 		);
