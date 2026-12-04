@@ -20,6 +20,14 @@ class DBComposerDataLookup {
 	}
 
 	/**
+	 * @param int[] $spaceIds
+	 * @return string[] Unique category labels used in the given spaces
+	 */
+	public function getCategoryLabelsForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getCategoryLabelsForSpaceIds( $spaceIds );
+	}
+
+	/**
 	 * @param int|null $spaceId
 	 * @return array
 	 */
@@ -185,6 +193,24 @@ class DBComposerDataLookup {
 	 */
 	public function getWikiPageTitleFromPageId( int $pageId ): ?string {
 		return $this->workspaceDB->getWikiPageTitleFromPageId( $pageId );
+	}
+
+	/**
+	 * @param int $spaceId
+	 * @param string $confluenceTitle
+	 * @return string|null
+	 */
+	public function getWikiPageTitleFromSpaceId( int $spaceId, string $confluenceTitle ): ?string {
+		return $this->workspaceDB->getWikiPageTitleFromSpaceId( $spaceId, $confluenceTitle );
+	}
+
+	/**
+	 * @param int $spaceId
+	 * @param string $confluenceTitle
+	 * @return string|null
+	 */
+	public function getWikiBlogPostTitleFromSpaceId( int $spaceId, string $confluenceTitle ): ?string {
+		return $this->workspaceDB->getWikiBlogPostTitleFromSpaceId( $spaceId, $confluenceTitle );
 	}
 
 	/**

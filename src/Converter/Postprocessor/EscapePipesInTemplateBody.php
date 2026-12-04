@@ -123,27 +123,57 @@ class EscapePipesInTemplateBody implements IPostprocessor {
 	 * Replace pipe characters that are part of wikitable syntax with `{{!}}`.
 	 *
 	 * Rules:
-	 *  - `{|`  (table open) — becomes `{{(!}}`; a plain `{` in front of `{{!}}`
-	 *    would form an ambiguous `{{{` sequence that MediaWiki misparses as
-	 *    the start of a `{{{parameter}}}` placeholder, so the dedicated
-	 *    `{{(!}}` magic word/template is used instead.
-	 *  - `||`  (inline cell separator) — both pipes become `{{!}}{{!}}`
-	 *  - `|`   at the start of a line (row sep, cell, caption, close) — becomes `{{!}}`
+	 *  - `{|`  (table open) — becomes `{{{!}}`, on its own line; this relies only on the core
+	 *    `{{!}}` magic word, as `{{(!}}` would need a template that is not defined.
+	 *  - every other `|` that is not inside a `[[link]]` or nested `{{template}}`
+	 *    (row sep, cell, caption, close, `||`, and the `attrs | content` cell
+	 *    separator) — becomes `{{!}}`. Pipes inside links and nested templates are
+	 *    protected by MediaWiki and stay untouched.
 	 */
 	private function escapeWikitablePipes( string $body ): string {
 		$lines = explode( "\n", $body );
+		$braceDepth = 0;
+		$linkDepth = 0;
 		foreach ( $lines as &$line ) {
-			// The table open may be preceded by whitespace, e.g. when it follows
-			// the body marker on the same line; that whitespace must be kept.
-			if ( preg_match( '/^(\s*)\{\|/', $line, $tableMatches ) ) {
-				$line = $tableMatches[1] . '{{(!}}' . substr( $line, strlen( $tableMatches[0] ) );
-				continue;
+			$out = '';
+			$len = strlen( $line );
+			for ( $i = 0; $i < $len; $i++ ) {
+				$two = substr( $line, $i, 2 );
+				if ( $two === '{|' && $braceDepth === 0 && $linkDepth === 0 ) {
+					// MediaWiki only detects a table open at the start of a line, so a
+					// nested table following a cell marker has to be moved to its own line.
+					if ( trim( $out ) !== '' ) {
+						$out = rtrim( $out, " \t" ) . "\n";
+					}
+					$out .= '{{{!}}';
+					// `{{{!}}}` would be parsed as a `{{{parameter}}}` placeholder
+					if ( ( $line[$i + 2] ?? '' ) === '}' ) {
+						$out .= ' ';
+					}
+					$i++;
+				} elseif ( $two === '{{' ) {
+					$braceDepth++;
+					$out .= $two;
+					$i++;
+				} elseif ( $two === '}}' && $braceDepth > 0 ) {
+					$braceDepth--;
+					$out .= $two;
+					$i++;
+				} elseif ( $two === '[[' ) {
+					$linkDepth++;
+					$out .= $two;
+					$i++;
+				} elseif ( $two === ']]' && $linkDepth > 0 ) {
+					$linkDepth--;
+					$out .= $two;
+					$i++;
+				} elseif ( $line[$i] === '|' && $braceDepth === 0 && $linkDepth === 0 ) {
+					$out .= '{{!}}';
+				} else {
+					$out .= $line[$i];
+				}
 			}
-			// Replace inline cell separator first so the leading-pipe check still works.
-			$line = str_replace( '||', '{{!}}{{!}}', $line );
-			if ( strpos( $line, '|' ) === 0 ) {
-				$line = '{{!}}' . substr( $line, 1 );
-			}
+			$line = $out;
 		}
 		return implode( "\n", $lines );
 	}

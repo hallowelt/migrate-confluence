@@ -8,7 +8,6 @@ class FixMultilineTable implements IPostprocessor {
 
 	/** @var string[] */
 	private const BLOCK_CHARS = [ '*', '#', ':', ';', '=' ];
-	private const TABLE_REGEX = '/\{\|(?:(?!\{\||\|\}).|(?R))*\|\}/s';
 
 	/**
 	 * @inheritDoc
@@ -18,20 +17,51 @@ class FixMultilineTable implements IPostprocessor {
 
 		do {
 			$previousWikiText = $processedWikiText;
-			$processedWikiText = preg_replace_callback(
-				self::TABLE_REGEX,
-				function ( array $match ): string {
-					return $this->normalizeTable( $match[0] );
-				},
-				$previousWikiText
-			);
-
-			if ( $processedWikiText === null ) {
-				return $previousWikiText;
+			$processedWikiText = '';
+			$offset = 0;
+			foreach ( $this->findOutermostTables( $previousWikiText ) as [ $start, $end ] ) {
+				$processedWikiText .= substr( $previousWikiText, $offset, $start - $offset );
+				$processedWikiText .= $this->normalizeTable( substr( $previousWikiText, $start, $end - $start ) );
+				$offset = $end;
 			}
+			$processedWikiText .= substr( $previousWikiText, $offset );
 		} while ( $processedWikiText !== $previousWikiText );
 
 		return $processedWikiText;
+	}
+
+	/**
+	 * Finds the outermost balanced `{|` ... `|}` spans without recursion, which
+	 * would exhaust the PCRE stack on large tables and silently skip them.
+	 *
+	 * @param string $wikiText
+	 * @return array[] List of [ start, end ) byte offsets, ordered by start
+	 */
+	private function findOutermostTables( string $wikiText ): array {
+		preg_match_all( '/\{\||\|\}/', $wikiText, $matches, PREG_OFFSET_CAPTURE );
+
+		$openStarts = [];
+		$closed = [];
+		foreach ( $matches[0] as [ $token, $pos ] ) {
+			if ( $token === '{|' ) {
+				$openStarts[] = $pos;
+			} elseif ( $openStarts ) {
+				$closed[] = [ array_pop( $openStarts ), $pos + 2 ];
+			}
+		}
+
+		// Tables nested in another closed table are handled as part of it. Unclosed
+		// opens are ignored, but tables closed inside them are still kept.
+		usort( $closed, static fn ( array $a, array $b ): int => $a[0] <=> $b[0] );
+		$outermost = [];
+		$lastEnd = 0;
+		foreach ( $closed as [ $start, $end ] ) {
+			if ( $start >= $lastEnd ) {
+				$outermost[] = [ $start, $end ];
+				$lastEnd = $end;
+			}
+		}
+		return $outermost;
 	}
 
 	private function normalizeTable( string $tableText ): string {
@@ -45,18 +75,6 @@ class FixMultilineTable implements IPostprocessor {
 		// Force nested tables to start on a new line
 		$tableText = preg_replace( '/^(\h*[|!][^\n]*?)\h+(\{\|)/m', "$1\n$2", $tableText );
 
-		// Force cell content starting with block chars to a new line
-		$tableText = preg_replace(
-			'/^([|!])\h+(' . $blockCharsRegex . '.*)$/m',
-			"$1\n$2",
-			$tableText
-		);
-		$tableText = preg_replace(
-			'/^([|!]\h*[^\n]*?[|!])\h+(' . $blockCharsRegex . '.*)$/m',
-			"$1\n$2",
-			$tableText
-		);
-
 		// Pandoc splits a styled cell that contains block-level content (e.g. <h5>)
 		// into a bare cell marker on its own line followed by the attributes+content:
 		//   |
@@ -66,8 +84,20 @@ class FixMultilineTable implements IPostprocessor {
 		//   | style="text-align: left;"|
 		//   ===== heading =====
 		$tableText = preg_replace(
-			'/^([|!])[\s\t]*\n([\w][\w-]*[\s\t]*=)/m',
+			'/^([|!])[\s\t]*\n([\w][\w:-]*[\s\t]*=)/m',
 			'$1 $2',
+			$tableText
+		);
+
+		// Force cell content starting with block chars to a new line
+		$tableText = preg_replace(
+			'/^([|!])\h+(' . $blockCharsRegex . '.*)$/m',
+			"$1\n$2",
+			$tableText
+		);
+		$tableText = preg_replace(
+			'/^([|!]\h*[^\n]*?[|!])\h+(' . $blockCharsRegex . '.*)$/m',
+			"$1\n$2",
 			$tableText
 		);
 

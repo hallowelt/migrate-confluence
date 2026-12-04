@@ -22,12 +22,12 @@ use HalloWelt\MigrateConfluence\Converter\Postprocessor\InvalidContentCategories
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\NestedHeadings;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveMultipleLinebreaks;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\TemplateContentPostProcessor;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\EscapeWikiMarkup;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table;
+use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\UnwrapEmptyEmphasis;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
 use HalloWelt\MigrateConfluence\Converter\Processor\AcAdfExtensionGeneric;
 use HalloWelt\MigrateConfluence\Converter\Processor\AlignMacro;
@@ -40,7 +40,6 @@ use HalloWelt\MigrateConfluence\Converter\Processor\CenterMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\ChangeHistoryMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\ChartMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\CheeseMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ChildrenMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\ClickableMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\CodeMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\ColgroupMacro;
@@ -98,14 +97,12 @@ use HalloWelt\MigrateConfluence\Converter\Processor\PrivacyMarkMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\PrivacyPolicyMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\ProfileMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\ProfilePictureMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\RecentlyUpdatedMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\RegTmMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\RoadmapMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\RoundrectMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\SearchBoxMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\SectionMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\SmMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\SpaceDetailsMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\SpanMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\StrikeMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\StyleMacro;
@@ -137,15 +134,23 @@ use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\ConversionDataWriter;
 use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\Hooks\ConverterHooks;
 use HalloWelt\MigrateConfluence\Utility\HtmlCommentMarkerResolver;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
+use HalloWelt\MigrateConfluence\Utility\Sanitizer;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
 use HalloWelt\MigrateConfluence\Utility\TranslatableString;
 use SplFileInfo;
 
 abstract class ConfluenceConverterBase extends PandocHTML implements IDestinationPathAware {
+
+	/** Relative to the workspace; removed by the convert command when done. */
+	public const PANDOC_CACHE_DIR = 'content/pandoc-cache';
+
+	/** Returned by PandocHTML::doConvert on pandoc errors; must not be cached. */
+	private const PANDOC_FAILED_OUTPUT = "<!-- html could not be converted to wikitext -->\n";
 
 	protected const PROFILE_NAME = '.BASE_CLASS._DO_NOT_USE';
 
@@ -196,6 +201,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 	/** @var string */
 	protected string $contentType = '';
+
+	/** @var ?string */
+	protected ?string $coverFile = null;
 
 	/** @var string|null */
 	protected ?string $bodyLengthInvalidReason = null;
@@ -409,7 +417,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			$this->preprocessedFile->getPathname()
 		);
 
-		$this->wikiText = parent::doConvert( $this->preprocessedFile );
+		$this->wikiText = $this->convertWithPandocCache( $this->preprocessedFile );
 
 		/* replace placeholders as soon as possible again, so that postprocessors can work on the final wiki text */
 		$this->wikiText = $this->placeholderManager->replacePlaceholders( $this->wikiText );
@@ -435,6 +443,32 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->wikiText = $invalidContentCategories->postprocess( $this->wikiText );
 
 		return $this->wikiText;
+	}
+
+	/**
+	 * Runs pandoc, reusing the output of earlier runs with byte-identical input (e.g. unchanged page versions).
+	 *
+	 * Placeholders are substituted after this step, so sharing raw pandoc output between pages is safe.
+	 * Workers share the cache through atomic renames.
+	 *
+	 * @param SplFileInfo $file
+	 * @return string
+	 */
+	private function convertWithPandocCache( SplFileInfo $file ): string {
+		$cacheDir = $this->dest . '/' . self::PANDOC_CACHE_DIR;
+		$cacheFile = $cacheDir . '/' . md5_file( $file->getPathname() );
+		if ( is_file( $cacheFile ) ) {
+			return file_get_contents( $cacheFile );
+		}
+
+		$wikiText = parent::doConvert( $file );
+		if ( $wikiText !== self::PANDOC_FAILED_OUTPUT ) {
+			DirectoryHelper::ensure( $cacheDir );
+			$tmp = $cacheFile . '.' . getmypid();
+			file_put_contents( $tmp, $wikiText );
+			rename( $tmp, $cacheFile );
+		}
+		return $wikiText;
 	}
 
 	/**
@@ -468,6 +502,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 * @return void
 	 */
 	protected function addCoverBannerIfApplicable(): void {
+		$this->coverFile = null;
+
 		if (
 			!in_array( $this->contentType, [ 'page', 'blogPost' ], true ) ||
 			$this->pageId === null ||
@@ -485,7 +521,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			// External images are hotlinked
 			$url = $cover['url'];
 		} elseif ( $cover['file'] !== null ) {
-			$url = '{{filepath:' . preg_replace( '/^File:/i', '', $cover['file'] ) . '}}';
+			$this->coverFile = $cover['file'];
+			$url = '{{filepath:' . $cover['file'] . '}}';
 		} else {
 			$this->addNonBlockingLogEntry(
 				"Cover picture '{$cover['id']}' of content {$this->pageId} has no matching attachment"
@@ -533,26 +570,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new TocMacro( $this->tocMacroUsage ),
 			new ColumnMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
 			new SectionMacro(),
-			new SpaceDetailsMacro(
-				$this->writer,
-				$this->currentSpace,
-			),
-			new ChildrenMacro(
-				$this->writer,
-				$this->currentSpace,
-				$this->wikiPageTitle,
-				$this->dataLookup
-			),
 			new PageTreeMacro(
 				$this->writer,
 				$this->dataLookup,
 				$this->currentSpace,
 				$this->confluencePageTitle,
-				$this->wikiPageTitle
-			),
-			new RecentlyUpdatedMacro(
-				$this->writer,
-				$this->currentSpace,
 				$this->wikiPageTitle
 			),
 			new IncludeMacro(
@@ -839,7 +861,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapePipesInTemplateBody(),
 			new FixTableCellValign(),
 			new FixMultilineTable(),
-			new TemplateContentPostProcessor( $this->wikiPageTitle ),
 			new RemoveMultipleLinebreaks(),
 			new AddDisplayTitle( $this->confluencePageTitle, $this->wikiPageTitle ),
 		];
@@ -1045,6 +1066,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapeWikiMarkup( $this->placeholderManager ),
 			new ProtectBareUrls( $this->placeholderManager ),
 			new SanitizeLinkContent(),
+			new UnwrapEmptyEmphasis(),
 			new HoistMacroFromHeading(),
 			new Table()
 		];
@@ -1125,10 +1147,13 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			$this->wikiText
 		);
 
-		$categories = array_map(
-			static fn ( $category ) => '[[Category:' . ucfirst( $category ) . ']]',
-			$this->getMetaData()['categories'] ?? []
-		);
+		$categories = [];
+		foreach ( $this->getMetaData()['categories'] ?? [] as $category ) {
+			$sanitizedName = Sanitizer::sanitizeCategory( $category );
+			if ( $sanitizedName !== '' ) {
+				$categories[] = "[[Category:$sanitizedName]]";
+			}
+		}
 		if ( $categories ) {
 			$this->wikiText .= "\n\n" . implode( ' ', $categories );
 		}
@@ -1165,6 +1190,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$pageAttachments = $this->dataLookup->getPageAttachmentsForPageId( $this->pageId );
 		if ( !empty( $pageAttachments ) ) {
 			$mediaExludeList = $this->buildMediaExcludeList( $this->wikiText );
+			if ( $this->coverFile !== null ) {
+				$mediaExludeList[] = $this->coverFile;
+			}
 
 			$attachmentList = [];
 			foreach ( $pageAttachments as $attachment ) {
@@ -1256,8 +1284,12 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			}
 		}
 
-		$this->addNonBlockingLogEntry( "bodyContentId $bodyContentId contains large content (>$exceed KB)" );
-		Log::to( 'console' )->warning( "bodyContentId $bodyContentId contains large content" );
+		$message = "bodyContentId $bodyContentId contains large content (>$exceed KB)";
+		if ( $this->bodyLengthInvalidReason !== null ) {
+			Log::warning( $message );
+		} else {
+			Log::notice( $message );
+		}
 	}
 
 	/**

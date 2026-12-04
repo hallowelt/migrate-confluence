@@ -1,7 +1,7 @@
 #
 # Build Step
 #
-FROM composer:2.10.3 AS build
+FROM composer:2.11.3 AS build
 
 WORKDIR /app
 
@@ -23,10 +23,19 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 #
 # Main Image
 #
-FROM php:8.5.11-cli
+FROM php:8.5.13-cli-alpine
+
+# symlink vi to vim
+RUN printf '#!/bin/sh\nexec /bin/vi "$@"\n' > /usr/local/bin/vim && \
+    chmod +x /usr/local/bin/vim
+ENV EDITOR=vim
+ENV VISUAL=vim
+
+# install xmllint as debugging helper
+RUN apk add --no-cache libxml2-utils
 
 # install pandoc
-COPY --from=pandoc/minimal:3.11.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
+COPY --from=pandoc/minimal:3.14.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
 RUN ln -sf /usr/local/bin/pandoc /usr/local/bin/pandoc-server
 
 # set our php.ini settings
@@ -37,12 +46,8 @@ ARG UID=10001
 ARG GID=10001
 
 # set up the user, group and the /data directory
-RUN groupadd -g "${GID}" app && \
-    useradd -u "${UID}" -g "${GID}" \
-        --no-create-home \
-        --no-log-init \
-        --shell /usr/sbin/nologin \
-        app && \
+RUN addgroup -g "${GID}" app && \
+    adduser -u "${UID}" -G app -H -D -s /sbin/nologin app && \
     install -d -o "${UID}" -g 0 -m 775 /data
 
 # fetch the built final code from the "build" step

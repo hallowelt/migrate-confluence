@@ -237,6 +237,7 @@ class Attachments extends ProcessorBase {
 			}
 		}
 
-		return $fileExtension;
+		// A whitespace-only extension (e.g. from "Diagram. ") counts as none, so the .unknown fallback applies
+		return trim( $fileExtension );
 	}
 }
