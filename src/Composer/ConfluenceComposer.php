@@ -453,23 +453,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	}
 
 	/**
-	 * Writes the wiki-wide categories.xml next to the namespace directories.
-	 *
-	 * @param Builder $builder
-	 * @param string $wikiName
-	 * @param array $spaces
-	 * @return void
-	 */
-	private function writeCategories( Builder $builder, string $wikiName, array $spaces ): void {
-		$processor = new Categories(
-			$builder, $this->output, $this->dest, $this->migrationConfig, $this->dataLookup
-		);
-		$processor->setSubDir( $wikiName );
-		$processor->setCurrentSpaceIds( array_map( 'intval', array_column( $spaces, 'space_id' ) ) );
-		$processor->execute();
-	}
-
-	/**
 	 * Reconstruct the wiki-level ComposerDeploymentInfo from each namespace's file
 	 * extensions, collected in memory from workers (via ComposeDataWriter) and passed
 	 * through $this->namespaceFileExtensions, without re-running any content processing.
