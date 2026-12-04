@@ -110,7 +110,6 @@ use HalloWelt\MigrateConfluence\Converter\Processor\TableChartMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\TableFilterMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\TableMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\TaskListMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TasksReportMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\TbodyMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\TdMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\TheadMacro;
@@ -584,10 +583,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new Emoticon(
 				$this->writer,
 				$this->currentSpace
-			),
-			new TasksReportMacro(
-				$this->dataLookup,
-				$this->placeholderManager
 			),
 			new ProfileMacro(
 				$this->dataLookup,

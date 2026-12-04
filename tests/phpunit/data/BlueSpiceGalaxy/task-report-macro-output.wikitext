@@ -1,0 +1,5 @@
+<mytasks type="task" />
+
+<mytasks type="task" />
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}
