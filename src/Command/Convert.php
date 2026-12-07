@@ -209,7 +209,9 @@ class Convert extends CommandConvert {
 
 			$result = $converter->convert( $this->currentFile );
 
-			file_put_contents( $this->targetPathname, $result );
+			if ( file_put_contents( $this->targetPathname, $result ) === false ) {
+				throw new \RuntimeException( "Failed to write file: {$this->targetPathname}" );
+			}
 		}
 		return true;
 	}

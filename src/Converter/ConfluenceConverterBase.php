@@ -465,8 +465,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		if ( $wikiText !== self::PANDOC_FAILED_OUTPUT ) {
 			DirectoryHelper::ensure( $cacheDir );
 			$tmp = $cacheFile . '.' . getmypid();
-			file_put_contents( $tmp, $wikiText );
-			rename( $tmp, $cacheFile );
+			if ( file_put_contents( $tmp, $wikiText ) === false || !rename( $tmp, $cacheFile ) ) {
+				throw new \RuntimeException( "Failed to write conversion cache file: $cacheFile" );
+			}
 		}
 		return $wikiText;
 	}
