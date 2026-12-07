@@ -11,7 +11,7 @@ use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterDirectDataWriter;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterPipeDataWriter;
@@ -21,8 +21,8 @@ use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\Version;
 use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
@@ -33,7 +33,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Convert extends CommandConvert {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/** @var string */
 	private string $wikiTextBasePath = '';
@@ -85,7 +85,6 @@ class Convert extends CommandConvert {
 		$isChildProcess = $input->hasParameterOption( '--worker' );
 
 		$this->readConfigFile( $this->config );
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
 
 		$this->dest = realpath( $input->getOption( 'dest' ) );
 		if ( !is_dir( $this->dest ) ) {
@@ -96,6 +95,7 @@ class Convert extends CommandConvert {
 		if ( $isChildProcess ) {
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
+			$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 			$this->dataWriter = new ConverterPipeDataWriter( $channel );
 
 			try {
@@ -107,6 +107,7 @@ class Convert extends CommandConvert {
 
 		$workspaceDB = WorkspaceDB::open( $this->dest );
 		Log::setDatabaseHandler( $workspaceDB );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
 
@@ -221,27 +222,6 @@ class Convert extends CommandConvert {
 			$index++;
 		}
 		$this->files = $filtered;
-	}
-
-	/**
-	 * @param array &$config
-	 *
-	 * @return void
-	 */
-	private function readConfigFile( array &$config ): void {
-		$filename = $this->input->getOption( 'config' );
-		if ( !empty( $filename ) ) {
-			$configOptionHelper = new ConfigOptionHelper( $filename );
-			$validationError = $configOptionHelper->validateFile();
-
-			if ( $validationError !== null ) {
-				Log::to( 'console' )->error( $validationError );
-				exit( 1 );
-			} else {
-				$config['config'] = $configOptionHelper->getConfig();
-				Log::to( 'console' )->debug( 'Config file loaded successfully' );
-			}
-		}
 	}
 
 	private function makeTargetPathname(): void {

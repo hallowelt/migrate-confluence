@@ -66,7 +66,7 @@ The [`Compose`](./Compose.php) command has additional logic for handling the fin
 | [`Convert.php`](./Convert.php) | Convert pipeline command with parallel support |
 | [`Compose.php`](./Compose.php) | Compose pipeline command with parallel + finalize support |
 | [`Traits/ParallelCommandTrait.php`](./Traits/ParallelCommandTrait.php) | Shared parallel processing logic |
-| [`Traits/SetupHooks.php`](./Traits/SetupHooks.php) | Shared custom hook setup |
+| [`Traits/SetupConfigTrait.php`](./Traits/SetupConfigTrait.php) | Shared config file loading and custom hook setup |
 
 ## Inheritance Hierarchy
 

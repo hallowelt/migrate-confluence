@@ -12,12 +12,11 @@ use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\CSVParser;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\Sanitizer;
@@ -34,7 +33,7 @@ use Throwable;
 class Analyze extends CommandAnalyze {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/** @var IAnalyzeDataWriter|null */
 	private ?IAnalyzeDataWriter $dataWriter;
@@ -43,8 +42,6 @@ class Analyze extends CommandAnalyze {
 	 * @var WikisConfig
 	 */
 	private WikisConfig $wikisConfig;
-
-	private ?MigrationConfig $migrationConfig = null;
 
 	/**
 	 * @return void
@@ -115,13 +112,14 @@ class Analyze extends CommandAnalyze {
 			return Command::FAILURE;
 		}
 
-		$this->installCustomerHooks( $this->getMigrationConfig(), $this->input->getOption( 'config' ) );
+		$this->getMigrationConfig();
 
 		if ( $isChildProcess ) {
 			$workspaceDB = WorkspaceDB::open( $this->dest );
 			$this->wikisConfig = new WikisConfig( $workspaceDB );
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
+			$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 			$this->dataWriter = new AnalyzerPipeDataWriter( $channel );
 
 			try {
@@ -133,6 +131,7 @@ class Analyze extends CommandAnalyze {
 
 		$workspaceDB = WorkspaceDB::create( $this->dest );
 		Log::setDatabaseHandler( $workspaceDB );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 		$this->readWikisConfigFile( $workspaceDB );
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
 			$this->readUsermapFile( $workspaceDB );
@@ -236,26 +235,10 @@ class Analyze extends CommandAnalyze {
 	 * @return MigrationConfig
 	 */
 	private function getMigrationConfig(): MigrationConfig {
-		if ( !$this->migrationConfig ) {
-			$filename = $this->input->getOption( 'config' );
-
-			$config = [];
-			if ( !empty( $filename ) ) {
-				$configOptionHelper = new ConfigOptionHelper( $filename );
-				$validationError = $configOptionHelper->validateFile();
-
-				if ( $validationError !== null ) {
-					Log::to( 'console' )->error( $validationError );
-					exit( 1 );
-				} else {
-					$config = $configOptionHelper->getConfig();
-					Log::to( 'console' )->debug( 'Config file loaded successfully' );
-				}
-			}
-
-			$this->migrationConfig = new MigrationConfig( $config );
+		if ( !isset( $this->config[MigrationConfig::KEY] ) ) {
+			$this->readConfigFile( $this->config );
 		}
-		return $this->migrationConfig;
+		return $this->config[MigrationConfig::KEY];
 	}
 
 	/**

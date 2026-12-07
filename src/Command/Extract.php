@@ -9,9 +9,9 @@ use HalloWelt\MediaWiki\Lib\Migration\IExtractor;
 use HalloWelt\MediaWiki\Lib\Migration\IFileProcessorEventHandler;
 use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -27,7 +27,7 @@ class Extract extends CommandExtract {
 	 */
 	protected $eventhandlers = [];
 
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/**
 	 * @inheritDoc
@@ -59,7 +59,7 @@ class Extract extends CommandExtract {
 	 */
 	protected function beforeProcessFiles() {
 		$this->readConfigFile( $this->config );
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 		parent::beforeProcessFiles();
 		// Explicitly reset the persisted data
 		$this->buckets = new DataBuckets( $this->getBucketKeys() );
@@ -89,27 +89,6 @@ class Extract extends CommandExtract {
 			$this->extractors[$key] = $extractor;
 			if ( $extractor instanceof IFileProcessorEventHandler ) {
 				$this->eventhandlers[$key] = $extractor;
-			}
-		}
-	}
-
-	/**
-	 * @param array &$config
-	 *
-	 * @return void
-	 */
-	private function readConfigFile( array &$config ): void {
-		$filename = $this->input->getOption( 'config' );
-		if ( !empty( $filename ) ) {
-			$configOptionHelper = new ConfigOptionHelper( $filename );
-			$validationError = $configOptionHelper->validateFile();
-
-			if ( $validationError !== null ) {
-				Log::to( 'console' )->error( $validationError );
-				exit( 1 );
-			} else {
-				$config['config'] = $configOptionHelper->getConfig();
-				Log::to( 'console' )->debug( 'Config file loaded successfully' );
 			}
 		}
 	}

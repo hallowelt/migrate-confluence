@@ -93,11 +93,8 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	public function __construct( $config, Workspace $workspace, DataBuckets $buckets ) {
 		parent::__construct( $config, $workspace, $buckets );
 
-		if ( isset( $config['config'] ) ) {
-			$this->migrationConfig = new MigrationConfig( $config['config'] );
-		} else {
-			$this->migrationConfig = new MigrationConfig( [] );
-		}
+		$this->migrationConfig = $config[MigrationConfig::KEY]
+			?? new MigrationConfig( $config['config'] ?? [] );
 
 		$this->initializeParallelProcessing( $config );
 		$this->namespaceFileExtensions = $config['namespace-file-extensions'] ?? [];

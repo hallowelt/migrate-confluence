@@ -10,12 +10,12 @@ use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\ComposeDataWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -29,7 +29,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Compose extends CommandCompose {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/**
 	 * @var bool Tracks whether we're in the finalize-only pass.
@@ -99,7 +99,7 @@ class Compose extends CommandCompose {
 		$this->output = $output;
 
 		$this->readConfigFile( $this->config );
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 
 		return $this->executeParallel( $input, $output );
 	}
@@ -219,28 +219,6 @@ class Compose extends CommandCompose {
 		$this->logExecutionTime();
 
 		return 0;
-	}
-
-	/**
-	 * @param array &$config
-	 *
-	 * @return void
-	 */
-	private function readConfigFile( array &$config ): void {
-		$filename = $this->input->getOption( 'config' );
-
-		if ( !empty( $filename ) ) {
-			$configOptionHelper = new ConfigOptionHelper( $filename );
-			$validationError = $configOptionHelper->validateFile();
-
-			if ( $validationError !== null ) {
-				Log::to( 'console' )->error( $validationError );
-				exit( 1 );
-			} else {
-				$config['config'] = $configOptionHelper->getConfig();
-				Log::to( 'console' )->debug( 'Config file loaded successfully' );
-			}
-		}
 	}
 
 	/**
