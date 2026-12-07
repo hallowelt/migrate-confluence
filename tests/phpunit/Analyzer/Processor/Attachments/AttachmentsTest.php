@@ -116,4 +116,22 @@ class AttachmentsTest extends TestCase {
 			'Unexpected attachment_reference value.'
 		);
 	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Analyzer\Processor\Attachments::doExecute
+	 */
+	public function testWhitespaceOnlyExtensionIsStoredAsEmpty(): void {
+		$this->workspaceDB = ( new WorkspaceDbMock() )->createEmpty();
+
+		$processor = new Attachments(
+			new AnalyzerDirectDataWriter( $this->workspaceDB ),
+			new MigrationConfig( [ 'include-history' => true ] ),
+			__DIR__
+		);
+
+		$this->executeProcessorForClass( $processor, __DIR__ . '/attachment_blank_extension.xml', 'Attachment' );
+
+		$attachments = $this->workspaceDB->getAttachments();
+		$this->assertSame( '', $attachments[0]['file_extension'] );
+	}
 }

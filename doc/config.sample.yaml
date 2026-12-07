@@ -20,3 +20,5 @@ config:
     add-userinfo: false
     add-page-constraints: true
     source-timezone: ""
+    # file name relative to the config file
+    hook-handler: hooks.php

@@ -75,6 +75,15 @@ Enable this if the target wiki uses the [`ExtendedNamespaceFileRepo`
 extension](https://www.mediawiki.org/wiki/Extension:NSFileRepo) that expects
 namespaced file titles.
 
+### `hook-handler`
+
+* Type: string
+* Default: `null`
+
+References a PHP file relative to the config file with instructions to load
+custom code for a migration. See [Fine-Tuning the Output with
+Hooks](./how_to_use_hooks.md) for details.
+
 ### `include-history`
 
 * Type: bool
@@ -252,6 +261,11 @@ spaces mapped to different wikis.
 Optional. The MediaWiki namespace pages of this space are migrated into.
 If empty, the pages are placed in the main namespace. Must not start with
 a digit. Same character sanitization as `wiki-name` applies.
+
+`analyze` fails with a `critical` message listing _all_ spaces whose
+resulting namespace (also when derived from the space key because no row
+matches) or wiki name is invalid, e.g. a space `1ST_PLACE` without a
+`wiki-namespace`.
 
 ### `wiki-root-page`
 

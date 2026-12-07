@@ -114,6 +114,13 @@ class MigrationConfig {
 	}
 
 	/**
+	 * @return ?string
+	 */
+	public function getHookHandler(): ?string {
+		return $this->get( 'hook-handler', null );
+	}
+
+	/**
 	 * @return string Empty if not configured
 	 */
 	public function getSourceTimezone(): string {

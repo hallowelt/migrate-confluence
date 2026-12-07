@@ -10,6 +10,7 @@ use HalloWelt\MediaWiki\Lib\Migration\IConverter;
 use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterDirectDataWriter;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterPipeDataWriter;
@@ -35,6 +36,8 @@ class Convert extends CommandConvert {
 
 	/** @var IConverterDataWriter|null */
 	private ?IConverterDataWriter $dataWriter;
+
+	use SetupHooks;
 
 	/**
 	 * @return void
@@ -96,6 +99,9 @@ class Convert extends CommandConvert {
 		$workers = (int)$input->getOption( 'workers' );
 		$isChildProcess = $input->hasParameterOption( '--worker' );
 
+		$this->readConfigFile( $this->config );
+		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
+
 		$this->dest = realpath( $input->getOption( 'dest' ) );
 		if ( !is_dir( $this->dest ) ) {
 			Log::to( 'console' )->error( "Destination does not exist" );
@@ -124,6 +130,7 @@ class Convert extends CommandConvert {
 
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
+			$this->removePandocCache();
 			$this->logExecutionTime();
 
 			return $result;
@@ -135,6 +142,15 @@ class Convert extends CommandConvert {
 			return parent::execute( $input, $output );
 		} finally {
 			$this->dataWriter = null;
+			$this->removePandocCache();
+		}
+	}
+
+	private function removePandocCache(): void {
+		$dir = $this->dest . '/' . ConfluenceConverterBase::PANDOC_CACHE_DIR;
+		array_map( 'unlink', glob( "$dir/*" ) ?: [] );
+		if ( is_dir( $dir ) ) {
+			rmdir( $dir );
 		}
 	}
 
@@ -157,7 +173,6 @@ class Convert extends CommandConvert {
 		if ( !$this->dataWriter ) {
 			throw new Exception( 'No data writer is set' );
 		}
-		$this->readConfigFile( $this->config );
 		$this->wikiTextBasePath = $this->dest . '/content/wikitext';
 
 		return parent::processFiles();

@@ -24,3 +24,4 @@ please open an issue first with the intended changes that you’d like to provid
     * [Applying page restrictions](./how_to_apply_page_constraints.md)
     * [Structure of output files](./composer_output_structure.md)
     * [Behavior and design decisions](./behavior.md)
+    * [Using custom code](./how_to_use_hooks.md)
