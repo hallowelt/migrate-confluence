@@ -21,7 +21,7 @@ use HalloWelt\MigrateConfluence\Composer\Processor\Pages;
 use HalloWelt\MigrateConfluence\Composer\Processor\Sidebar;
 use HalloWelt\MigrateConfluence\Composer\Processor\Templates;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
-use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
+use HalloWelt\MigrateConfluence\Composer\Traits\ParallelProcessingTrait;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
@@ -43,6 +43,8 @@ use Symfony\Component\Console\Output\Output;
  */
 final class ConfluenceComposer extends ComposerBase implements IOutputAwareInterface, IDestinationPathAware {
 
+	use ParallelProcessingTrait;
+
 	/**
 	 * Directory/name used for the single implicit wiki when no wiki mapping was configured
 	 * (no --wikis CSV supplied to analyze). In that case all spaces are treated as if they
@@ -59,20 +61,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 */
 	private const NAMESPACE_IMPORT_ID_STEP = 2;
 
-	/**
-	 * Round-robin index into the flattened list of (wiki, namespace) pairs across *all*
-	 * wikis, shared across every call to storeMigrationResult() in this instance. This is
-	 * what gives worker sharding namespace-level granularity instead of only wiki-level
-	 * granularity: a single large wiki with many namespaces still gets spread across every
-	 * worker, not pinned to just one of them.
-	 *
-	 * @var int
-	 */
-	private int $namespaceShardIndex = 0;
-
-	/** @var PipeChannel|null Lazily opened; only used when isWorker() actually sends data. */
-	private ?PipeChannel $pipeChannel = null;
-
 	/** @var MigrationConfig */
 	private MigrationConfig $migrationConfig;
 
@@ -88,20 +76,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 
 	/** @var WorkspaceDB|null */
 	private ?WorkspaceDB $workspaceDB = null;
-
-	/** @var int Total number of parallel compose worker processes (1 = no parallelism) */
-	private int $workerCount = 1;
-
-	/** @var int Zero-based index of this worker process among $workerCount */
-	private int $workerIndex = 0;
-
-	/**
-	 * @var bool Set on the single, non-parallel pass that runs after all compose workers have
-	 * finished, to aggregate wiki-level artifacts (deployment.txt, wikiimport.sh, shared
-	 * content, wiki-level sidebar) that cannot be safely produced by concurrent workers
-	 * touching the same wiki. See finalizeWikis().
-	 */
-	private bool $finalizeOnly = false;
 
 	/**
 	 * @var array<string,string[]> subDir (wikiName/namespace) => file extensions, collected
@@ -125,46 +99,10 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$this->migrationConfig = new MigrationConfig( [] );
 		}
 
-		$this->workerCount = (int)( $config['worker-count'] ?? 1 );
-		$this->workerIndex = (int)( $config['worker-index'] ?? 0 );
-		$this->finalizeOnly = (bool)( $config['compose-finalize-only'] ?? false );
+		$this->initializeParallelProcessing( $config );
 		$this->namespaceFileExtensions = $config['namespace-file-extensions'] ?? [];
 
 		$this->workspace = $workspace;
-	}
-
-	/**
-	 * Whether this instance is a spawned worker process (--workers > 1). Workers must not
-	 * write to the shared DB log or aggregated log files; only the single-process run does.
-	 *
-	 * @return bool
-	 */
-	private function isWorker(): bool {
-		return $this->workerCount > 1 && !$this->finalizeOnly;
-	}
-
-	/**
-	 * Whether this is the single, non-parallel finalize pass that runs after all compose
-	 * workers have finished (see finalizeWikis() for what it aggregates).
-	 *
-	 * @return bool
-	 */
-	private function isFinalizeOnly(): bool {
-		return $this->finalizeOnly;
-	}
-
-	/**
-	 * Round-robin slice check: true if the item at $index belongs to this worker.
-	 * Namespace/wiki sizes are not taken into account; distribution is a simple modulo split.
-	 *
-	 * @param int $index
-	 * @return bool
-	 */
-	private function isMyShare( int $index ): bool {
-		if ( $this->workerCount <= 1 ) {
-			return true;
-		}
-		return $index % $this->workerCount === $this->workerIndex;
 	}
 
 	/**
@@ -317,7 +255,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 				continue;
 			}
 
-			if ( !$this->isMyShare( $this->namespaceShardIndex++ ) ) {
+			if ( !$this->isMyNextShare() ) {
 				continue;
 			}
 
@@ -379,16 +317,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		return $wikiDeploymentInfo;
-	}
-
-	/**
-	 * @return PipeChannel
-	 */
-	private function getPipeChannel(): PipeChannel {
-		if ( $this->pipeChannel === null ) {
-			$this->pipeChannel = new PipeChannel();
-		}
-		return $this->pipeChannel;
 	}
 
 	/**

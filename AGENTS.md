@@ -20,10 +20,10 @@ Read the according file(s) from the following list before making changes in the
 Analyzer/Extractor/Converter/Composer folders (or the according commands) in
 `src`:
 
-- `doc/ANALYZER_RULES.md`
-- `doc/EXTRACTOR_RULES.md`
-- `doc/CONVERTER_RULES.md`
-- `doc/COMPOSER_RULES.md`
+- `doc/architecture/ANALYZER_RULES.md`
+- `doc/architecture/EXTRACTOR_RULES.md`
+- `doc/architecture/CONVERTER_RULES.md`
+- `doc/architecture/COMPOSER_RULES.md`
 
 ## Layout
 
