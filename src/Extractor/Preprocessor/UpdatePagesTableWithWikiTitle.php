@@ -54,7 +54,8 @@ class UpdatePagesTableWithWikiTitle extends ProcessorBase {
 			$this->workspaceDB->getMapSpaceIdToHomepageId(),
 			$this->workspaceDB->getMapPageIdtoParentPageId(),
 			$this->workspaceDB->getMapPageIdToConfluenceTitle(),
-			$this->migrationConfig->getMainPageName()
+			$this->migrationConfig->getMainPageName(),
+			$this->migrationConfig->getHierarchyMethod() === 'page-hierarchies'
 		);
 
 		$pages = $this->workspaceDB->getPages();
