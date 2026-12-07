@@ -1194,6 +1194,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				$mediaExludeList[] = $this->coverFile;
 			}
 
+			$historicalBodies = implode( "\n", $this->dataLookup->getPagesHistoricalBodiesForPageId( $this->pageId ) );
+
 			$attachmentList = [];
 			foreach ( $pageAttachments as $attachment ) {
 				$mediaLink = $linkProcessor->makeLink( [ $attachment['target_attachment_filename'] ] );
@@ -1205,6 +1207,13 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				}
 
 				if ( str_ends_with( $matches[2], '.unknown' ) ) {
+					continue;
+				}
+
+				// Files only used in past versions are migrated, but not listed on the current page
+				$needle = 'ri:filename="'
+					. htmlspecialchars( $attachment['original_attachment_filename'], ENT_COMPAT | ENT_XML1 ) . '"';
+				if ( str_contains( $historicalBodies, $needle ) ) {
 					continue;
 				}
 

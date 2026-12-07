@@ -352,6 +352,14 @@ class DBConversionDataLookup {
 	}
 
 	/**
+	 * @param int $pageId
+	 * @return string[]
+	 */
+	public function getPagesHistoricalBodiesForPageId( int $pageId ): array {
+		return $this->workspaceDB->getPagesHistoricalBodiesForPageId( $pageId );
+	}
+
+	/**
 	 * @param int $templateId
 	 * @return string|null
 	 */
