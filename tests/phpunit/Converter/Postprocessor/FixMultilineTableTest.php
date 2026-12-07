@@ -322,6 +322,18 @@ class FixMultilineTableTest extends TestCase {
 		];
 	}
 
+	/**
+	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable::postprocess
+	 * @return void
+	 */
+	public function testLargeTableWithNestedTableIsProcessed() {
+		$rows = str_repeat( "|-\n| cell\n| cell\n", 20000 );
+		$input = "{|\n{$rows}| {|\n|-\n| y\n|}\n|}";
+		$expected = "{|\n{$rows}|\n{|\n|-\n| y\n|}\n|}";
+
+		$this->assertSame( $expected, ( new FixMultilineTable() )->postprocess( $input ) );
+	}
+
 	protected function getInput(): string {
 		return file_get_contents( $this->dir . '/fix-multiline-table-input.wikitext' );
 	}

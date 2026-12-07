@@ -27,6 +27,7 @@ use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table;
+use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\UnwrapEmptyEmphasis;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
 use HalloWelt\MigrateConfluence\Converter\Processor\AcAdfExtensionGeneric;
 use HalloWelt\MigrateConfluence\Converter\Processor\AlignMacro;
@@ -200,6 +201,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 	/** @var string */
 	protected string $contentType = '';
+
+	/** @var ?string */
+	protected ?string $coverFile = null;
 
 	/** @var string|null */
 	protected ?string $bodyLengthInvalidReason = null;
@@ -498,6 +502,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 * @return void
 	 */
 	protected function addCoverBannerIfApplicable(): void {
+		$this->coverFile = null;
+
 		if (
 			!in_array( $this->contentType, [ 'page', 'blogPost' ], true ) ||
 			$this->pageId === null ||
@@ -515,7 +521,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			// External images are hotlinked
 			$url = $cover['url'];
 		} elseif ( $cover['file'] !== null ) {
-			$url = '{{filepath:' . preg_replace( '/^File:/i', '', $cover['file'] ) . '}}';
+			$this->coverFile = $cover['file'];
+			$url = '{{filepath:' . $cover['file'] . '}}';
 		} else {
 			$this->addNonBlockingLogEntry(
 				"Cover picture '{$cover['id']}' of content {$this->pageId} has no matching attachment"
@@ -1059,6 +1066,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new EscapeWikiMarkup( $this->placeholderManager ),
 			new ProtectBareUrls( $this->placeholderManager ),
 			new SanitizeLinkContent(),
+			new UnwrapEmptyEmphasis(),
 			new HoistMacroFromHeading(),
 			new Table()
 		];
@@ -1182,6 +1190,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$pageAttachments = $this->dataLookup->getPageAttachmentsForPageId( $this->pageId );
 		if ( !empty( $pageAttachments ) ) {
 			$mediaExludeList = $this->buildMediaExcludeList( $this->wikiText );
+			if ( $this->coverFile !== null ) {
+				$mediaExludeList[] = $this->coverFile;
+			}
+
+			$historicalBodies = implode( "\n", $this->dataLookup->getPagesHistoricalBodiesForPageId( $this->pageId ) );
 
 			$attachmentList = [];
 			foreach ( $pageAttachments as $attachment ) {
@@ -1194,6 +1207,13 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				}
 
 				if ( str_ends_with( $matches[2], '.unknown' ) ) {
+					continue;
+				}
+
+				// Files only used in past versions are migrated, but not listed on the current page
+				$needle = 'ri:filename="'
+					. htmlspecialchars( $attachment['original_attachment_filename'], ENT_COMPAT | ENT_XML1 ) . '"';
+				if ( str_contains( $historicalBodies, $needle ) ) {
 					continue;
 				}
 

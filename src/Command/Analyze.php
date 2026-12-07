@@ -11,6 +11,7 @@ use HalloWelt\MigrateConfluence\Analyzer\ConfluenceAnalyzer;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
+use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
@@ -32,8 +33,8 @@ use Throwable;
 
 class Analyze extends BatchFileProcessorBase {
 
-	/** @var ExecutionTime|null */
-	private ?ExecutionTime $executionTime = null;
+	use ParallelCommandTrait;
+	use SetupHooks;
 
 	/** @var IAnalyzeDataWriter|null */
 	private ?IAnalyzeDataWriter $dataWriter;
@@ -44,8 +45,6 @@ class Analyze extends BatchFileProcessorBase {
 	private WikisConfig $wikisConfig;
 
 	private ?MigrationConfig $migrationConfig = null;
-
-	use SetupHooks;
 
 	/**
 	 * @param array $config
@@ -86,18 +85,13 @@ class Analyze extends BatchFileProcessorBase {
 		);
 		$definition->addOption(
 			new InputOption(
-				'workers',
+				'groupmap',
 				null,
 				InputOption::VALUE_REQUIRED,
-				'Number of parallel worker processes to spawn (default: 1, no parallelism)',
-				1
+				'Specifies the path to the csv file mapping Confluence group names to MediaWiki group names'
 			)
 		);
-		$definition->addOption(
-			new InputOption(
-				'worker', null, InputOption::VALUE_REQUIRED, '[Internal] Zero-based index of this worker process'
-			)
-		);
+		$this->configureParallelOptions();
 	}
 
 	/**
@@ -150,6 +144,7 @@ class Analyze extends BatchFileProcessorBase {
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
 			$this->readUsermapFile( $workspaceDB );
 		}
+		$this->readGroupmapFile( $workspaceDB );
 		$this->wikisConfig = new WikisConfig( $workspaceDB );
 
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
@@ -370,6 +365,47 @@ class Analyze extends BatchFileProcessorBase {
 					$record['confluence-username']
 				);
 			}
+		}
+	}
+
+	/**
+	 * @param WorkspaceDB $workspaceDB
+	 *
+	 * @return void
+	 */
+	private function readGroupmapFile( WorkspaceDB $workspaceDB ): void {
+		$filename = $this->input->getOption( 'groupmap' );
+		if ( empty( $filename ) ) {
+			return;
+		}
+
+		$csvParser = new CSVParser(
+			$filename,
+			static function ( array $data, int $rowNumber ): ?array {
+				$confluenceGroup = trim( $data[0] ?? '' );
+				if ( $rowNumber === 0 && preg_match( '/^confluence.group$/i', $confluenceGroup ) ) {
+					// Skip the header line
+					return null;
+				}
+				if ( $confluenceGroup === '' ) {
+					throw new \Exception( "Confluence group name must not be empty (row $rowNumber)" );
+				}
+
+				return [
+					'confluence-group' => $confluenceGroup,
+					'wiki-group' => trim( $data[1] ?? '' ),
+				];
+			},
+			$this->getMigrationConfig()
+		);
+		$error = '';
+		if ( !$csvParser->validateFile( $error ) ) {
+			$this->output->writeln( $error );
+			exit( 1 );
+		}
+
+		foreach ( $csvParser->getRecords() as $record ) {
+			$workspaceDB->addGroupMapping( $record['confluence-group'], $record['wiki-group'] );
 		}
 	}
 

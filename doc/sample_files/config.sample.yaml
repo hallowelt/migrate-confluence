@@ -1,0 +1,25 @@
+config:
+    mainpage: Main Page
+    categories: []
+    #     - My Category 1
+    #     - My Category 2
+    ext-ns-file-repo-compat: false
+    include-history: false
+    composer-page-per-xml-limit: 0
+    # 0 = no limit
+    composer-skip-namespace: []
+    #     - ABC
+    #     - NS_MAIN
+    composer-skip-titles: []
+    #     - ABC:DEF/GHI
+    ns-talk-prefix: Talk
+    # Allowed values: page-hierarchies | enhanced-sidebar | none
+    hierarchy-method: page-hierarchies
+    profile: bluespice-galaxy
+    # Allowed values: bluespice-galaxy | mediawiki
+    csv-delimiter: ","
+    add-userinfo: false
+    add-page-constraints: true
+    source-timezone: ""
+    # file name relative to the config file
+    hook-handler: hooks.php

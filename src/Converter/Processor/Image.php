@@ -327,26 +327,13 @@ class Image extends ImageProcessorBase {
 			return $node;
 		}
 		$filename = $node->getAttribute( 'ri:filename' );
-		$pageEl = $node->getElementsByTagName( 'page' )->item( 0 );
 
-		$rawPageTitle = $this->rawPageTitle;
-		$spaceId = $this->currentSpaceId;
-		if ( $pageEl instanceof DOMElement ) {
-			if ( $pageEl->getAttribute( 'ri:content-title' ) ) {
-				$rawPageTitle = $pageEl->getAttribute( 'ri:content-title' );
-			}
-
-			if ( $pageEl->getAttribute( 'ri:space-key' ) ) {
-				$spaceKey = $pageEl->getAttribute( 'ri:space-key' );
-
-				if ( !empty( $spaceKey ) ) {
-					$spaceId = $this->dataLookup->getSpaceIdFromSpaceKey( $spaceKey ) ?? 0;
-				}
-			}
-		}
-
-		[ 'title' => $targetFilename, 'isBroken' => $isBrokenFile ] =
-			$this->filenameResolver->resolve( $spaceId, $rawPageTitle, $filename );
+		[
+			'title' => $targetFilename,
+			'isBroken' => $isBrokenFile,
+			'spaceId' => $spaceId,
+			'pageTitle' => $rawPageTitle,
+		] = $this->filenameResolver->resolveAttachment( $node, $this->currentSpaceId, $this->rawPageTitle );
 
 		array_unshift( $params, $targetFilename );
 		$brokenFileInfo = $isBrokenFile ? $this->getCategoryBroken( 'image' ) : '';
