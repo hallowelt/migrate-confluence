@@ -296,35 +296,8 @@ class GalleryMacro extends StructuredMacroProcessorBase {
 				continue;
 			}
 
-			$spaceId = $this->currentSpaceId;
-			$pageTitle = $this->rawPageTitle;
-
-			$page = null;
-			foreach ( $attachment->childNodes as $child ) {
-				if ( $child->nodeName === 'ri:page' ) {
-					$page = $child;
-					break;
-				}
-			}
-
-			if ( $page instanceof DOMElement ) {
-				$contentTitle = $page->getAttribute( 'ri:content-title' );
-				if ( $contentTitle !== '' ) {
-					$pageTitle = $contentTitle;
-				}
-				$spaceKey = $page->getAttribute( 'ri:space-key' );
-				if ( $spaceKey !== '' ) {
-					$resolvedSpaceId = $this->resolveSpaceId( $spaceKey );
-					if ( $resolvedSpaceId !== -1 ) {
-						$spaceId = $resolvedSpaceId;
-					} else {
-						continue;
-					}
-				}
-			}
-
 			[ 'title' => $targetTitle, 'isBroken' => $isBroken ] =
-				$this->filenameResolver->resolve( $spaceId, $pageTitle, $filename );
+				$this->filenameResolver->resolveAttachment( $attachment, $this->currentSpaceId, $this->rawPageTitle );
 
 			$files[] = $targetTitle;
 			if ( $isBroken ) {

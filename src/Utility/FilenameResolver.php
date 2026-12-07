@@ -2,6 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Utility;
 
+use DOMElement;
 use Exception;
 use HalloWelt\MediaWiki\Lib\Migration\InvalidTitleException;
 
@@ -42,6 +43,45 @@ class FilenameResolver {
 		$fileTitle = $this->buildFileTitle( $spaceId, $confluencePageTitle, $filename );
 
 		return $this->getResult( $fileTitle, true );
+	}
+
+	/**
+	 * Resolves an `ri:attachment` element, honouring a nested `ri:page` (title and space key)
+	 * that points to the page the file is attached to. An unknown space key is reported as
+	 * broken and resolved without space prefix (space 0).
+	 *
+	 * @param DOMElement $riAttachment
+	 * @param int $currentSpaceId
+	 * @param string $currentPageTitle
+	 * @return array{title: string, isBroken: bool, spaceId: int, pageTitle: string}
+	 * @throws Exception
+	 */
+	public function resolveAttachment(
+		DOMElement $riAttachment, int $currentSpaceId, string $currentPageTitle
+	): array {
+		$spaceId = $currentSpaceId;
+		$pageTitle = $currentPageTitle;
+		$unknownSpace = false;
+
+		$page = $riAttachment->getElementsByTagName( 'page' )->item( 0 );
+		if ( $page instanceof DOMElement ) {
+			if ( !empty( $page->getAttribute( 'ri:content-title' ) ) ) {
+				$pageTitle = $page->getAttribute( 'ri:content-title' );
+			}
+			$spaceKey = $page->getAttribute( 'ri:space-key' );
+			if ( !empty( $spaceKey ) ) {
+				$resolved = $this->dataLookup->getSpaceIdFromSpaceKey( $spaceKey );
+				$unknownSpace = $resolved === null;
+				$spaceId = $resolved ?? 0;
+			}
+		}
+
+		$result = $this->resolve( $spaceId, $pageTitle, $riAttachment->getAttribute( 'ri:filename' ) );
+		$result['isBroken'] = $result['isBroken'] || $unknownSpace;
+		$result['spaceId'] = $spaceId;
+		$result['pageTitle'] = $pageTitle;
+
+		return $result;
 	}
 
 	/**

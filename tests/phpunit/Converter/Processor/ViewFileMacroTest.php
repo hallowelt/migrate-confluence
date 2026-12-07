@@ -60,6 +60,19 @@ class ViewFileMacroTest extends ProcessorTestCase {
 	}
 
 	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\ViewFileMacro::process
+	 * @return void
+	 */
+	public function testProcessAttachmentOnOtherPage() {
+		$this->dataLookup = new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat() );
+
+		// The nested ri:page must decide the file title, not the page embedding the macro.
+		$this->doTest(
+			0, "SomePage", 'view-file-macro-other-page-input.xml', 'view-file-macro-other-page-output.xml'
+		);
+	}
+
+	/**
 	 * @param int $spaceId
 	 * @param string $pageName
 	 * @param string $input
