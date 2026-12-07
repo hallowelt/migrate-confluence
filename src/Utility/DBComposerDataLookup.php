@@ -196,6 +196,14 @@ class DBComposerDataLookup {
 	}
 
 	/**
+	 * @param int $contentId ID of a page or blog post
+	 * @return array{type: string, timestamp: string, targets: array}|null
+	 */
+	public function getPageConstraints( int $contentId ): ?array {
+		return $this->workspaceDB->getPageConstraintsForContentId( $contentId );
+	}
+
+	/**
 	 * @param int $spaceId
 	 * @param string $confluenceTitle
 	 * @return string|null
