@@ -1,17 +1,17 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Tests\Command\Traits\SetupHooks;
+namespace HalloWelt\MigrateConfluence\Tests\Command\Traits\SetupConfigTrait;
 
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Utility\Hooks\HookHandler;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 use ReflectionClass;
 
 /**
- * @covers \HalloWelt\MigrateConfluence\Command\Traits\SetupHooks
+ * @covers \HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait
  */
-class SetupHooksTest extends TestCase {
+class SetupConfigTraitTest extends TestCase {
 
 	/** @var string[] paths of all temp files created during a test */
 	private array $tempFiles = [];
@@ -59,10 +59,10 @@ class SetupHooksTest extends TestCase {
 
 	private function makeSubject(): object {
 		return new class {
-			use SetupHooks;
+			use SetupConfigTrait;
 
-			public function run( array $config, ?string $configFilePath, $logger = null ): void {
-				$this->installCustomerHooks( $config, $configFilePath, $logger );
+			public function run( array $config, ?string $configFilePath ): void {
+				$this->installCustomerHooks( new MigrationConfig( $config['config'] ?? [], $configFilePath ) );
 			}
 		};
 	}
@@ -113,16 +113,10 @@ class SetupHooksTest extends TestCase {
 			"];\n"
 		);
 
-		$logger = $this->createMock( LoggerInterface::class );
-		$logger
-			->expects( $this->once() )
-			->method( 'info' )
-			->with( $this->stringContains( '{' ) );
 		$subject = $this->makeSubject();
 		$subject->run(
 			[ 'config' => [ 'hook-handler' => $basename ] ],
-			$configFile,
-			$logger
+			$configFile
 		);
 
 		$result = HookHandler::filter( 'uc-filter', 'hello' );

@@ -9,9 +9,10 @@ use HalloWelt\MediaWiki\Lib\Migration\IExtractor;
 use HalloWelt\MediaWiki\Lib\Migration\IFileProcessorEventHandler;
 use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -27,7 +28,7 @@ class Extract extends CommandExtract {
 	 */
 	protected $eventhandlers = [];
 
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/**
 	 * @inheritDoc
@@ -60,8 +61,8 @@ class Extract extends CommandExtract {
 	protected function beforeProcessFiles() {
 		parent::beforeProcessFiles();
 		$workspaceDB = WorkspaceDB::open( $this->dest, true );
-		$this->config['config'] = $workspaceDB->getMigrationConfig();
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
+		$this->config[MigrationConfig::KEY] = $this->loadMigrationConfig( $workspaceDB );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 
 		// Explicitly reset the persisted data
 		$this->buckets = new DataBuckets( $this->getBucketKeys() );

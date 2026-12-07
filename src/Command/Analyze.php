@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
@@ -34,7 +34,7 @@ use Throwable;
 class Analyze extends CommandAnalyze {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/** @var IAnalyzeDataWriter|null */
 	private ?IAnalyzeDataWriter $dataWriter;
@@ -121,10 +121,7 @@ class Analyze extends CommandAnalyze {
 
 		if ( $isChildProcess ) {
 			$this->workspaceDB = WorkspaceDB::open( $this->dest );
-			$this->installCustomerHooks(
-				$this->getMigrationConfig(),
-				$this->input->getOption( 'config' )
-			);
+			$this->installCustomerHooks( $this->getMigrationConfig() );
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
 			$this->dataWriter = new AnalyzerPipeDataWriter( $channel );
@@ -143,10 +140,7 @@ class Analyze extends CommandAnalyze {
 		$this->persistWikiConfig( $this->workspaceDB, $wikiConfigData );
 		Log::setDatabaseHandler( $this->workspaceDB );
 
-		$this->installCustomerHooks(
-			$this->getMigrationConfig(),
-			$this->input->getOption( 'config' )
-		);
+		$this->installCustomerHooks( $this->getMigrationConfig() );
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
 			$this->readUsermapFile( $this->workspaceDB );
 		}
@@ -252,9 +246,7 @@ class Analyze extends CommandAnalyze {
 			if ( $this->workspaceDB === null ) {
 				throw new \LogicException( 'Workspace database is not initialized' );
 			}
-			$this->migrationConfig = new MigrationConfig(
-				$this->workspaceDB->getMigrationConfig()
-			);
+			$this->migrationConfig = $this->loadMigrationConfig( $this->workspaceDB );
 		}
 
 		return $this->migrationConfig;
