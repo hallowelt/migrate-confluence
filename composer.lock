@@ -154,21 +154,21 @@
         },
         {
             "name": "hallowelt/mediawiki-lib-commandline-tools",
-            "version": "2.1.0",
+            "version": "2.2.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:hallowelt/mediawiki-lib-commandline-tools.git",
-                "reference": "b396e4053d0016542d89dd2ff8af9d7265228bd5"
+                "reference": "a08888d60c9541f89ce90aa18cbcaf472d8ca7c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/hallowelt/mediawiki-lib-commandline-tools/zipball/b396e4053d0016542d89dd2ff8af9d7265228bd5",
-                "reference": "b396e4053d0016542d89dd2ff8af9d7265228bd5",
+                "url": "https://api.github.com/repos/hallowelt/mediawiki-lib-commandline-tools/zipball/a08888d60c9541f89ce90aa18cbcaf472d8ca7c6",
+                "reference": "a08888d60c9541f89ce90aa18cbcaf472d8ca7c6",
                 "shasum": ""
             },
             "require": {
                 "psr/log": "^1 || ^2 || ^3",
-                "symfony/console": "^7.0"
+                "symfony/console": "^7.0 || ^8.0"
             },
             "require-dev": {
                 "mediawiki/mediawiki-codesniffer": "52.0.0",
@@ -212,7 +212,7 @@
                 }
             ],
             "description": "Class library for various command line applications for MediaWiki",
-            "time": "2026-10-27T08:36:05+00:00"
+            "time": "2026-12-03T12:14:25+00:00"
         },
         {
             "name": "hallowelt/mediawiki-lib-mediawikixml",
@@ -273,21 +273,21 @@
         },
         {
             "name": "hallowelt/mediawiki-lib-migration",
-            "version": "3.2.0",
+            "version": "3.3.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:hallowelt/mediawiki-lib-migration.git",
-                "reference": "9cffb45ad058028ef26726456db98f790723a014"
+                "reference": "b5506373ecbb614c1672e5ed17056de8f6578ec7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/hallowelt/mediawiki-lib-migration/zipball/9cffb45ad058028ef26726456db98f790723a014",
-                "reference": "9cffb45ad058028ef26726456db98f790723a014",
+                "url": "https://api.github.com/repos/hallowelt/mediawiki-lib-migration/zipball/b5506373ecbb614c1672e5ed17056de8f6578ec7",
+                "reference": "b5506373ecbb614c1672e5ed17056de8f6578ec7",
                 "shasum": ""
             },
             "require": {
                 "monolog/monolog": "^3.0",
-                "symfony/console": "^7.2"
+                "symfony/console": "^7.2 || ^8.0"
             },
             "require-dev": {
                 "mediawiki/mediawiki-codesniffer": "52.0.1",
@@ -331,7 +331,7 @@
                 }
             ],
             "description": "Class library for migration projects for MediaWiki",
-            "time": "2026-10-27T09:00:40+00:00"
+            "time": "2026-12-03T12:15:00+00:00"
         },
         {
             "name": "hallowelt/mediawiki-lib-wikitext",
