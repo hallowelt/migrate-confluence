@@ -604,10 +604,14 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		$logDir = $this->ensureDeploymentInfoPath( $wikiName );
-		file_put_contents(
-			$logDir . '/namespace_import_config.json',
+		$configPath = $logDir . '/namespace_import_config.json';
+		$written = file_put_contents(
+			$configPath,
 			json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
 		);
+		if ( $written === false ) {
+			throw new \RuntimeException( "Failed to write file: $configPath" );
+		}
 	}
 
 	/**
@@ -857,10 +861,14 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			],
 		];
 
-		file_put_contents(
-			$this->dest . '/result/manifest.json',
+		$manifestPath = $this->dest . '/result/manifest.json';
+		$written = file_put_contents(
+			$manifestPath,
 			json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
 		);
+		if ( $written === false ) {
+			throw new \RuntimeException( "Failed to write file: $manifestPath" );
+		}
 	}
 
 	/**
