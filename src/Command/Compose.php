@@ -11,7 +11,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
-use HalloWelt\MigrateConfluence\Database\DataWriter\ComposeDataWriter;
+use HalloWelt\MigrateConfluence\Composer\DataWriter\ComposerDataWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
@@ -38,7 +38,7 @@ class Compose extends CommandCompose {
 
 	/**
 	 * @var array<string,string[]> subDir (wikiName/namespace) => file extensions, collected
-	 * in memory from all workers via ComposeDataWriter, for the finalize pass to consume.
+	 * in memory from all workers via ComposerDataWriter, for the finalize pass to consume.
 	 */
 	protected array $namespaceFileExtensions = [];
 
@@ -127,7 +127,7 @@ class Compose extends CommandCompose {
 				return Command::FAILURE;
 			}
 
-			$writer = new ComposeDataWriter();
+			$writer = new ComposerDataWriter();
 			$pool = new WorkerPool( $output, $writer );
 			// Total duration should cover workers + finalize pass, not just the (short)
 			// finalize pass on its own — see logExecutionTime()/initExecutionTime() overrides.
