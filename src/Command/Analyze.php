@@ -42,9 +42,13 @@ class Analyze extends BatchFileProcessorBase {
 	/**
 	 * @var WikisConfig
 	 */
-	private WikisConfig $wikisConfig;
+	private ?WikisConfig $wikisConfig = null;
 
 	private ?MigrationConfig $migrationConfig = null;
+
+	private ?WorkspaceDB $workspaceDB = null;
+
+	private bool $migrationConfigStored = false;
 
 	/**
 	 * @param array $config
@@ -122,11 +126,12 @@ class Analyze extends BatchFileProcessorBase {
 			return Command::FAILURE;
 		}
 
-		$this->installCustomerHooks( $this->getMigrationConfig(), $this->input->getOption( 'config' ) );
-
 		if ( $isChildProcess ) {
-			$workspaceDB = WorkspaceDB::open( $this->dest );
-			$this->wikisConfig = new WikisConfig( $workspaceDB );
+			$this->workspaceDB = WorkspaceDB::open( $this->dest );
+			$this->installCustomerHooks(
+				$this->getMigrationConfig(),
+				$this->input->getOption( 'config' )
+			);
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
 			$this->dataWriter = new AnalyzerPipeDataWriter( $channel );
@@ -138,34 +143,38 @@ class Analyze extends BatchFileProcessorBase {
 			}
 		}
 
-		$workspaceDB = WorkspaceDB::create( $this->dest );
-		Log::setDatabaseHandler( $workspaceDB );
-		$this->readWikisConfigFile( $workspaceDB );
+		$this->workspaceDB = WorkspaceDB::create( $this->dest );
+		Log::setDatabaseHandler( $this->workspaceDB );
+		$this->readMigrationConfig( $this->workspaceDB );
+		$this->installCustomerHooks(
+			$this->getMigrationConfig(),
+			$this->input->getOption( 'config' )
+		);
+		$this->readWikisConfigFile( $this->workspaceDB );
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
-			$this->readUsermapFile( $workspaceDB );
+			$this->readUsermapFile( $this->workspaceDB );
 		}
-		$this->readGroupmapFile( $workspaceDB );
-		$this->wikisConfig = new WikisConfig( $workspaceDB );
+		$this->readGroupmapFile( $this->workspaceDB );
 
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
 
 		if ( $workers > 1 ) {
-			$pool = new WorkerPool( $output, new AnalyzerDirectDataWriter( $workspaceDB ) );
+			$pool = new WorkerPool( $output, new AnalyzerDirectDataWriter( $this->workspaceDB ) );
 
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
 			$this->logExecutionTime( $output, $this->dest );
 
-			return $result === Command::SUCCESS ? $this->validateTargetNames( $workspaceDB ) : $result;
+			return $result === Command::SUCCESS ? $this->validateTargetNames( $this->workspaceDB ) : $result;
 		}
 
-		$this->dataWriter = new AnalyzerDirectDataWriter( $workspaceDB );
+		$this->dataWriter = new AnalyzerDirectDataWriter( $this->workspaceDB );
 
 		$this->executionTime = new ExecutionTime();
 		try {
 			$result = parent::execute( $input, $output );
 			$this->logExecutionTime( $output, $this->dest );
-			return $result === Command::SUCCESS ? $this->validateTargetNames( $workspaceDB ) : $result;
+			return $result === Command::SUCCESS ? $this->validateTargetNames( $this->workspaceDB ) : $result;
 		} finally {
 			$this->dataWriter = null;
 		}
@@ -218,7 +227,7 @@ class Analyze extends BatchFileProcessorBase {
 			$this->dataWriter,
 			$this->output,
 			$this->getMigrationConfig(),
-			$this->wikisConfig
+			$this->getWikisConfig()
 		);
 
 		$analyzer->analyze( $file );
@@ -249,25 +258,54 @@ class Analyze extends BatchFileProcessorBase {
 	 */
 	private function getMigrationConfig(): MigrationConfig {
 		if ( !$this->migrationConfig ) {
-			$filename = $this->input->getOption( 'config' );
-
-			$config = [];
-			if ( !empty( $filename ) ) {
-				$configOptionHelper = new ConfigOptionHelper( $filename );
-				$validationError = $configOptionHelper->validateFile();
-
-				if ( $validationError !== null ) {
-					Log::to( 'console' )->error( $validationError );
-					exit( 1 );
-				} else {
-					$config = $configOptionHelper->getConfig();
-					Log::to( 'console' )->debug( 'Config file loaded successfully' );
-				}
+			if ( $this->workspaceDB === null ) {
+				throw new \LogicException( 'Workspace database is not initialized' );
 			}
-
-			$this->migrationConfig = new MigrationConfig( $config );
+			$this->migrationConfig = new MigrationConfig(
+				$this->workspaceDB->getMigrationConfig()
+			);
 		}
+
 		return $this->migrationConfig;
+	}
+
+	/**
+	 * Reads the migration configuration file into the workspace database.
+	 *
+	 * @param WorkspaceDB $workspaceDB
+	 * @return void
+	 */
+	private function readMigrationConfig( WorkspaceDB $workspaceDB ): void {
+		if ( $this->migrationConfigStored ) {
+			return;
+		}
+
+		$filename = $this->input->getOption( 'config' );
+		$config = [];
+		if ( !empty( $filename ) ) {
+			$configOptionHelper = new ConfigOptionHelper( $filename );
+			$validationError = $configOptionHelper->validateFile();
+			if ( $validationError !== null ) {
+				Log::to( 'console' )->error( $validationError );
+				exit( 1 );
+			}
+			$config = $configOptionHelper->getConfig();
+			Log::to( 'console' )->debug( 'Config file loaded successfully' );
+		}
+
+		$workspaceDB->setMigrationConfig( $config );
+		$this->migrationConfigStored = true;
+	}
+
+	private function getWikisConfig(): WikisConfig {
+		if ( $this->wikisConfig === null ) {
+			if ( $this->workspaceDB === null ) {
+				throw new \LogicException( 'Workspace database is not initialized' );
+			}
+			$this->wikisConfig = new WikisConfig( $this->workspaceDB );
+		}
+
+		return $this->wikisConfig;
 	}
 
 	/**
