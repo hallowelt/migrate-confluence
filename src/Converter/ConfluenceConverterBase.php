@@ -466,6 +466,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			DirectoryHelper::ensure( $cacheDir );
 			$tmp = $cacheFile . '.' . getmypid();
 			if ( file_put_contents( $tmp, $wikiText ) === false || !rename( $tmp, $cacheFile ) ) {
+				// Clean up the temporary file in case of failure
+				// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged -- unlink has no file, if file_put_contents failed
+				@unlink( $tmp );
 				throw new \RuntimeException( "Failed to write conversion cache file: $cacheFile" );
 			}
 		}
