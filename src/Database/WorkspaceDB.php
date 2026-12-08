@@ -1064,8 +1064,10 @@ class WorkspaceDB implements LogEntryWriter {
 		$config = [];
 
 		try {
-			while ( ( $row = $result->fetchArray( SQLITE3_ASSOC ) ) !== false ) {
+			$row = $result->fetchArray( SQLITE3_ASSOC );
+			while ( $row !== false ) {
 				$config[$row['key']] = json_decode( $row['value'], true, 512, JSON_THROW_ON_ERROR );
+				$row = $result->fetchArray( SQLITE3_ASSOC );
 			}
 		} finally {
 			$result->finalize();
