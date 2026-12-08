@@ -632,7 +632,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	private function writeUserReadableDBLog(): void {
 		$this->writeDBLogContent( 'error' );
 		$this->writeDBLogContent( 'warning' );
-		$this->writeDBLogContent( 'info' );
 	}
 
 	/**
@@ -653,6 +652,9 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 */
 	private function writeDBLogContent( string $type ): void {
 		$data = $this->workspaceDB->getLogEntriesForStep( 'compose', $type );
+		if ( !$data ) {
+			return;
+		}
 		$content = '';
 		foreach ( $data as $item ) {
 			$content .= $item['caller'] . ': ' . $item['text'] . "\n";
