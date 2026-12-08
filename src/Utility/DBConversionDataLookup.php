@@ -425,6 +425,6 @@ class DBConversionDataLookup {
 			return null;
 		}
 
-		return $body;
+		return $bodyContent;
 	}
 }
