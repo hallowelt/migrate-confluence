@@ -22,9 +22,9 @@ class CreateDefaultWikisConfigTest extends TestCase {
 		);
 		$processor->execute();
 
-		$this->assertSame( 'wiki', $workspaceDB->getWikisConfigWikiNameForSpaceKey( 'FIRST' ) );
+		$this->assertSame( 'w', $workspaceDB->getWikisConfigWikiNameForSpaceKey( 'FIRST' ) );
 		$this->assertSame( 'FIRST', $workspaceDB->getWikisConfigNamespaceForSpaceKey( 'FIRST' ) );
-		$this->assertSame( 'wiki', $workspaceDB->getWikisConfigWikiNameForSpaceKey( 'SECOND' ) );
+		$this->assertSame( 'w', $workspaceDB->getWikisConfigWikiNameForSpaceKey( 'SECOND' ) );
 		$this->assertSame( 'Custom', $workspaceDB->getWikisConfigNamespaceForSpaceKey( 'SECOND' ) );
 		$this->assertSame( 'Root', $workspaceDB->getWikisConfigRootPageForSpaceKey( 'SECOND' ) );
 	}

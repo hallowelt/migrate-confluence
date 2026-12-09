@@ -1,6 +1,8 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Database\DataWriter;
+namespace HalloWelt\MigrateConfluence\Composer\DataWriter;
+
+use HalloWelt\MigrateConfluence\Database\DataWriter\IDataWriter;
 
 /**
  * Parent-side accumulator for compose worker messages replayed via PipeReplay over the
@@ -8,7 +10,7 @@ namespace HalloWelt\MigrateConfluence\Database\DataWriter;
  * are no-ops; instead, each worker's per-namespace file extensions are collected here in
  * memory, so the finalize pass can aggregate them without writing/reading temporary files.
  */
-class ComposeDataWriter implements IDataWriter {
+class ComposerDataWriter implements IDataWriter {
 
 	/** @var array<string,string[]> subDir (wikiName/namespace) => file extensions */
 	private array $namespaceExtensions = [];
