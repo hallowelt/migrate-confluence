@@ -329,6 +329,12 @@ class Analyze extends BatchFileProcessorBase {
 					return null;
 				}
 
+				if ( !array_key_exists( 1, $data ) ) {
+					throw new \Exception(
+						"Wiki name column is missing in row $rowNumber; check the configured CSV delimiter."
+					);
+				}
+
 				$record = [
 					'space-key' => trim( $data[0] ?? '' ),
 					'wiki-name' => Sanitizer::sanitizeWikiName( $data[1] ?? '' ),
