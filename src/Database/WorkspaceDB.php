@@ -313,6 +313,7 @@ class WorkspaceDB implements LogEntryWriter {
 	 */
 	private function createTables(): void {
 		// Config tables
+		$this->createTableMigrationConfig();
 		$this->createTableWikisConfig();
 
 		// General logging
@@ -375,6 +376,18 @@ class WorkspaceDB implements LogEntryWriter {
 				wiki_name CHAR,
 				wiki_namespace CHAR,
 				wiki_root_page CHAR
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTableMigrationConfig(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS migration_config (
+				"key" TEXT PRIMARY KEY,
+				"value" TEXT NOT NULL
 			);'
 		);
 	}
@@ -1017,6 +1030,50 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':wiki_namespace', $wikiNamespace, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_root_page', $wikiRootPage, SQLITE3_TEXT );
 		$transaction->execute();
+	}
+
+	/**
+	 * Stores the migration configuration values.
+	 *
+	 * @param array<string,mixed> $config
+	 * @return void
+	 */
+	public function setMigrationConfig( array $config ): void {
+		$transaction = $this->cachedPrepare(
+			'INSERT OR REPLACE INTO migration_config ("key", "value") VALUES (:key, :value)'
+		);
+
+		foreach ( $config as $key => $value ) {
+			$transaction->bindValue( ':key', (string)$key, SQLITE3_TEXT );
+			$transaction->bindValue(
+				':value',
+				json_encode( $value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+				SQLITE3_TEXT
+			);
+			$transaction->execute()->finalize();
+		}
+	}
+
+	/**
+	 * Returns the stored migration configuration values with their original types.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function getMigrationConfig(): array {
+		$result = $this->db->query( 'SELECT "key", "value" FROM migration_config ORDER BY rowid' );
+		$config = [];
+
+		try {
+			$row = $result->fetchArray( SQLITE3_ASSOC );
+			while ( $row !== false ) {
+				$config[$row['key']] = json_decode( $row['value'], true, 512, JSON_THROW_ON_ERROR );
+				$row = $result->fetchArray( SQLITE3_ASSOC );
+			}
+		} finally {
+			$result->finalize();
+		}
+
+		return $config;
 	}
 
 	/**

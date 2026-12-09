@@ -21,7 +21,6 @@ use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\Version;
 use SplFileInfo;
@@ -84,14 +83,18 @@ class Convert extends CommandConvert {
 		$workers = (int)$input->getOption( 'workers' );
 		$isChildProcess = $input->hasParameterOption( '--worker' );
 
-		$this->readConfigFile( $this->config );
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
-
 		$this->dest = realpath( $input->getOption( 'dest' ) );
 		if ( !is_dir( $this->dest ) ) {
 			Log::to( 'console' )->error( "Destination does not exist" );
 			return Command::FAILURE;
 		}
+
+		$workspaceDB = WorkspaceDB::open( $this->dest, $isChildProcess );
+		$this->config['config'] = $workspaceDB->getMigrationConfig();
+		if ( !$isChildProcess ) {
+			Log::setDatabaseHandler( $workspaceDB );
+		}
+		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
 
 		if ( $isChildProcess ) {
 			$channel = new PipeChannel();
@@ -104,9 +107,6 @@ class Convert extends CommandConvert {
 				$this->dataWriter = null;
 			}
 		}
-
-		$workspaceDB = WorkspaceDB::open( $this->dest );
-		Log::setDatabaseHandler( $workspaceDB );
 
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
 
@@ -223,27 +223,6 @@ class Convert extends CommandConvert {
 			$index++;
 		}
 		$this->files = $filtered;
-	}
-
-	/**
-	 * @param array &$config
-	 *
-	 * @return void
-	 */
-	private function readConfigFile( array &$config ): void {
-		$filename = $this->input->getOption( 'config' );
-		if ( !empty( $filename ) ) {
-			$configOptionHelper = new ConfigOptionHelper( $filename );
-			$validationError = $configOptionHelper->validateFile();
-
-			if ( $validationError !== null ) {
-				Log::to( 'console' )->error( $validationError );
-				exit( 1 );
-			} else {
-				$config['config'] = $configOptionHelper->getConfig();
-				Log::to( 'console' )->debug( 'Config file loaded successfully' );
-			}
-		}
 	}
 
 	private function makeTargetPathname(): void {
