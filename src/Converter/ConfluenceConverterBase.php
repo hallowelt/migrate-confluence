@@ -1035,7 +1035,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		$linkProcessor = new AttachmentLink( $this->conversionContext );
 
-		$pageAttachments = $this->conversionContext->dataLookup->getPageAttachmentsForPageId( $this->conversionContext->pageId );
+		$pageAttachments = $this->conversionContext->dataLookup->getPageAttachmentsForPageId(
+			$this->conversionContext->pageId
+		);
 		if ( !empty( $pageAttachments ) ) {
 			$mediaExludeList = $this->buildMediaExcludeList( $this->wikiText );
 			if ( $this->coverFile !== null ) {
@@ -1044,7 +1046,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 			$historicalBodies = implode(
 				"\n",
-				$this->conversionContext->dataLookup->getPagesHistoricalBodiesForPageId( $this->conversionContext->pageId )
+				$this->conversionContext->dataLookup->getPagesHistoricalBodiesForPageId(
+					$this->conversionContext->pageId
+				)
 			);
 
 			$attachmentList = [];
