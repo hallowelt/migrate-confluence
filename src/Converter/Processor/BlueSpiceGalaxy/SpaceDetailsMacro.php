@@ -3,29 +3,23 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMElement;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
-use HalloWelt\MigrateConfluence\Converter\Processor\SpaceDetailsMacro as BaseSpaceDetailsMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SpaceDetails as BaseSpaceDetails;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Renders the details of the wiki with the StandardTags wikistats tag, without a wrapping template.
  */
-class SpaceDetailsMacro extends BaseSpaceDetailsMacro implements IUsesPlaceholder {
+class SpaceDetailsMacro extends BaseSpaceDetails implements IUsesPlaceholder {
 
 	public const REQUIRED_EXTENSIONS = [ 'StandardTags' ];
 
-	/**
-	 * @param IConverterDataWriter $writer
-	 * @param int $currentSpaceId
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		IConverterDataWriter $writer,
-		int $currentSpaceId,
-		private readonly PlaceholderManager $placeholderManager
-	) {
-		parent::__construct( $writer, $currentSpaceId );
+	private readonly PlaceholderManager $placeholderManager;
+
+	public function __construct( ConversionContext $context ) {
+		$this->placeholderManager = $context->placeholderManager;
+		parent::__construct( $context );
 	}
 
 	/**

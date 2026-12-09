@@ -6,7 +6,6 @@ use DOMElement;
 use Exception;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
@@ -18,9 +17,6 @@ class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesP
 	public const SUPPORT_LEVEL = MacroInfo::SUPPORT_LEVEL_FULLY;
 
 	public const REQUIRED_EXTENSIONS = [ 'PageExcerpts' ];
-
-	/** @var ConversionHelper */
-	private ConversionHelper $conversionHelper;
 
 	/** @var bool */
 	private bool $isBroken;
@@ -34,7 +30,6 @@ class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesP
 		private readonly int $currentSpaceId,
 		private readonly PlaceholderManager $placeholderManager
 	) {
-		$this->conversionHelper = new ConversionHelper();
 	}
 
 	/**
@@ -199,9 +194,9 @@ class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesP
 		// Fallback to confluence page key
 		$this->isBroken = true;
 		if ( empty( $spaceKey ) ) {
-			return $this->conversionHelper->getConfluencePageKeyFromSpaceId( $spaceId, $confluenceTitle );
+			return $this->getConfluencePageKeyFromSpaceId( $spaceId, $confluenceTitle );
 		}
 
-		return $this->conversionHelper->getConfluencePageKeyFromSpaceKey( $spaceKey, $confluenceTitle );
+		return $this->getConfluencePageKeyFromSpaceKey( $spaceKey, $confluenceTitle );
 	}
 }

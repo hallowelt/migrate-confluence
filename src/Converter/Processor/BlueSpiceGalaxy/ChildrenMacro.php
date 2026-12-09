@@ -2,16 +2,15 @@
 
 namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
 
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
-use HalloWelt\MigrateConfluence\Converter\Processor\ChildrenMacro as BaseChildrenMacro;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Children as BaseChildren;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Lists subpages with the StandardTags pagelist tag directly in the page, without a wrapping template.
  */
-class ChildrenMacro extends BaseChildrenMacro implements IUsesPlaceholder {
+class ChildrenMacro extends BaseChildren implements IUsesPlaceholder {
 
 	public const REQUIRED_EXTENSIONS = [ 'StandardTags' ];
 
@@ -20,21 +19,11 @@ class ChildrenMacro extends BaseChildrenMacro implements IUsesPlaceholder {
 	/** Depth used for "all", i.e. all descendants. */
 	private const ALL_DEPTH = 100;
 
-	/**
-	 * @param IConverterDataWriter $writer
-	 * @param int $spaceId
-	 * @param string $wikiPageTitle
-	 * @param DBConversionDataLookup $dataLookup
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		IConverterDataWriter $writer,
-		int $spaceId,
-		string $wikiPageTitle,
-		DBConversionDataLookup $dataLookup,
-		private readonly PlaceholderManager $placeholderManager
-	) {
-		parent::__construct( $writer, $spaceId, $wikiPageTitle, $dataLookup );
+	private readonly PlaceholderManager $placeholderManager;
+
+	public function __construct( ConversionContext $context ) {
+		$this->placeholderManager = $context->placeholderManager;
+		parent::__construct( $context );
 	}
 
 	/**

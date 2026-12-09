@@ -18,6 +18,7 @@ use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMac
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\HtmlCommentMarkerResolver;
@@ -86,7 +87,9 @@ abstract class MacroChainTestBase extends TestCase {
 			new FixTableCellValign(),
 			new FixMultilineTable(),
 			new RemoveMultipleLinebreaks(),
-			new AddDisplayTitle( 'SomeConfluenceTitle', 'SomePage' ),
+			new AddDisplayTitle(
+				ConversionContextTestFactory::fromProcessorArguments( 'SomeConfluenceTitle', 'SomePage' )
+			),
 		];
 		foreach ( $postprocessors as $postprocessor ) {
 			$wikiText = $postprocessor->postprocess( $wikiText );

@@ -3,10 +3,9 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor;
 
 use DOMElement;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Utility\FilenameResolver;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
-use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 
 /**
  * Base for the Table Filter macros that render an attached data file as a table.
@@ -28,12 +27,7 @@ abstract class SpreadsheetTableMacroBase extends StructuredMacroProcessorBase {
 
 	public const REQUIRED_EXTENSIONS = [ 'SpreadsheetFileReader' ];
 
-	public function __construct(
-		private DBConversionDataLookup $dataLookup,
-		private int $currentSpaceId,
-		private string $rawPageTitle,
-		private MigrationConfig $migrationConfig
-	) {
+	public function __construct( protected ConversionContext $context ) {
 	}
 
 	/**
@@ -49,9 +43,12 @@ abstract class SpreadsheetTableMacroBase extends StructuredMacroProcessorBase {
 			return;
 		}
 
-		$resolver = new FilenameResolver( $this->dataLookup, $this->migrationConfig );
+		$resolver = new FilenameResolver(
+			$this->context->dataLookup,
+			$this->context->migrationConfig
+		);
 		[ 'title' => $fileTitle, 'isBroken' => $isBroken ] =
-			$resolver->resolve( $this->currentSpaceId, $this->rawPageTitle, $attachment );
+			$resolver->resolve( $this->context->spaceId, $this->context->confluencePageTitle, $attachment );
 		if ( $isBroken ) {
 			// Attachment was not migrated, the file can't be read by the wiki
 			$this->markBroken( $node );

@@ -6,7 +6,6 @@ use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
-use HalloWelt\MigrateConfluence\Utility\ConversionDataWriter;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +13,22 @@ use ReflectionMethod;
 use ReflectionProperty;
 
 class ConfluenceConverterBaseTest extends TestCase {
+
+	/**
+	 * Passes the destination path to the configured data writer.
+	 *
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::setDestinationPath
+	 */
+	public function testDestinationPathIsPassedToDataWriter(): void {
+		$converter = $this->newConverter();
+		$writer = $this->createMock( IConverterDataWriter::class );
+		$writer->expects( $this->once() )
+			->method( 'setDestinationPath' )
+			->with( '.tmp/converter-destination' );
+
+		$converter->setDataWriter( $writer );
+		$converter->setDestinationPath( '.tmp/converter-destination' );
+	}
 
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::addFolderTemplateIfApplicable
@@ -29,11 +44,15 @@ class ConfluenceConverterBaseTest extends TestCase {
 		$writer->expects( $this->once() )
 			->method( 'registerDefaultPage' )
 			->with( 1, 'Folder' );
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'writer', $writer );
-		$this->setProperty( $converter, 'contentType', 'page' );
-		$this->setProperty( $converter, 'pageId', 1 );
-		$this->setProperty( $converter, 'currentSpace', 1 );
+		$this->setConversionContext(
+			$converter,
+			new DBConversionDataLookup( $database ),
+			$writer,
+			1,
+			1,
+			'Folder',
+			'page'
+		);
 		$this->setProperty( $converter, 'wikiText', '' );
 
 		( new ReflectionMethod( ConfluenceConverterBase::class, 'addFolderTemplateIfApplicable' ) )
@@ -81,11 +100,15 @@ class ConfluenceConverterBaseTest extends TestCase {
 		$writer->expects( $registers ? $this->once() : $this->never() )
 			->method( 'registerDefaultPage' )
 			->with( 1, 'Banner', 'Widget' );
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'writer', $writer );
-		$this->setProperty( $converter, 'contentType', $contentType );
-		$this->setProperty( $converter, 'pageId', 1 );
-		$this->setProperty( $converter, 'currentSpace', 1 );
+		$this->setConversionContext(
+			$converter,
+			new DBConversionDataLookup( $database ),
+			$writer,
+			1,
+			1,
+			'Page',
+			$contentType
+		);
 		$this->setProperty( $converter, 'wikiText', 'Body' );
 
 		( new ReflectionMethod( ConfluenceConverterBase::class, 'addCoverBannerIfApplicable' ) )
@@ -131,8 +154,16 @@ class ConfluenceConverterBaseTest extends TestCase {
 
 		$converter = $this->newConverter();
 		$this->initMinimalPropertiesForProcessors( $converter );
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'pageId', 1 );
+		$this->setConversionContext(
+			$converter,
+			new DBConversionDataLookup( $database ),
+			$this->getProperty( $converter, 'writer' ),
+			1,
+			1,
+			'Page',
+			'page',
+			$this->getProperty( $converter, 'tocMacroUsage' )
+		);
 		$this->setProperty( $converter, 'wikiText', '' );
 
 		$wikiText = ( new ReflectionMethod( ConfluenceConverterBase::class, 'addAdditionalAttachments' ) )
@@ -152,10 +183,15 @@ class ConfluenceConverterBaseTest extends TestCase {
 		$database->addPageAttachment( 6, 1, 'Other.png', 'Page-Other.png' );
 
 		$converter = $this->newConverter();
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'pageId', 1 );
-		$this->setProperty( $converter, 'currentSpace', 1 );
-		$this->setProperty( $converter, 'confluencePageTitle', 'Page' );
+		$this->setConversionContext(
+			$converter,
+			new DBConversionDataLookup( $database ),
+			$this->createMock( IConverterDataWriter::class ),
+			1,
+			1,
+			'Page',
+			'page'
+		);
 		$this->setProperty( $converter, 'wikiText', 'Body' );
 		$this->setProperty( $converter, 'coverFile', 'Page-Cover_pic.png' );
 
@@ -208,13 +244,47 @@ class ConfluenceConverterBaseTest extends TestCase {
 	 */
 	private function initMinimalPropertiesForProcessors( ConfluenceConverterBase $converter ): void {
 		$database = ( new WorkspaceDbMock() )->createEmpty();
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'tocMacroUsage', new TocMacroUsage() );
-		$this->setProperty( $converter, 'wikiPageTitle', 'Page' );
-		$this->setProperty( $converter, 'currentSpace', 0 );
-		$this->setProperty( $converter, 'conversionDataWriter', new ConversionDataWriter( '/tmp' ) );
-		$this->setProperty( $converter, 'confluencePageTitle', 'Page' );
-		$this->setProperty( $converter, 'writer', $this->createMock( IConverterDataWriter::class ) );
+		$this->setConversionContext(
+			$converter,
+			new DBConversionDataLookup( $database ),
+			$this->createMock( IConverterDataWriter::class ),
+			0,
+			null,
+			'Page',
+			'page',
+			new TocMacroUsage()
+		);
+	}
+
+	private function setConversionContext(
+		ConfluenceConverterBase $converter,
+		DBConversionDataLookup $dataLookup,
+		IConverterDataWriter $writer,
+		?int $spaceId,
+		?int $pageId,
+		string $title,
+		string $contentType,
+		?TocMacroUsage $tocMacroUsage = null
+	): void {
+		$tocMacroUsage ??= new TocMacroUsage();
+		$this->setProperty( $converter, 'dataLookup', $dataLookup );
+		$this->setProperty( $converter, 'writer', $writer );
+		$this->setProperty( $converter, 'tocMacroUsage', $tocMacroUsage );
+		$this->setProperty(
+			$converter,
+			'conversionContext',
+			ConversionContextTestFactory::fromProcessorArguments(
+				$dataLookup,
+				$writer,
+				$this->getProperty( $converter, 'placeholderManager' ),
+				$tocMacroUsage,
+				$spaceId,
+				$pageId,
+				$title,
+				$title,
+				$contentType
+			)
+		);
 	}
 
 	private function setProperty( object $object, string $name, mixed $value ): void {

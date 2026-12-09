@@ -25,27 +25,21 @@ class ConfluenceConverterBlueSpiceGalaxy extends ConfluenceConverterBase {
 			new StatusMacro( $this->placeholderManager ),
 			new ExcerptMacro( $this->placeholderManager ),
 			new ExcerptIncludeMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->placeholderManager
+				$this->conversionContext->dataLookup,
+				$this->conversionContext->spaceId,
+				$this->conversionContext->placeholderManager
 			),
 			new TableExcerptMacro( $this->placeholderManager ),
 			new TableExcerptIncludeMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->placeholderManager,
-				$this->confluencePageTitle
+				$this->conversionContext->dataLookup,
+				$this->conversionContext->spaceId,
+				$this->conversionContext->placeholderManager,
+				$this->conversionContext->confluencePageTitle
 			),
-			new PanelMacro( $this->placeholderManager ),
-			new SpaceDetailsMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new RecentlyUpdatedMacro( $this->placeholderManager ),
-			new ChildrenMacro(
-				$this->writer,
-				$this->currentSpace,
-				$this->wikiPageTitle,
-				$this->dataLookup,
-				$this->placeholderManager
-			),
+			new PanelMacro( $this->conversionContext->placeholderManager ),
+			new SpaceDetailsMacro( $this->conversionContext ),
+			new RecentlyUpdatedMacro( $this->conversionContext ),
+			new ChildrenMacro( $this->conversionContext ),
 		] );
 
 		return $processors;

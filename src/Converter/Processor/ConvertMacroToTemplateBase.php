@@ -4,11 +4,10 @@ namespace HalloWelt\MigrateConfluence\Converter\Processor;
 
 use DOMDocument;
 use DOMElement;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
 /**
  * <ac:structured-macro ac:name="info" ac:schema-version="1" ac:macro-id="448329ba-06ad-4845-b3bf-2fd9a75c0d51">
@@ -19,20 +18,13 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
  *	</ac:rich-text-body>
  * </ac:structured-macro>
  */
-abstract class ConvertMacroToTemplateBase extends ConversionHelper implements IProcessor, IUsesPlaceholder {
+abstract class ConvertMacroToTemplateBase implements IProcessor, IUsesPlaceholder {
+
+	use ConversionHelper;
 
 	public const MACRO_NAME = '';
 
-	/**
-	 * @param IConverterDataWriter $writer
-	 * @param int $currentSpace
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		protected IConverterDataWriter $writer,
-		protected int $currentSpace,
-		private PlaceholderManager $placeholderManager
-	) {
+	public function __construct( protected ConversionContext $context ) {
 	}
 
 	/**
@@ -78,7 +70,7 @@ abstract class ConvertMacroToTemplateBase extends ConversionHelper implements IP
 				if ( trim( $paramName ) === '' ) {
 					continue;
 				}
-				$paramValue = $this->hideUrls( $parameterEl->nodeValue, $this->placeholderManager );
+				$paramValue = $this->hideUrls( $parameterEl->nodeValue, $this->context->placeholderManager );
 				// We add a "###BREAK###", as `pandoc` will eat up regular line breaks.
 				// They will be restored in a "Postprocessor"
 				$paramString = "|$paramName = $paramValue";
@@ -118,7 +110,10 @@ abstract class ConvertMacroToTemplateBase extends ConversionHelper implements IP
 	 * @return void
 	 */
 	protected function registerDefaultPages(): void {
-		$this->writer->registerDefaultPage( $this->currentSpace, $this->getWikiTextTemplateName() );
+		$this->context->writer->registerDefaultPage(
+			$this->context->spaceId,
+			$this->getWikiTextTemplateName()
+		);
 	}
 
 	/**

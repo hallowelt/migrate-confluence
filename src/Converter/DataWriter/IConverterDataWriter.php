@@ -6,6 +6,12 @@ use HalloWelt\MigrateConfluence\Database\DataWriter\IDataWriter;
 
 interface IConverterDataWriter extends IDataWriter {
 
+	/** Sets the destination used for generated files. */
+	public function setDestinationPath( string $dest ): void;
+
+	/** Writes generated content to a Confluence attachment file. */
+	public function replaceConfluenceFileContent( string $targetFileName, string $newFileContent ): void;
+
 	/**
 	 * @param int|null $spaceId
 	 * @param string $confluenceTitle

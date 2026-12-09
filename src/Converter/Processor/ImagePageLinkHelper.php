@@ -3,25 +3,22 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor;
 
 use DOMElement;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
-class ImagePageLinkHelper extends ConversionHelper {
+class ImagePageLinkHelper {
 
-	/**
-	 * @var DBConversionDataLookup
-	 */
-	protected DBConversionDataLookup $dataLookup;
+	use ConversionHelper;
 
 	/**
 	 * @var int
 	 */
-	protected int $currentSpaceId;
+	protected int $spaceId;
 
 	/**
 	 * @var string
 	 */
-	protected string $rawPageTitle;
+	protected string $confluencePageTitle;
 
 	/**
 	 * @var bool
@@ -31,16 +28,9 @@ class ImagePageLinkHelper extends ConversionHelper {
 	/** @var string */
 	private string $spaceKey = '';
 
-	/**
-	 * @param DBConversionDataLookup $dataLookup
-	 * @param int $currentSpaceId
-	 * @param string $rawPageTitle
-	 */
-	public function __construct( DBConversionDataLookup $dataLookup,
-		int $currentSpaceId, string $rawPageTitle ) {
-		$this->dataLookup = $dataLookup;
-		$this->currentSpaceId = $currentSpaceId;
-		$this->rawPageTitle = $rawPageTitle;
+	public function __construct( protected ConversionContext $context ) {
+		$this->spaceId = $this->context->spaceId;
+		$this->confluencePageTitle = $this->context->confluencePageTitle;
 	}
 
 	/**
@@ -49,25 +39,24 @@ class ImagePageLinkHelper extends ConversionHelper {
 	 */
 	public function getLinkTarget( DOMElement $node ): string {
 		if ( $node->nodeName === 'ac:link' ) {
-			$sourceSpaceId = $this->currentSpaceId;
 			$page = $node->getElementsByTagName( 'page' )->item( 0 );
 
 			if ( $page instanceof DOMElement ) {
-				$this->rawPageTitle = $page->getAttribute( 'ri:content-title' );
-				$this->currentSpaceId = $this->ensureSpaceId( $page );
+				$this->confluencePageTitle = $page->getAttribute( 'ri:content-title' );
+				$this->spaceId = $this->ensureSpaceId( $page );
 			}
 
-			$targetTitle = $this->dataLookup->getWikiPageTitleForLink(
-				$sourceSpaceId,
-				$this->currentSpaceId,
-				$this->rawPageTitle
+			$targetTitle = $this->context->dataLookup->getWikiPageTitleForLink(
+				$this->context->spaceId,
+				$this->spaceId,
+				$this->confluencePageTitle
 			);
 			if ( $targetTitle !== null ) {
 				return $targetTitle;
 			}
 			$this->isBrokenLink = true;
 			// If not in migration data, save some info for manual post migration work
-			return $this->generateConfluenceKey( $this->currentSpaceId, $this->rawPageTitle );
+			return $this->generateConfluenceKey( $this->spaceId, $this->confluencePageTitle );
 		}
 
 		return '';
@@ -85,14 +74,14 @@ class ImagePageLinkHelper extends ConversionHelper {
 	 * @return int
 	 */
 	private function ensureSpaceId( DOMElement $node ): int {
-		$spaceId = $this->currentSpaceId;
+		$spaceId = $this->spaceId;
 		$this->spaceKey = $node->getAttribute( 'ri:space-key' );
 		if ( !empty( $this->spaceKey ) ) {
-			$spaceId = $this->dataLookup->getSpaceIdFromSpaceKey( $this->spaceKey ) ?? 0;
+			$spaceId = $this->context->dataLookup->getSpaceIdFromSpaceKey( $this->spaceKey ) ?? 0;
 			// TODO: Log if spaceId is null, but we should be able to
 			// resolve the filename without spaceId as well, so we can continue processing
 		} else {
-			$this->spaceKey = $this->dataLookup->getSpaceKeyFromSpaceId( $spaceId );
+			$this->spaceKey = $this->context->dataLookup->getSpaceKeyFromSpaceId( $spaceId );
 		}
 
 		return $spaceId;

@@ -3,10 +3,10 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMElement;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Lists recently updated pages of the wiki with the StandardTags recentchanges tag.
@@ -21,12 +21,7 @@ class RecentlyUpdatedMacro extends StructuredMacroProcessorBase implements IUses
 
 	private const HANDLED_PARAMS = [ 'max', 'labels', 'hideHeading' ];
 
-	/**
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		private readonly PlaceholderManager $placeholderManager
-	) {
+	public function __construct( private readonly ConversionContext $context ) {
 	}
 
 	/**
@@ -71,7 +66,7 @@ class RecentlyUpdatedMacro extends StructuredMacroProcessorBase implements IUses
 		$node->parentNode->replaceChild(
 			$this->createTextNode(
 				$node->ownerDocument,
-				$this->placeholderManager->getPlaceholder( $wikiText ),
+				$this->context->placeholderManager->getPlaceholder( $wikiText ),
 				__METHOD__
 			),
 			$node

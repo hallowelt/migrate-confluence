@@ -27,112 +27,111 @@ use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\EscapeWikiMarkup;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table;
+use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table as DOMTable;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
-use HalloWelt\MigrateConfluence\Converter\Processor\AcAdfExtensionGeneric;
-use HalloWelt\MigrateConfluence\Converter\Processor\AlignMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\AnchorLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\AnchorMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\AttachmentLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\AttachmentsMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\BgcolorMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\CenterMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ChangeHistoryMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ChartMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\CheeseMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ClickableMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\CodeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ColgroupMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ColumnMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ContentByLabelMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\CopyrightMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AdfExtensionGeneric;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AnchorLink;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AttachmentLink;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Emoticon;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Image;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\InlineCommentMarker;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Layout;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\LayoutCell;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\LayoutSection;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\PageLink;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Placeholder;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\UserLink;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\PreservePStyleTag;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\PreserveTimeTag;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Align;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Anchor;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Attachments;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Bgcolor;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Center;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ChangeHistory;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Chart;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Cheese;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Clickable;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Code;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Colgroup;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Column;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ContentByLabel;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Copyright;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CsvTable;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Details;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\DetailsSummary;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Div;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Drawio;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\DrawioSketch;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Expand;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\FancyBullets;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Gallery;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Gliffy;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Highlight;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\HtmlComment;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Iframe;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Img;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\IncDrawio;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\IncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Info;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Jira;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\JsonFromTable;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Li;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Livesearch;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\LocalTab;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\LocalTabGroup;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\LoremIpsum;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Lozenge;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Markdown;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Multimedia;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\NoFormat;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Note;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\OfficeViewFile;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Ol;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\P;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PageTree;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PageTreeSearch;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Pre;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PrivacyMark;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PrivacyPolicy;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Profile;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ProfilePicture;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\RegTm;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Roadmap;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Roundrect;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SearchBox;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Section;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Sm;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Span;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Strike;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Style;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Table;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TableChart;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TableFilter;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TaskList;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TasksReport;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tbody;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Td;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Th;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Thead;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tip;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tm;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Toc;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tr;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Ul;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewDoc;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewFile;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewPdf;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewPpt;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewXls;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Warning;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\WelcomeMessage;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Widget;
 use HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\CsvTableMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\DetailsMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\DetailsSummaryMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\DivMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\DrawioMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\DrawioSketchMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\Emoticon;
-use HalloWelt\MigrateConfluence\Converter\Processor\ExpandMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\FancyBulletsMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\GalleryMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\GliffyMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\HighlightMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\HtmlcommentMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\IframeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\Image;
-use HalloWelt\MigrateConfluence\Converter\Processor\ImgHtml;
-use HalloWelt\MigrateConfluence\Converter\Processor\ImgMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\IncDrawioMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\IncludeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\InfoMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\InlineCommentMarker;
-use HalloWelt\MigrateConfluence\Converter\Processor\JiraMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\JsonFromTableMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\Layout;
-use HalloWelt\MigrateConfluence\Converter\Processor\LayoutCell;
-use HalloWelt\MigrateConfluence\Converter\Processor\LayoutSection;
-use HalloWelt\MigrateConfluence\Converter\Processor\LiMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\LivesearchMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\LocalTabGroupMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\LocalTabMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\LoremIpsumMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\LozengeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\MarkdownMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\MultimediaMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\NoFormatMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\NoteMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\OfficeViewfileMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\OlMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\PageLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\PageTreeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\PageTreeSearchMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\Placeholder;
-use HalloWelt\MigrateConfluence\Converter\Processor\PMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\PreMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\PreservePStyleTag;
-use HalloWelt\MigrateConfluence\Converter\Processor\PreserveTimeTag;
-use HalloWelt\MigrateConfluence\Converter\Processor\PrivacyMarkMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\PrivacyPolicyMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ProfileMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ProfilePictureMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\RegTmMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\RoadmapMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\RoundrectMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\SearchBoxMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\SectionMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\SmMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\SpanMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\StrikeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\StyleMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TableChartMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TableFilterMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TableMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TaskListMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TasksReportMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TbodyMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TdMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TheadMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ThMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TipMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TmMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TocMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\TrMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\UlMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\UserLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\ViewDocMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ViewFileMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ViewPdfMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ViewPptMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\ViewXlsMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\WarningMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\WelcomeMessageMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\WidgetMacro;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
-use HalloWelt\MigrateConfluence\Utility\ConversionDataWriter;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\Hooks\ConverterHooks;
@@ -145,6 +144,8 @@ use HalloWelt\MigrateConfluence\Utility\TranslatableString;
 use SplFileInfo;
 
 abstract class ConfluenceConverterBase extends PandocHTML implements IDestinationPathAware {
+
+	use ConversionHelper;
 
 	/** Relative to the workspace; removed by the convert command when done. */
 	public const PANDOC_CACHE_DIR = 'content/pandoc-cache';
@@ -172,35 +173,20 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	/** @var string */
 	protected string $dest;
 
-	/** @var DBConversionDataLookup */
-	protected DBConversionDataLookup $dataLookup;
-
-	/** @var ConversionDataWriter|null */
-	protected ?ConversionDataWriter $conversionDataWriter = null;
-
 	/** @var SplFileInfo|null */
 	protected ?SplFileInfo $rawFile = null;
 
-	/** @var int|null */
-	protected ?int $pageId = null;
+	/** @var DBConversionDataLookup */
+	protected DBConversionDataLookup $dataLookup;
+
+	/** @var ConversionContext|null */
+	protected ?ConversionContext $conversionContext = null;
 
 	/** @var string */
 	protected string $wikiText = '';
 
-	/** @var string|null */
-	protected ?string $wikiPageTitle;
-
-	/** @var string|null */
-	protected ?string $confluencePageTitle;
-
-	/** @var int|null */
-	protected ?int $currentSpace = null;
-
 	/** @var SplFileInfo|null */
 	protected ?SplFileInfo $preprocessedFile = null;
-
-	/** @var string */
-	protected string $contentType = '';
 
 	/** @var ?string */
 	protected ?string $coverFile = null;
@@ -241,6 +227,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 */
 	public function setDataWriter( IConverterDataWriter $dataWriter ): void {
 		$this->writer = $dataWriter;
+		if ( isset( $this->dest ) ) {
+			$this->writer->setDestinationPath( $this->dest );
+		}
 	}
 
 	/**
@@ -249,6 +238,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 */
 	public function setDestinationPath( string $dest ): void {
 		$this->dest = $dest;
+		if ( isset( $this->writer ) ) {
+			$this->writer->setDestinationPath( $dest );
+		}
 	}
 
 	/**
@@ -260,7 +252,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->workspaceDB = WorkspaceDB::open( $this->dest, true );
 
 		$this->dataLookup = new DBConversionDataLookup( $this->workspaceDB );
-		$this->conversionDataWriter = new ConversionDataWriter( $this->dest );
 
 		// Indicates usage of toc-macro
 		$this->tocMacroUsage = new TocMacroUsage();
@@ -277,22 +268,27 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		$this->rawFile = $file;
 
-		$this->pageId = null;
+		$spaceId = null;
+		$pageId = null;
+		$confluencePageTitle = '';
+		$wikiPageTitle = '';
+		$contentType = null;
+
 		$this->bodyLengthInvalidReason = null;
 
-		if ( str_starts_with( $this->rawFile->getFilename(), 'pt_' ) ) {
+		if ( str_starts_with( $file->getFilename(), 'pt_' ) ) {
 			// This is the content of a page template
-			$bodyContentId = $this->getBodyContentIdFromPageTemplateFilename();
-			$this->contentType = 'pageTemplate';
-			$this->currentSpace = $this->workspaceDB->getSpaceIdFromTemplateId( $bodyContentId );
+			$bodyContentId = $this->getBodyContentIdFromPageTemplateFilename( $file );
+			$contentType = 'pageTemplate';
+			$spaceId = $this->workspaceDB->getSpaceIdFromTemplateId( $bodyContentId );
 
-			$this->confluencePageTitle = $this->workspaceDB->getConfluencePageTemplateTitleFromPageTemplateId(
+			$confluencePageTitle = $this->workspaceDB->getConfluencePageTemplateTitleFromPageTemplateId(
 				$bodyContentId
 			) ?? '';
-			$this->wikiPageTitle = $this->workspaceDB->getWikiPageTemplateTitleFromPageTemplateId( $bodyContentId )
+			$wikiPageTitle = $this->workspaceDB->getWikiPageTemplateTitleFromPageTemplateId( $bodyContentId )
 				?? 'not_current_revision_for_page_template_' . $bodyContentId;
 
-			if ( $this->currentSpace === null ) {
+			if ( $spaceId === null ) {
 				$this->addNonBlockingLogEntry(
 					"No context space id found for page template $bodyContentId",
 					'error'
@@ -301,7 +297,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				return '<-- No context space id found -->';
 			}
 		} else {
-			$bodyContentId = $this->getBodyContentIdFromFilename();
+			$bodyContentId = $this->getBodyContentIdFromFilename( $file );
 			$contentId = $this->getContentIdFromBodyContentId( $bodyContentId );
 			if ( $contentId === null ) {
 				$this->addNonBlockingLogEntry(
@@ -314,9 +310,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 			// Test to which type of content the contentId belongs
 			if ( $this->workspaceDB->spaceDescriptionIdExists( $contentId ) ) {
-				$this->contentType = 'spaceDescription';
-				$this->currentSpace = $this->getSpaceIdFromSpaceDescriptionId( $contentId );
-				if ( !$this->currentSpace ) {
+				$contentType = 'spaceDescription';
+				$spaceId = $this->getSpaceIdFromSpaceDescriptionId( $contentId );
+				if ( !$spaceId ) {
 					$this->addNonBlockingLogEntry(
 						"No matching space id found for bodyContentId $bodyContentId",
 						'error'
@@ -324,45 +320,45 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 					return "<-- No space id found for space description $contentId -->";
 				}
-				$this->pageId = $this->getSpaceHomepageId( $this->currentSpace );
+				$pageId = $this->getSpaceHomepageId( $spaceId );
 
-				$this->confluencePageTitle = $this->workspaceDB->getConfluencePageTitleFromPageId( $this->pageId )
+				$confluencePageTitle = $this->workspaceDB->getConfluencePageTitleFromPageId( $pageId )
 					?? '';
-				$this->wikiPageTitle = $this->workspaceDB->getWikiPageTitleFromPageId( $this->pageId )
-					?? 'not_current_revision_' . $this->pageId;
+				$wikiPageTitle = $this->workspaceDB->getWikiPageTitleFromPageId( $pageId )
+					?? 'not_current_revision_' . $pageId;
 			} elseif ( $this->workspaceDB->pageIdExists( $contentId ) ) {
-				$this->contentType = 'page';
-				$this->currentSpace = $this->getSpaceIdFromPageId( $contentId );
-				$this->pageId = $contentId;
+				$contentType = 'page';
+				$spaceId = $this->getSpaceIdFromPageId( $contentId );
+				$pageId = $contentId;
 
-				$this->confluencePageTitle = $this->workspaceDB->getConfluencePageTitleFromPageId( $this->pageId )
+				$confluencePageTitle = $this->workspaceDB->getConfluencePageTitleFromPageId( $pageId )
 					?? '';
-				$this->wikiPageTitle = $this->workspaceDB->getWikiPageTitleFromPageId( $this->pageId )
-					?? 'not_current_revision_' . $this->pageId;
+				$wikiPageTitle = $this->workspaceDB->getWikiPageTitleFromPageId( $pageId )
+					?? 'not_current_revision_' . $pageId;
 			} elseif ( $this->workspaceDB->blogPostIdExists( $contentId ) ) {
-				$this->contentType = 'blogPost';
-				$this->currentSpace = $this->getSpaceIdFromBlogPostId( $contentId );
-				$this->pageId = $contentId;
+				$contentType = 'blogPost';
+				$spaceId = $this->getSpaceIdFromBlogPostId( $contentId );
+				$pageId = $contentId;
 
-				$this->confluencePageTitle = $this->workspaceDB->getConfluenceBlogPostTitleFromBlogPostId(
-					$this->pageId
+				$confluencePageTitle = $this->workspaceDB->getConfluenceBlogPostTitleFromBlogPostId(
+					$pageId
 				) ?? '';
-				$this->wikiPageTitle = $this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $this->pageId )
-					?? 'not_current_revision_' . $this->pageId;
+				$wikiPageTitle = $this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $pageId )
+					?? 'not_current_revision_' . $pageId;
 			} elseif (
 				$this->workspaceDB->pageCommentIdExists( $contentId ) ||
 				$this->workspaceDB->blogPostCommentIdExists( $contentId )
 			) {
-				$this->contentType = 'comment';
-				$this->pageId = $contentId;
-				$this->currentSpace = $this->dataLookup->getSpaceIdForBodyContentId( $bodyContentId );
-				$this->wikiPageTitle = $this->dataLookup->getWikiTitleForBodyContentId( $bodyContentId ) ?? '';
-				$this->confluencePageTitle = $this->dataLookup->getConfluenceTitleForBodyContentId(
+				$contentType = 'comment';
+				$pageId = $contentId;
+				$spaceId = $this->dataLookup->getSpaceIdForBodyContentId( $bodyContentId );
+				$wikiPageTitle = $this->dataLookup->getWikiTitleForBodyContentId( $bodyContentId ) ?? '';
+				$confluencePageTitle = $this->dataLookup->getConfluenceTitleForBodyContentId(
 					$bodyContentId
 				) ?? '';
 			}
 
-			if ( $this->contentType !== 'pageTemplate' && $this->pageId === null ) {
+			if ( $contentType !== 'pageTemplate' && $pageId === null ) {
 				$this->addNonBlockingLogEntry(
 					"No context content id found for bodyContentId $bodyContentId",
 					'error'
@@ -371,7 +367,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				return '<-- No context content id found -->';
 			}
 
-			if ( $this->currentSpace === null ) {
+			if ( $spaceId === null ) {
 				$this->addNonBlockingLogEntry(
 					"No context space id found for bodyContentId $bodyContentId",
 					'error'
@@ -381,25 +377,41 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			}
 		}
 
+		if ( $confluencePageTitle === null ) {
+			throw new Exception( "No Confluence page title found for bodyContentId $bodyContentId" );
+		}
+
+		if ( $wikiPageTitle === null ) {
+			throw new Exception( "No wiki title found for bodyContentId $bodyContentId" );
+		}
+
+		$this->conversionContext = new ConversionContext(
+			$this->migrationConfig,
+			$this->dataLookup,
+			$this->writer,
+			$this->placeholderManager,
+			$this->tocMacroUsage,
+			$file,
+			$spaceId,
+			$pageId,
+			$confluencePageTitle,
+			$wikiPageTitle,
+			$contentType
+		);
+
 		try {
 			$dom = $this->preprocessFile();
 		} catch ( Exception $e ) {
-			$rawContent = file_get_contents( $this->rawFile->getPathname() );
+			$rawContent = file_get_contents( $file->getPathname() );
 			$unconvertedContent = "<-- Unconvertable RAW start-->\n";
 			$unconvertedContent .= $rawContent;
 			$unconvertedContent .= "\n<-- Unconvertable RAW end-->\n[[Category:Unconvertable]]";
 
-			$this->addNonBlockingLogEntry( "Unconvertable RAW content for bodyContentId $bodyContentId" );
+			$this->addNonBlockingLogEntry(
+				"Unconvertable RAW content for bodyContentId $bodyContentId: " . $e->getMessage()
+			);
 
 			return $unconvertedContent;
-		}
-
-		if ( $this->confluencePageTitle === null ) {
-			throw new Exception( "No Confluence page title found for bodyContentId $bodyContentId" );
-		}
-
-		if ( $this->wikiPageTitle === null ) {
-			throw new Exception( "No wiki title found for bodyContentId $bodyContentId" );
 		}
 
 		$this->runProcessors( $dom );
@@ -430,11 +442,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->postprocessWikiText();
 
 		$this->wikiText = ConverterHooks::convertContentPost( $this->wikiText, [
-			'pageId' => $this->pageId,
-			'wikiPageTitle' => $this->wikiPageTitle,
-			'confluencePageTitle' => $this->confluencePageTitle,
-			'currentSpace' => $this->currentSpace,
-			'contentType' => $this->contentType,
+			'pageId' => $pageId,
+			'wikiPageTitle' => $wikiPageTitle,
+			'confluencePageTitle' => $confluencePageTitle,
+			'currentSpace' => $spaceId,
+			'contentType' => $contentType,
 		], $this->dataLookup );
 
 		$this->checkContentLength( $bodyContentId );
@@ -478,21 +490,21 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 */
 	protected function addFolderTemplateIfApplicable(): void {
 		if (
-			$this->contentType !== 'page' ||
-			$this->pageId === null ||
+			$this->conversionContext->contentType !== 'page' ||
+			$this->conversionContext->pageId === null ||
 			trim( $this->wikiText ) !== ''
 		) {
 			return;
 		}
 
-		$properties = $this->dataLookup->getPropertiesForPageId( $this->pageId );
+		$properties = $this->dataLookup->getPropertiesForPageId( $this->conversionContext->pageId );
 		if ( !empty( $properties['isFolder'] ) ) {
-			if ( $this->currentSpace === null ) {
+			if ( $this->conversionContext->spaceId === null ) {
 				return;
 			}
 
 			$this->wikiText = '{{Folder}}';
-			$this->writer->registerDefaultPage( $this->currentSpace, 'Folder' );
+			$this->writer->registerDefaultPage( $this->conversionContext->spaceId, 'Folder' );
 		}
 	}
 
@@ -505,14 +517,17 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->coverFile = null;
 
 		if (
-			!in_array( $this->contentType, [ 'page', 'blogPost' ], true ) ||
-			$this->pageId === null ||
-			$this->currentSpace === null
+			!in_array( $this->conversionContext->contentType, [ 'page', 'blogPost' ], true ) ||
+			$this->conversionContext->pageId === null ||
+			$this->conversionContext->spaceId === null
 		) {
 			return;
 		}
 
-		$cover = $this->dataLookup->getCoverPicture( $this->pageId, $this->contentType === 'blogPost' );
+		$cover = $this->dataLookup->getCoverPicture(
+			$this->conversionContext->pageId,
+			$this->conversionContext->contentType === 'blogPost'
+		);
 		if ( $cover === null ) {
 			return;
 		}
@@ -525,9 +540,13 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			$url = '{{filepath:' . $cover['file'] . '}}';
 		} else {
 			$this->addNonBlockingLogEntry(
-				"Cover picture '{$cover['id']}' of content {$this->pageId} has no matching attachment"
+				sprintf(
+					"Cover picture '%s' of content %s has no matching attachment",
+					$cover['id'],
+					$this->conversionContext->pageId
+				)
 			);
-			$this->wikiText .= "\n" . ( new ConversionHelper() )->getCategoryBroken( 'banner' );
+			$this->wikiText .= "\n" . $this->getCategoryBroken( 'banner' );
 			return;
 		}
 
@@ -539,7 +558,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$widget .= '}}';
 
 		$this->wikiText = $widget . "\n" . $this->wikiText;
-		$this->writer->registerDefaultPage( $this->currentSpace, 'Banner', 'Widget' );
+		$this->writer->registerDefaultPage( $this->conversionContext->spaceId, 'Banner', 'Widget' );
 	}
 
 	/**
@@ -548,281 +567,107 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	protected function getDefaultProcessors(): array {
 		return [
 			// Inline comment marker has to be the first processor.
-			new InlineCommentMarker(
-				$this->writer,
-				$this->currentSpace,
-				$this->dataLookup
-			),
+			new InlineCommentMarker( $this->conversionContext ),
 			new Layout(),
 			new LayoutSection(),
 			new LayoutCell(),
-			new AnchorMacro(),
-			new Placeholder(
-				$this->placeholderManager
-			),
-			new PreserveTimeTag(
-				$this->placeholderManager
-			),
-			new TipMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new InfoMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new NoteMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new WarningMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new TocMacro( $this->tocMacroUsage ),
-			new ColumnMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new SectionMacro(),
-			new PageTreeMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->wikiPageTitle
-			),
-			new IncludeMacro(
-				$this->dataLookup,
-				$this->currentSpace
-			),
-			new Emoticon(
-				$this->writer,
-				$this->currentSpace
-			),
-			new TasksReportMacro(
-				$this->dataLookup,
-				$this->placeholderManager
-			),
-			new ProfileMacro(
-				$this->dataLookup,
-				$this->placeholderManager
-			),
-			new ProfilePictureMacro(
-				$this->dataLookup,
-				$this->placeholderManager
-			),
-			new Image(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig,
-				$this->placeholderManager
-			),
-			new ImgMacro(),
-			new ImgHtml(
-				$this->writer,
-				$this->currentSpace,
-				$this->placeholderManager
-			),
-			new AttachmentLink(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new AnchorLink(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new PageLink(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new UserLink(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new CodeMacro(
-				$this->placeholderManager
-			),
-			new NoFormatMacro(),
-			new TaskListMacro(),
-			new DrawioMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->conversionDataWriter,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->placeholderManager
-			),
-			new DrawioSketchMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->conversionDataWriter,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->placeholderManager
-			),
-			new IncDrawioMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->conversionDataWriter,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->placeholderManager
-			),
-			new GliffyMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->writer
-			),
-			new RoadmapMacro(
-				$this->dataLookup,
-				$this->conversionDataWriter,
-				$this->writer,
-				$this->currentSpace,
-				$this->confluencePageTitle
-			),
-			new ContentByLabelMacro(
-				 $this->writer,
-				 $this->currentSpace,
-				 $this->wikiPageTitle
-			),
-			new AttachmentsMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->placeholderManager
-			),
-			new GalleryMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig,
-				$this->placeholderManager
-			),
-			new ExpandMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new DetailsMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new DetailsSummaryMacro(),
-			new AlignMacro(),
-			new TmMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new RegTmMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new CopyrightMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new SmMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new CheeseMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new LozengeMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new RoundrectMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new PrivacyMarkMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new PrivacyPolicyMacro( $this->writer, $this->currentSpace, $this->dataLookup, $this->placeholderManager ),
-			new WelcomeMessageMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new BgcolorMacro(),
-			new CenterMacro(),
-			new ClickableMacro(),
-			new ColgroupMacro(),
-			new DivMacro(),
-			new HighlightMacro(),
-			new HtmlcommentMacro( $this->placeholderManager ),
-			new LiMacro(),
-			new OlMacro(),
-			new PMacro(),
-			new ChangeHistoryMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new SearchBoxMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new PageTreeSearchMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new IframeMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
-			new FancyBulletsMacro(),
-			new StyleMacro( $this->placeholderManager, $this->writer, $this->currentSpace ),
-			new PreMacro( $this->placeholderManager ),
-			new SpanMacro(),
-			new StrikeMacro(),
-			new TableMacro(),
-			new TbodyMacro(),
-			new TdMacro(),
-			new ThMacro(),
-			new TheadMacro(),
-			new TrMacro(),
-			new UlMacro(),
-			new JiraMacro(
-				$this->writer,
-				$this->currentSpace,
-				$this->placeholderManager
-			),
-			new MarkdownMacro( $this->placeholderManager ),
-			new ViewFileMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new OfficeViewfileMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new ViewDocMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new ViewXlsMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new ViewPptMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new ViewPdfMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new MultimediaMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new WidgetMacro( $this->placeholderManager ),
-			new PreservePStyleTag(
-				$this->placeholderManager
-			),
-			new TableFilterMacro( $this->writer, $this->currentSpace ),
-			new LocalTabMacro(),
-			new LocalTabGroupMacro(
-				$this->placeholderManager
-			),
-			new LoremIpsumMacro( $this->writer, $this->currentSpace ),
-			new CreateFromTemplateMacro(
-				$this->writer,
-				$this->dataLookup,
-				$this->placeholderManager,
-				$this->currentSpace
-			),
-			new LivesearchMacro( $this->writer, $this->currentSpace ),
+			new Anchor(),
+			new Placeholder( $this->conversionContext ),
+			new PreserveTimeTag( $this->conversionContext ),
+			new Tip( $this->conversionContext ),
+			new Info( $this->conversionContext ),
+			new Note( $this->conversionContext ),
+			new Warning( $this->conversionContext ),
+			new Toc( $this->conversionContext ),
+			new Column( $this->conversionContext ),
+			new Section(),
+			new PageTree( $this->conversionContext ),
+			new IncludeMacro( $this->conversionContext ),
+			new Emoticon( $this->conversionContext ),
+			new TasksReport( $this->conversionContext ),
+			new Profile( $this->conversionContext ),
+			new ProfilePicture( $this->conversionContext ),
+			new Image( $this->conversionContext ),
+			new Img(),
+			new ImgHtml( $this->conversionContext ),
+			new AttachmentLink( $this->conversionContext ),
+			new AnchorLink( $this->conversionContext ),
+			new PageLink( $this->conversionContext ),
+			new UserLink( $this->conversionContext ),
+			new Code( $this->conversionContext ),
+			new NoFormat(),
+			new TaskList(),
+			new Drawio( $this->conversionContext ),
+			new DrawioSketch( $this->conversionContext ),
+			new IncDrawio( $this->conversionContext ),
+			new Gliffy( $this->conversionContext ),
+			new Roadmap( $this->conversionContext ),
+			new ContentByLabel( $this->conversionContext ),
+			new Attachments( $this->conversionContext ),
+			new Gallery( $this->conversionContext ),
+			new Expand( $this->conversionContext ),
+			new Details( $this->conversionContext ),
+			new DetailsSummary(),
+			new Align(),
+			new Tm( $this->conversionContext ),
+			new RegTm( $this->conversionContext ),
+			new Copyright( $this->conversionContext ),
+			new Sm( $this->conversionContext ),
+			new Cheese( $this->conversionContext ),
+			new Lozenge( $this->conversionContext ),
+			new Roundrect( $this->conversionContext ),
+			new PrivacyMark( $this->conversionContext ),
+			new PrivacyPolicy( $this->conversionContext ),
+			new WelcomeMessage( $this->conversionContext ),
+			new Bgcolor(),
+			new Center(),
+			new Clickable(),
+			new Colgroup(),
+			new Div(),
+			new Highlight(),
+			new HtmlComment( $this->conversionContext ),
+			new Li(),
+			new Ol(),
+			new P(),
+			new ChangeHistory( $this->conversionContext ),
+			new SearchBox( $this->conversionContext ),
+			new PageTreeSearch( $this->conversionContext ),
+			new Iframe( $this->conversionContext ),
+			new FancyBullets(),
+			new Style( $this->conversionContext ),
+			new Pre( $this->conversionContext ),
+			new Span(),
+			new Strike(),
+			new Table(),
+			new Tbody(),
+			new Td(),
+			new Th(),
+			new Thead(),
+			new Tr(),
+			new Ul(),
+			new Jira( $this->conversionContext ),
+			new Markdown( $this->conversionContext ),
+			new ViewFile( $this->conversionContext ),
+			new OfficeViewFile( $this->conversionContext ),
+			new ViewDoc( $this->conversionContext ),
+			new ViewXls( $this->conversionContext ),
+			new ViewPpt( $this->conversionContext ),
+			new ViewPdf( $this->conversionContext ),
+			new Multimedia( $this->conversionContext ),
+			new Widget( $this->conversionContext ),
+			new PreservePStyleTag( $this->conversionContext ),
+			new TableFilter( $this->conversionContext ),
+			new LocalTab(),
+			new LocalTabGroup( $this->conversionContext ),
+			new LoremIpsum( $this->conversionContext ),
+			new CreateFromTemplateMacro( $this->conversionContext ),
+			new Livesearch( $this->conversionContext ),
 			// Must run before TableChartMacro, as they are used as its data source
-			new CsvTableMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new JsonFromTableMacro(
-				$this->dataLookup,
-				$this->currentSpace,
-				$this->confluencePageTitle,
-				$this->migrationConfig
-			),
-			new ChartMacro( $this->placeholderManager ),
-			new TableChartMacro( $this->placeholderManager ),
-			new AcAdfExtensionGeneric( $this->placeholderManager ),
+			new CsvTable( $this->conversionContext ),
+			new JsonFromTable( $this->conversionContext ),
+			new Chart( $this->conversionContext ),
+			new TableChart( $this->conversionContext ),
+			new AdfExtensionGeneric( $this->conversionContext ),
 		];
 	}
 
@@ -863,7 +708,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			new FixMultilineTable(),
 			new RemoveEmptyTextFormatting(),
 			new RemoveMultipleLinebreaks(),
-			new AddDisplayTitle( $this->confluencePageTitle, $this->wikiPageTitle ),
+			new AddDisplayTitle( $this->conversionContext ),
 		];
 	}
 
@@ -889,9 +734,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 *
 	 * @return int
 	 */
-	protected function getBodyContentIdFromFilename(): int {
+	protected function getBodyContentIdFromFilename( SplFileInfo $file ): int {
 		// e.g. "67856345.mraw"
-		$filename = $this->rawFile->getFilename();
+		$filename = $file->getFilename();
 		$filenameParts = explode( '.', $filename, 2 );
 		return (int)$filenameParts[0];
 	}
@@ -900,9 +745,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 *
 	 * @return int
 	 */
-	protected function getBodyContentIdFromPageTemplateFilename(): int {
+	protected function getBodyContentIdFromPageTemplateFilename( SplFileInfo $file ): int {
 		// e.g. "pt_67856345.mraw"
-		$filename = $this->rawFile->getFilename();
+		$filename = $file->getFilename();
 		$filenameParts = explode( '.', $filename, 2 );
 		return (int)substr( $filenameParts[0], 3 );
 	}
@@ -955,7 +800,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 * @throws Exception
 	 */
 	protected function preprocessFile(): DOMDocument {
-		$source = $this->preprocessHTMLSource( $this->rawFile );
+		$source = $this->preprocessHTMLSource( $this->conversionContext->file );
 		$dom = new DOMDocument();
 		$dom->recover = true;
 		$dom->formatOutput = true;
@@ -970,20 +815,25 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		// With `recover` enabled loadXML() returns true even for broken markup,
 		// so check for parse errors explicitly.
-		$hasParseError = false;
+		$parseErrors = [];
 		foreach ( $errors as $error ) {
 			if ( $error->level >= LIBXML_ERR_ERROR ) {
-				$hasParseError = true;
-				break;
+				$parseErrors[] = sprintf(
+					'%s (line %d, column %d)',
+					trim( $error->message ),
+					$error->line,
+					$error->column
+				);
 			}
 		}
-		if ( $validXML === false || $hasParseError ) {
-			throw new Exception( 'Unconvertable' );
+		if ( $validXML === false || $parseErrors ) {
+			$errorDetails = $parseErrors ? ': ' . implode( '; ', $parseErrors ) : '';
+			throw new Exception( 'Unconvertable' . $errorDetails );
 		}
 
 		$this->preprocessDomSource( $dom );
 
-		$preprocessedPathname = str_replace( '.mraw', '.mprep', $this->rawFile->getPathname() );
+		$preprocessedPathname = str_replace( '.mraw', '.mprep', $this->conversionContext->file->getPathname() );
 		$dom->saveHTMLFile( $preprocessedPathname );
 		$this->preprocessedFile = new SplFileInfo( $preprocessedPathname );
 
@@ -998,11 +848,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$sContent = file_get_contents( $oHTMLSourceFile->getPathname() );
 
 		$sContent = ConverterHooks::convertContentPre( $sContent, [
-			'pageId' => $this->pageId,
-			'wikiPageTitle' => $this->wikiPageTitle,
-			'confluencePageTitle' => $this->confluencePageTitle,
-			'currentSpace' => $this->currentSpace,
-			'contentType' => $this->contentType,
+			'pageId' => $this->conversionContext->pageId,
+			'wikiPageTitle' => $this->conversionContext->wikiPageTitle,
+			'confluencePageTitle' => $this->conversionContext->confluencePageTitle,
+			'currentSpace' => $this->conversionContext->spaceId,
+			'contentType' => $this->conversionContext->contentType,
 		], $this->dataLookup );
 
 		$preprocessors = [
@@ -1045,10 +895,10 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 */
 	protected function getMetaData(): array {
 		$row = null;
-		if ( $this->contentType === 'page' ) {
-			$row = $this->workspaceDB->getPageMetaByPageId( $this->pageId );
-		} elseif ( $this->contentType === 'blogPost' ) {
-			$row = $this->workspaceDB->getBlogPostMetaByPageId( $this->pageId );
+		if ( $this->conversionContext->contentType === 'page' ) {
+			$row = $this->workspaceDB->getPageMetaByPageId( $this->conversionContext->pageId );
+		} elseif ( $this->conversionContext->contentType === 'blogPost' ) {
+			$row = $this->workspaceDB->getBlogPostMetaByPageId( $this->conversionContext->pageId );
 		}
 		if ( $row === null ) {
 			return [];
@@ -1064,11 +914,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	protected function preprocessDomSource( DOMDocument $dom ): void {
 		$preprocessors = [
 			// Has to be first: must only see the original Confluence text
-			new EscapeWikiMarkup( $this->placeholderManager ),
-			new ProtectBareUrls( $this->placeholderManager ),
+			new EscapeWikiMarkup( $this->conversionContext ),
+			new ProtectBareUrls( $this->conversionContext ),
 			new SanitizeLinkContent(),
 			new HoistMacroFromHeading(),
-			new Table()
+			new DOMTable()
 		];
 
 		/** @var IDomPreprocessor $preprocessor */
@@ -1158,20 +1008,23 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			$this->wikiText .= "\n\n" . implode( ' ', $categories );
 		}
 
-		if ( $this->contentType !== 'spaceDescription' && $this->contentType !== 'pageTemplate' ) {
+		if (
+			$this->conversionContext->contentType !== 'spaceDescription'
+			&& $this->conversionContext->contentType !== 'pageTemplate'
+		) {
 			$this->wikiText .= $this->addAdditionalAttachments();
 		}
 
 		// If toc-macro is not explicitly used set __NOTOC__
 		if (
 			$this->tocMacroUsage->getStatus() === false
-			&& $this->contentType !== 'spaceDescription'
-			&& $this->contentType !== 'pageTemplate'
+			&& $this->conversionContext->contentType !== 'spaceDescription'
+			&& $this->conversionContext->contentType !== 'pageTemplate'
 		) {
 			$this->wikiText .= "\n__NOTOC__\n";
 		}
 
-		$this->wikiText .= "\n <!-- From bodyContent {$this->rawFile->getBasename()} -->";
+		$this->wikiText .= "\n <!-- From bodyContent {$this->conversionContext->file->getBasename()} -->";
 	}
 
 	/**
@@ -1180,21 +1033,19 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	protected function addAdditionalAttachments(): string {
 		$wikiText = '';
 
-		$linkProcessor = new AttachmentLink(
-			$this->dataLookup,
-			$this->currentSpace,
-			$this->confluencePageTitle,
-			$this->migrationConfig
-		);
+		$linkProcessor = new AttachmentLink( $this->conversionContext );
 
-		$pageAttachments = $this->dataLookup->getPageAttachmentsForPageId( $this->pageId );
+		$pageAttachments = $this->conversionContext->dataLookup->getPageAttachmentsForPageId( $this->conversionContext->pageId );
 		if ( !empty( $pageAttachments ) ) {
 			$mediaExludeList = $this->buildMediaExcludeList( $this->wikiText );
 			if ( $this->coverFile !== null ) {
 				$mediaExludeList[] = $this->coverFile;
 			}
 
-			$historicalBodies = implode( "\n", $this->dataLookup->getPagesHistoricalBodiesForPageId( $this->pageId ) );
+			$historicalBodies = implode(
+				"\n",
+				$this->conversionContext->dataLookup->getPagesHistoricalBodiesForPageId( $this->conversionContext->pageId )
+			);
 
 			$attachmentList = [];
 			foreach ( $pageAttachments as $attachment ) {
@@ -1280,7 +1131,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		if ( $exceed >= 512 ) {
 			$this->bodyLengthInvalidReason = InvalidContentCategories::REASON_BODY_TOO_LONG;
-			if ( str_starts_with( $this->rawFile->getFilename(), 'pt_' ) ) {
+			if ( str_starts_with( $this->conversionContext->file->getFilename(), 'pt_' ) ) {
 				$this->writer->addInvalidPageTemplateContent(
 					$bodyContentId,
 					InvalidContentCategories::REASON_BODY_TOO_LONG
@@ -1318,12 +1169,12 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		// For page templates the pageId is never set; the template is identified by
 		// its bodyContentId (== templateId) instead.
-		$titleReason = match ( $this->contentType ) {
-			'page' => $this->pageId !== null
-				? $this->dataLookup->getInvalidPageWikiTitleReason( $this->pageId )
+		$titleReason = match ( $this->conversionContext->contentType ) {
+			'page' => $this->conversionContext->pageId !== null
+				? $this->dataLookup->getInvalidPageWikiTitleReason( $this->conversionContext->pageId )
 				: null,
-			'blogPost' => $this->pageId !== null
-				? $this->dataLookup->getInvalidBlogPostWikiTitleReason( $this->pageId )
+			'blogPost' => $this->conversionContext->pageId !== null
+				? $this->dataLookup->getInvalidBlogPostWikiTitleReason( $this->conversionContext->pageId )
 				: null,
 			'pageTemplate' => $this->dataLookup->getInvalidPageTemplateTitleReason( $bodyContentId ),
 			default => null,

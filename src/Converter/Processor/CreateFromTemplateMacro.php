@@ -6,13 +6,11 @@ use DOMDocument;
 use DOMElement;
 use DOMNode;
 use HalloWelt\MediaWiki\Lib\WikiText\Template;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+ use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 // phpcs:disable Generic.Files.LineLength.TooLong
 
@@ -41,7 +39,9 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
  *    <ac:parameter ac:name="buttonLabel">Create File List</ac:parameter>
  * </ac:structured-macro>
  */
-class CreateFromTemplateMacro extends ConversionHelper implements IProcessor, IUsesPlaceholder {
+class CreateFromTemplateMacro implements IProcessor, IUsesPlaceholder {
+
+	use ConversionHelper;
 
 	public const MACRO_NAME = 'create-from-template';
 
@@ -52,18 +52,7 @@ class CreateFromTemplateMacro extends ConversionHelper implements IProcessor, IU
 	/** @var string */
 	private static string $FALLBACK_TEMPLATE = 'Template:FallbackCreateFromTemplate';
 
-	/**
-	 * @param IConverterDataWriter $writer
-	 * @param DBConversionDataLookup $dataLookup
-	 * @param PlaceholderManager $placeholderManager
-	 * @param int $currentSpaceId
-	 */
-	public function __construct(
-		private IConverterDataWriter $writer,
-		private readonly DBConversionDataLookup $dataLookup,
-		private readonly PlaceholderManager $placeholderManager,
-		private int $currentSpaceId,
-	) {
+	public function __construct( protected ConversionContext $context ) {
 	}
 
 	/**
@@ -108,7 +97,7 @@ class CreateFromTemplateMacro extends ConversionHelper implements IProcessor, IU
 		$wikiText = $wikiTemplate->render();
 
 		if ( $errorMessage !== null ) {
-			$wikiText .= $this->placeholderManager->getPlaceholder(
+			$wikiText .= $this->context->placeholderManager->getPlaceholder(
 				sprintf(
 				 "<!-- %s -->\n%s",
 				$errorMessage,
@@ -116,14 +105,14 @@ class CreateFromTemplateMacro extends ConversionHelper implements IProcessor, IU
 			) );
 		}
 
-		$this->writer->registerDefaultPage(
-			$this->currentSpaceId,
+		$this->context->writer->registerDefaultPage(
+			$this->context->spaceId,
 			$this->getWikiTextTemplateName()
 		);
 
 		if ( $templateTitle === null ) {
-			$this->writer->registerDefaultPage(
-				$this->currentSpaceId,
+			$this->context->writer->registerDefaultPage(
+				$this->context->spaceId,
 				'FallbackCreateFromTemplate'
 			);
 		}
@@ -144,7 +133,7 @@ class CreateFromTemplateMacro extends ConversionHelper implements IProcessor, IU
 			return null;
 		}
 
-		return $this->dataLookup->getTemplateTitleFromTemplateId( (int)$params['templateId'] );
+		return $this->context->dataLookup->getTemplateTitleFromTemplateId( (int)$params['templateId'] );
 	}
 
 	/**

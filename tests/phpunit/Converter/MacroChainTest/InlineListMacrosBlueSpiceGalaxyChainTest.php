@@ -6,6 +6,7 @@ use HalloWelt\MigrateConfluence\Converter\IProcessor;
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ChildrenMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\RecentlyUpdatedMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\SpaceDetailsMacro;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 
@@ -51,15 +52,19 @@ class InlineListMacrosBlueSpiceGalaxyChainTest extends MacroChainTestBase {
 		$writer = $this->createConverterDataWriter();
 
 		return match ( $name ) {
-			'children' => new ChildrenMacro(
+			'children' => new ChildrenMacro( ConversionContextTestFactory::fromProcessorArguments(
 				$writer,
 				42,
 				'SomePage',
 				new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat() ),
 				$this->placeholderManager
+			) ),
+			'recently' => new RecentlyUpdatedMacro(
+				ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager )
 			),
-			'recently' => new RecentlyUpdatedMacro( $this->placeholderManager ),
-			'space' => new SpaceDetailsMacro( $writer, 1, $this->placeholderManager ),
+			'space' => new SpaceDetailsMacro(
+				ConversionContextTestFactory::fromProcessorArguments( $writer, 1, $this->placeholderManager )
+			),
 		};
 	}
 }

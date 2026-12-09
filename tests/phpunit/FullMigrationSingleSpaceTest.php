@@ -6,6 +6,7 @@ use DOMDocument;
 use DOMXPath;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
+use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Analyzer\ConfluenceAnalyzer;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
@@ -116,6 +117,19 @@ class FullMigrationSingleSpaceTest extends TestCase {
 			$workspace,
 			$config,
 			$output
+		);
+		$conversionWarnings = $workspaceDB->getLogEntriesForStep( 'convert', 'warning' );
+		$unconvertableWarnings = array_values( array_filter(
+			$conversionWarnings,
+			static fn ( array $entry ): bool => str_contains(
+				$entry['text'],
+				'Unconvertable RAW content for bodyContentId 20000030'
+			)
+		) );
+		$this->assertSame(
+			[],
+			$unconvertableWarnings,
+			implode( "\n", array_column( $unconvertableWarnings, 'text' ) )
 		);
 
 		$blogPostRevisions = $workspaceDB->getBlogPostRevisionsForBlogPostId( 10000002 );
@@ -420,22 +434,29 @@ class FullMigrationSingleSpaceTest extends TestCase {
 		$workspaceDB = file_exists( $dbPath )
 			? WorkspaceDB::open( $dest )
 			: WorkspaceDB::create( $dest );
+		Log::setDatabaseHandler( $workspaceDB );
+		Log::setStep( 'convert' );
 
-		$writer = new ConverterDirectDataWriter( $workspaceDB );
+		try {
+			$writer = new ConverterDirectDataWriter( $workspaceDB );
 
-		$rawFiles = glob( $dest . '/content/raw/*.mraw' );
-		foreach ( $rawFiles as $rawFilePath ) {
-			$converter = new ConfluenceConverterBlueSpiceGalaxy( $config, $workspace );
-			$converter->setDataWriter( $writer );
-			$converter->setDestinationPath( $dest );
+			$rawFiles = glob( $dest . '/content/raw/*.mraw' );
+			foreach ( $rawFiles as $rawFilePath ) {
+				$converter = new ConfluenceConverterBlueSpiceGalaxy( $config, $workspace );
+				$converter->setDataWriter( $writer );
+				$converter->setDestinationPath( $dest );
 
-			$wikiText = $converter->convert( new SplFileInfo( $rawFilePath ) );
+				$wikiText = $converter->convert( new SplFileInfo( $rawFilePath ) );
 
-			$id = basename( $rawFilePath, '.mraw' );
-			file_put_contents( $dest . '/content/wikitext/' . $id . '.wiki', $wikiText );
+				$id = basename( $rawFilePath, '.mraw' );
+				file_put_contents( $dest . '/content/wikitext/' . $id . '.wiki', $wikiText );
+			}
+
+			$this->ensureAllReferencedBodyContentsHaveWikiFiles( $dest );
+		} finally {
+			Log::setDatabaseHandler( null );
+			Log::setStep( '' );
 		}
-
-		$this->ensureAllReferencedBodyContentsHaveWikiFiles( $dest );
 	}
 
 	/**

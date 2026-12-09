@@ -7,7 +7,6 @@ use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterMediaWiki;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
-use HalloWelt\MigrateConfluence\Utility\ConversionDataWriter;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
 use PHPUnit\Framework\TestCase;
@@ -63,13 +62,26 @@ class ConfluenceConverterMediaWikiTest extends TestCase {
 
 	private function initMinimalPropertiesForProcessors( ConfluenceConverterMediaWiki $converter ): void {
 		$database = ( new WorkspaceDbMock() )->createEmpty();
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'tocMacroUsage', new TocMacroUsage() );
-		$this->setProperty( $converter, 'wikiPageTitle', 'Page' );
-		$this->setProperty( $converter, 'currentSpace', 0 );
-		$this->setProperty( $converter, 'conversionDataWriter', new ConversionDataWriter( '/tmp' ) );
-		$this->setProperty( $converter, 'confluencePageTitle', 'Page' );
-		$this->setProperty( $converter, 'writer', $this->createMock( IConverterDataWriter::class ) );
+		$dataLookup = new DBConversionDataLookup( $database );
+		$tocMacroUsage = new TocMacroUsage();
+		$writer = $this->createMock( IConverterDataWriter::class );
+		$this->setProperty( $converter, 'dataLookup', $dataLookup );
+		$this->setProperty( $converter, 'tocMacroUsage', $tocMacroUsage );
+		$this->setProperty( $converter, 'writer', $writer );
+		$this->setProperty(
+			$converter,
+			'conversionContext',
+			ConversionContextTestFactory::fromProcessorArguments(
+				$dataLookup,
+				$writer,
+				$tocMacroUsage,
+				0,
+				null,
+				'Page',
+				'Page',
+				'page'
+			)
+		);
 	}
 
 	private function setProperty( object $object, string $name, mixed $value ): void {
