@@ -6,6 +6,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
+use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\WikiUserXmlBuilder;
 use Symfony\Component\Console\Output\Output;
 
@@ -81,6 +82,7 @@ class Users implements IConfluenceComposerProcessor, ISubDirAware {
 		if ( $this->subDir !== '' ) {
 			$basePath .= $this->subDir . '/';
 		}
+		DirectoryHelper::ensure( $basePath );
 
 		$this->builder->buildAndSave( $basePath . $name );
 		$this->builder->reset();

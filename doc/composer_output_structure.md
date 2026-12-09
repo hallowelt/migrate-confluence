@@ -1,14 +1,13 @@
 # Composer Output Structure
 
-The compose step turns converted workspace data into MediaWiki import XML files. All
-migrations are composed on a per-wiki basis by `ConfluenceComposer`, which creates one
-output directory per target wiki below `workspace/result`. Each wiki directory contains
-namespace directories and one `_shared` directory.
+The compose step turns converted workspace data into MediaWiki import XML files. By
+default, `ConfluenceComposer` creates one output directory per target wiki below
+`workspace/result`. Each wiki directory contains namespace directories and one `_shared`
+directory.
 
-If the migration configuration does not assign Confluence spaces to target wikis (no
-`--wikis` CSV supplied to `analyze`), all spaces are grouped under a single implicit wiki
-named `default`, so the output structure is identical to a migration with exactly one
-configured wiki.
+If no `--wikis` CSV is supplied to `analyze`, extraction assigns all spaces to the
+single default target wiki named `w`. The output is therefore equivalent to a migration
+with one configured target wiki.
 
 The composer groups Confluence spaces by their target namespace. A namespace group can
 contain one or more Confluence space IDs. Default pages and default files are filtered by
@@ -60,16 +59,63 @@ workspace/result/
 The first-level directory is the target wiki name from the wiki mapping configuration.
 Inside it, each namespace used by that wiki gets its own namespace directory.
 
+## BlueSpice content-install package
+
+Set `config.use-content-install-package: true` to write importable content in the
+BlueSpice Docker image's `content-install` layout. This is an alternative to the
+default per-wiki/per-namespace layout above; it does not change the default.
+
+The package is written to `workspace/result/content-install/`. When the only target
+wiki is `w`, its content is at the package root. Otherwise, each target wiki is
+written below `wikis/<wiki-name>/`, as expected for farm instances.
+
+Each wiki import directory contains XML files directly, not namespace subdirectories.
+Namespace-specific filenames keep parallel workers' output distinct. For example:
+
+```text
+workspace/result/content-install/
+	pages-ns-NS_MAIN.xml
+	files-ns-NS_MAIN.xml
+	files-ns-NS_MAIN/<uploaded-file>
+	wikis/
+		marketing/
+			pages-ns-Marketing.xml
+			templates-ns-Marketing.xml
+			files-ns-Marketing.xml
+			files-ns-Marketing/<uploaded-file>
+			pages-default.xml
+			files-default.xml
+			files-default/<default-file>
+```
+
+Default content is emitted once per wiki. File XML references binaries using paths
+relative to the XML file. XML files use no numeric suffix unless the configured
+`composer-page-per-xml-limit` actually splits that processor's output, in which
+case the split files receive ordered numeric suffixes.
+
+Namespace configuration, deployment information, and logs remain in
+`workspace/result/<wiki-name>/`. `manifest.json` provides the single
+`package_import_script` entry, pointing to
+`workspace/result/import-content-install-package.sh`. Run that script from the
+BlueSpice container with `--wiki-root=/path/to/wiki-root`; the path must contain
+`maintenance/rebuildall.php`. It locates package files relative to itself, creates
+missing farm instances, configures target namespaces, imports the package once, then
+rebuilds each target wiki. The
+regular `wikiimport.sh` helper is not generated
+in this mode. `users.xml` remains in the per-wiki namespace output because the
+content-install importer does not import it.
+
 ## Categories
 
-`<wiki-name>/categories.xml` contains one `Category:` page for every category that the
-pages, blog posts and attachments of the wiki's spaces use. Labels that sanitize to the
-same category name result in one page. The page text can be changed with the
-`compose-category-content` hook.
+In the default layout, `<wiki-name>/categories.xml` contains one `Category:` page for
+every category that the pages, blog posts and attachments of the wiki's spaces use.
+Package mode writes this as `categories-wiki.xml` in the wiki import directory. Labels
+that sanitize to the same category name result in one page. The page text can be
+changed with the `compose-category-content` hook.
 
 ## Wiki-scoped Defaults
 
-For wiki-based composition, default content is written once per wiki into the wiki-local
+In the default layout, default content is written once per wiki into the wiki-local
 `_shared` directory:
 
 ```text
@@ -92,7 +138,8 @@ wiki from the relevant space IDs.
 
 ## Namespace Content Inside a Wiki
 
-Each namespace directory below the wiki contains only namespace-local migration output:
+In the default layout, each namespace directory below the wiki contains only
+namespace-local migration output:
 
 ```text
 workspace/result/<wiki-name>/<namespace>/pages.xml
@@ -206,6 +253,12 @@ and the deployment scripts to run for that wiki, for example:
 }
 ```
 
+When `use-content-install-package` is enabled, the per-wiki `scripts` lists are
+replaced by one top-level `package_import_script` pointing to
+`./result/import-content-install-package.sh`. The script creates any missing farm
+instances, applies namespace configuration, imports the package once, then rebuilds
+all target wikis.
+
 ## Namespace Import Config
 
 `workspace/result/<wiki-name>/namespace_import_config.json` is written once per wiki and
@@ -246,7 +299,9 @@ that wiki.
 
 The composer also writes a shell helper script for importing generated output.
 
-- `wikiimport.sh` is written into wiki directories.
+- In the default layout, `wikiimport.sh` is written into wiki directories.
+- In content-install package mode, `import-content-install-package.sh` is written
+  into the result root and referenced from the manifest.
 
 Run the wiki import helper from a wiki directory; it knows about the wiki-local `_shared`
 directory and can import default pages and files before namespace-local content when

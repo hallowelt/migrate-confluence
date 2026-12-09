@@ -22,8 +22,10 @@ trait ManifestTrait {
 			);
 
 			$scripts = [];
-			foreach ( $this->getManifestScriptTemplates( $hasNamespaceImportConfig ) as $scriptTemplate ) {
-				$scripts[] = str_replace( '<instance_id>', $wikiName, $scriptTemplate );
+			if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+				foreach ( $this->getManifestScriptTemplates( $hasNamespaceImportConfig ) as $scriptTemplate ) {
+					$scripts[] = str_replace( '<instance_id>', $wikiName, $scriptTemplate );
+				}
 			}
 
 			$wikis[] = [
@@ -40,6 +42,10 @@ trait ManifestTrait {
 				'wikis' => $wikis,
 			],
 		];
+
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			$manifest['package_import_script'] = './result/import-content-install-package.sh';
+		}
 
 		file_put_contents(
 			$this->dest . '/result/manifest.json',

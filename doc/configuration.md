@@ -27,6 +27,7 @@ config:
     ext-ns-file-repo-compat: true
     include-history: false
     composer-page-per-xml-limit: 100
+    use-content-install-package: false
     composer-skip-namespace:
         - ABC
     composer-skip-titles:
@@ -109,9 +110,31 @@ config:
     composer-page-per-xml-limit: 100
 ```
 
+### `use-content-install-package`
+
+* Type: bool
+* Default: `false`
+
+When `true`, compose writes a BlueSpice `content-install` package to
+`workspace/result/content-install/`. A single target wiki named `w` is written
+at the package root; multiple targets and other wiki names are written below
+`wikis/<wiki-name>/`. XML files are kept at each wiki's import root, with the
+namespace included in each filename. Numbered suffixes are used only when
+`composer-page-per-xml-limit` splits an XML file.
+
+The composer also writes `workspace/result/import-content-install-package.sh`
+to set up target namespaces, import the package once, and rebuild the target
+wikis. Run it with `--wiki-root=/path/to/wiki-root` to specify the target
+MediaWiki installation directory. The package is not generated unless this option
+is enabled.
+
 for a migration of 300 pages will split the output into three files:
 
 ```
+
+With `use-content-install-package: true`, the namespace remains in the filename and
+the number is added only when output is actually split, for example
+`pages-ns-ABC-00000001.xml`.
 pages-000001.xml
 pages-000002.xml
 pages-000003.xml

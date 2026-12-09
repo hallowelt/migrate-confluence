@@ -7,8 +7,9 @@ use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISpaceIdsDependentProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
-use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\DrawIOFileHandler;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\PageConstraintsXml;
@@ -16,6 +17,9 @@ use HalloWelt\MigrateConfluence\Utility\WikiFileXmlBuilder;
 use Symfony\Component\Console\Output\Output;
 
 abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsDependentProcessor, ISubDirAware {
+
+	use DefaultStorageTrait;
+	use ContentInstallPackageStorageTrait;
 
 	/** @var WikiFileXmlBuilder */
 	protected WikiFileXmlBuilder $builder;
@@ -31,6 +35,8 @@ abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpace
 
 	/** @var int */
 	protected int $outputXmlFile = 0;
+
+	private bool $contentInstallSplitOutputStarted = false;
 
 	/** @var string */
 	protected string $subDir = '';
@@ -101,12 +107,19 @@ abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpace
 	protected function addFileRevision(
 		string $fileTitle, string $path,
 		string $timestamp = '', string $contributor = '', string $pageText = '' ): void {
+		if ( $this->multiXmlOutputEnabled && $this->migrationConfig->getUseContentInstallPackage()
+			&& $this->numOfRevisions >= $this->limit
+		) {
+			$this->writeOutputFile( true );
+			$this->numOfRevisions = 0;
+		}
+
 		$this->builder->addFileRevision(
 			$fileTitle, $path, $timestamp, $contributor, $pageText
 		);
 		$this->numOfRevisions++;
 
-		if ( $this->multiXmlOutputEnabled ) {
+		if ( $this->multiXmlOutputEnabled && !$this->migrationConfig->getUseContentInstallPackage() ) {
 			if ( $this->numOfRevisions >= $this->limit ) {
 				$this->writeOutputFile();
 				$this->numOfRevisions = 0;
@@ -117,13 +130,21 @@ abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpace
 	/**
 	 * @return void
 	 */
-	protected function writeOutputFile(): void {
-		$name = $this->getOutputName();
+	protected function writeOutputFile( bool $isSplitFile = false ): void {
+		$name = $this->getStorageOutputName();
 
 		if ( $this->multiXmlOutputEnabled ) {
-			$this->outputXmlFile++;
-			$num = (string)$this->outputXmlFile;
-			$name .= '-' . str_pad( $num, 8, '0', STR_PAD_LEFT );
+			if ( !$this->migrationConfig->getUseContentInstallPackage() || $isSplitFile ) {
+				$this->contentInstallSplitOutputStarted = $this->contentInstallSplitOutputStarted || $isSplitFile;
+				$this->outputXmlFile++;
+			} elseif ( $this->contentInstallSplitOutputStarted ) {
+				$this->outputXmlFile++;
+			}
+
+			if ( !$this->migrationConfig->getUseContentInstallPackage() || $this->contentInstallSplitOutputStarted ) {
+				$num = (string)$this->outputXmlFile;
+				$name .= '-' . str_pad( $num, 8, '0', STR_PAD_LEFT );
+			}
 		}
 
 		$name .= '.xml';
@@ -196,25 +217,36 @@ abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpace
 	 * @return string
 	 */
 	protected function getRelativeFilePath( string $filePath ): string {
-		return str_replace( 'result/' . $this->subDir . '/', './', ltrim( $filePath, '/' ) );
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageRelativeFilePath( $filePath, $this->subDir );
+		}
+		return $this->getDefaultStorageRelativeFilePath( $filePath, $this->subDir );
 	}
 
 	/**
 	 * @return string
 	 */
 	protected function getUploadPath(): string {
-		return 'result/' . $this->subDir . '/images';
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageUploadPath( $this->subDir );
+		}
+		return $this->getDefaultStorageUploadPath( $this->subDir, $this->getOutputName() );
 	}
 
 	/**
 	 * @return string
 	 */
 	private function getBasePath(): string {
-		$basePath = $this->dest . "/result/";
-		if ( $this->subDir !== '' ) {
-			$basePath .= $this->subDir . '/';
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageBasePath( $this->dest, $this->subDir );
 		}
-		DirectoryHelper::ensure( $basePath );
-		return $basePath;
+		return $this->getDefaultStorageBasePath( $this->dest, $this->subDir );
+	}
+
+	private function getStorageOutputName(): string {
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageOutputName( $this->getOutputName(), $this->subDir );
+		}
+		return $this->getDefaultStorageOutputName( $this->getOutputName() );
 	}
 }

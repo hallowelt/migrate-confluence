@@ -29,6 +29,20 @@ A helper script in `result/*/` automates the import steps from above:
 It handles split output as well, e.g. `pages-00000001.xml`,
 `pages-00000002.xml`, ...
 
+If `use-content-install-package` is enabled, use the generated
+`result/import-content-install-package.sh` instead. Pass the MediaWiki installation
+root, for example:
+
+```sh
+./result/import-content-install-package.sh --wiki-root=/path/to/wiki-root
+```
+
+The directory must contain `maintenance/rebuildall.php`. The script locates the package
+files relative to itself, applies namespace configurations, runs `import-contents` once
+for the complete package, and rebuilds each target wiki. For multi-wiki
+packages, it requires a farm-enabled image and creates any missing farm instances
+before applying namespace configuration.
+
 **Options:**
 
 | Option | Description |
