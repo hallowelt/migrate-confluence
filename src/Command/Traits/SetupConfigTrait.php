@@ -2,35 +2,50 @@
 
 namespace HalloWelt\MigrateConfluence\Command\Traits;
 
+use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
+use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\Hooks\HookHandler;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
-use Psr\Log\LoggerInterface;
 
-trait SetupHooks {
+trait SetupConfigTrait {
+
+	/**
+	 * Loads the file given by --config into a MigrationConfig stored under MigrationConfig::KEY,
+	 * or exits on validation errors.
+	 *
+	 * @param array &$config
+	 */
+	private function readConfigFile( array &$config ): void {
+		$filename = $this->input->getOption( 'config' );
+		$settings = [];
+		if ( !empty( $filename ) ) {
+			$configOptionHelper = new ConfigOptionHelper( $filename );
+			$validationError = $configOptionHelper->validateFile();
+			if ( $validationError !== null ) {
+				Log::to( 'console' )->error( $validationError );
+				exit( 1 );
+			}
+			$settings = $configOptionHelper->getConfig();
+			Log::to( 'console' )->debug( 'Config file loaded successfully' );
+		}
+		$config[MigrationConfig::KEY] = new MigrationConfig( $settings, $filename ?: null );
+	}
 
 	/**
 	 * If given, load the configured PHP file relative to the config file to set up custom hooks
 	 *
-	 * @param array|MigrationConfig $config
-	 * @param string|null $configFilePath
-	 * @param LoggerInterface|null $logger logger for the DB log entry; when null, falls back to error_log
+	 * @param MigrationConfig $config
 	 * @throws \RuntimeException
 	 * @throws \InvalidArgumentException
 	 */
-	private function installCustomerHooks(
-		array|MigrationConfig $config, ?string $configFilePath, ?LoggerInterface $logger = null
-	): void {
+	private function installCustomerHooks( MigrationConfig $config ): void {
+		$configFilePath = $config->getFile();
 		if ( !$configFilePath || !is_file( $configFilePath ) ) {
 			return;
 		}
 
 		$configPath = dirname( $configFilePath );
-
-		if ( $config instanceof MigrationConfig ) {
-			$hookHandler = $config->getHookHandler();
-		} else {
-			$hookHandler = $config['config']['hook-handler'] ?? null;
-		}
+		$hookHandler = $config->getHookHandler();
 
 		if ( is_string( $hookHandler ) && $hookHandler !== '' ) {
 			if ( !str_starts_with( $hookHandler, '/' ) ) {
@@ -46,7 +61,7 @@ trait SetupHooks {
 					'Hook handler file ' . $hookHandler . ' must return an array' );
 			}
 			HookHandler::setUp( $customHandlers );
-			$this->logImplementedHooks( $customHandlersFile, $customHandlers, $logger );
+			$this->logImplementedHooks( $customHandlersFile, $customHandlers );
 		}
 	}
 
@@ -55,19 +70,12 @@ trait SetupHooks {
 	 *
 	 * @param string $filePath absolute path to the loaded hook handler file
 	 * @param array $handlers the handler array returned by the file
-	 * @param ?LoggerInterface $logger
 	 */
-	private function logImplementedHooks( string $filePath, array $handlers, ?LoggerInterface $logger ): void {
-		$text = json_encode( [
+	private function logImplementedHooks( string $filePath, array $handlers ): void {
+		Log::notice( json_encode( [
 			'file'    => $filePath,
 			'filters' => array_keys( $handlers['filters'] ?? [] ),
 			'actions' => array_keys( $handlers['actions'] ?? [] ),
-		] );
-
-		if ( $logger ) {
-			$logger->info( $text );
-		} else {
-			error_log( $text );
-		}
+		] ) );
 	}
 }

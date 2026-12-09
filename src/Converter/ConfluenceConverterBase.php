@@ -221,11 +221,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	public function __construct( $config, Workspace $workspace ) {
 		parent::__construct( $config, $workspace );
 		$this->placeholderManager = new PlaceholderManager();
-		if ( isset( $this->config['config'] ) ) {
-			$this->migrationConfig = new MigrationConfig( $this->config['config'] );
-		} else {
-			$this->migrationConfig = new MigrationConfig( [] );
-		}
+		$this->migrationConfig = $this->config[MigrationConfig::KEY]
+			?? new MigrationConfig( $this->config['config'] ?? [] );
 	}
 
 	/**

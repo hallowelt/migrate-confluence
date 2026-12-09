@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Command;
 
-use HalloWelt\MediaWiki\Lib\CommandLineTools\Commands\BatchFileProcessorBase;
+use HalloWelt\MediaWiki\Lib\Migration\Command\Analyze as CommandAnalyze;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
 use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
@@ -12,12 +12,11 @@ use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\CSVParser;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\Sanitizer;
@@ -31,10 +30,10 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
-class Analyze extends BatchFileProcessorBase {
+class Analyze extends CommandAnalyze {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/** @var IAnalyzeDataWriter|null */
 	private ?IAnalyzeDataWriter $dataWriter;
@@ -43,15 +42,6 @@ class Analyze extends BatchFileProcessorBase {
 	 * @var WikisConfig
 	 */
 	private WikisConfig $wikisConfig;
-
-	private ?MigrationConfig $migrationConfig = null;
-
-	/**
-	 * @param array $config
-	 */
-	public function __construct( private readonly array $config ) {
-		parent::__construct();
-	}
 
 	/**
 	 * @return void
@@ -122,13 +112,14 @@ class Analyze extends BatchFileProcessorBase {
 			return Command::FAILURE;
 		}
 
-		$this->installCustomerHooks( $this->getMigrationConfig(), $this->input->getOption( 'config' ) );
+		$this->getMigrationConfig();
 
 		if ( $isChildProcess ) {
 			$workspaceDB = WorkspaceDB::open( $this->dest );
 			$this->wikisConfig = new WikisConfig( $workspaceDB );
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
+			$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 			$this->dataWriter = new AnalyzerPipeDataWriter( $channel );
 
 			try {
@@ -140,6 +131,7 @@ class Analyze extends BatchFileProcessorBase {
 
 		$workspaceDB = WorkspaceDB::create( $this->dest );
 		Log::setDatabaseHandler( $workspaceDB );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 		$this->readWikisConfigFile( $workspaceDB );
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
 			$this->readUsermapFile( $workspaceDB );
@@ -154,17 +146,15 @@ class Analyze extends BatchFileProcessorBase {
 
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
-			$this->logExecutionTime( $output, $this->dest );
+			$this->logExecutionTime();
 
 			return $result === Command::SUCCESS ? $this->validateTargetNames( $workspaceDB ) : $result;
 		}
 
 		$this->dataWriter = new AnalyzerDirectDataWriter( $workspaceDB );
 
-		$this->executionTime = new ExecutionTime();
 		try {
 			$result = parent::execute( $input, $output );
-			$this->logExecutionTime( $output, $this->dest );
 			return $result === Command::SUCCESS ? $this->validateTargetNames( $workspaceDB ) : $result;
 		} finally {
 			$this->dataWriter = null;
@@ -206,12 +196,10 @@ class Analyze extends BatchFileProcessorBase {
 	}
 
 	/**
-	 * @param SplFileInfo $file
-	 *
-	 * @return bool
 	 * @throws Throwable
 	 */
-	protected function processFile( SplFileInfo $file ): bool {
+	protected function doProcessFile(): bool {
+		$file = $this->currentFile;
 		Log::to( 'console' )->debug( "Analyzing file '{$this->currentFile->getFilename()}'" );
 
 		$analyzer = new ConfluenceAnalyzer(
@@ -226,48 +214,31 @@ class Analyze extends BatchFileProcessorBase {
 		return true;
 	}
 
-	/**
-	 * @param OutputInterface $output
-	 * @param string|null $dest
-	 *
-	 * @return void
-	 */
-	private function logExecutionTime( OutputInterface $output, ?string $dest = null ): void {
-		$time = $this->executionTime->getHumanReadableTime();
-		Log::to( 'console' )->info( "Execution time: {$time}" );
+	protected function logExecutionTime(): void {
+		if ( $this->shouldSkipExecutionTimeLogging() ) {
+			return;
+		}
+		if ( $this->workspace === null ) {
+			$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
+			$this->executionTimeBuckets = new DataBuckets( [ 'execution-time' ] );
+			$this->executionTimeBuckets->loadFromWorkspace( $this->workspace );
+		}
+		parent::logExecutionTime();
+	}
 
-		$dest = $dest ?? $this->dest;
-		$workspace = new Workspace( new SplFileInfo( $dest ) );
-		$buckets = new DataBuckets( [ 'execution-time' ] );
-		$buckets->loadFromWorkspace( $workspace );
-		$buckets->addData( 'execution-time', $this->getName(), $time, false, true );
-		$buckets->saveToWorkspace( $workspace );
+	/** Analysis results go to the DB, so no file buckets are needed. */
+	protected function getBucketKeys(): array {
+		return [];
 	}
 
 	/**
 	 * @return MigrationConfig
 	 */
 	private function getMigrationConfig(): MigrationConfig {
-		if ( !$this->migrationConfig ) {
-			$filename = $this->input->getOption( 'config' );
-
-			$config = [];
-			if ( !empty( $filename ) ) {
-				$configOptionHelper = new ConfigOptionHelper( $filename );
-				$validationError = $configOptionHelper->validateFile();
-
-				if ( $validationError !== null ) {
-					Log::to( 'console' )->error( $validationError );
-					exit( 1 );
-				} else {
-					$config = $configOptionHelper->getConfig();
-					Log::to( 'console' )->debug( 'Config file loaded successfully' );
-				}
-			}
-
-			$this->migrationConfig = new MigrationConfig( $config );
+		if ( !isset( $this->config[MigrationConfig::KEY] ) ) {
+			$this->readConfigFile( $this->config );
 		}
-		return $this->migrationConfig;
+		return $this->config[MigrationConfig::KEY];
 	}
 
 	/**
