@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# build-image - Build the Docker image from the upstream Git repo into a tar file.
+# Usage: bin/build-image <git-tag> [<image-tag>]
+#   <git-tag>    Git tag on GitHub (must be pushed already), e.g. 9.0.0
+#   <image-tag>  Defaults to <git-tag>; use e.g. "latest" or "RC-1" to override
+#
+# The result is written to ./bluespice-migrate-confluence.<image-tag>.tar in the
+# current directory (OCI format, including attestations). Publish it with
+# bin/push-image.
+#
+# Building from the Git URL (not the local directory) makes the provenance
+# attestation reference the upstream repo and commit instead of local paths.
+
+set -euo pipefail
+
+[ $# -ge 1 ] || { sed -n '3,5p' "$0" >&2; exit 1; }
+
+REPO="https://github.com/hallowelt/migrate-confluence.git"
+IMAGE="bluespice/migrate-confluence"
+GIT_TAG="$1"
+TAG="${2:-$GIT_TAG}"
+
+# Attestations cannot be stored in the local image store, hence the OCI export.
+docker buildx build \
+  --provenance="mode=min,builder-id=${REPO%.git}/blob/$GIT_TAG/bin/build-image" \
+  --sbom=true \
+  --label "org.opencontainers.image.source=${REPO%.git}" \
+  --label "org.opencontainers.image.revision=$GIT_TAG" \
+  --tag "$IMAGE:$TAG" \
+  --output "type=oci,dest=bluespice-migrate-confluence.$TAG.tar" \
+  "$REPO#$GIT_TAG"
