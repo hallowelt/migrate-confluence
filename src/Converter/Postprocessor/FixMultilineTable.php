@@ -68,12 +68,12 @@ class FixMultilineTable implements IPostprocessor {
 		$blockCharsRegex = '[' . preg_quote( implode( '', self::BLOCK_CHARS ), '/' ) . ']';
 
 		// Remove blank lines between table rows and cells
-		$tableText = preg_replace( '#(^\|-[^\n]*\R)(?:[\s\t]*\R)+(?=^\|-[^\n]*$)#m', '$1', $tableText );
-		$tableText = preg_replace( '#(^![^\n]*\R)(?:[\s\t]*\R)+(?=^![^\n]*$)#m', '$1', $tableText );
-		$tableText = preg_replace( '#(^\|[^\n]*\R)(?:[\s\t]*\R)+(?=^\|[^\n]*$)#m', '$1', $tableText );
+		$tableText = preg_replace( '#(^\|-[^\n]*\R)(?:[\s\t]*\R)+(?=^\|-[^\n]*$)#mu', '$1', $tableText );
+		$tableText = preg_replace( '#(^![^\n]*\R)(?:[\s\t]*\R)+(?=^![^\n]*$)#mu', '$1', $tableText );
+		$tableText = preg_replace( '#(^\|[^\n]*\R)(?:[\s\t]*\R)+(?=^\|[^\n]*$)#mu', '$1', $tableText );
 
 		// Force nested tables to start on a new line
-		$tableText = preg_replace( '/^(\h*[|!][^\n]*?)\h+(\{\|)/m', "$1\n$2", $tableText );
+		$tableText = preg_replace( '/^(\h*[|!][^\n]*?)\h+(\{\|)/mu', "$1\n$2", $tableText );
 
 		// Pandoc splits a styled cell that contains block-level content (e.g. <h5>)
 		// into a bare cell marker on its own line followed by the attributes+content:
@@ -84,19 +84,19 @@ class FixMultilineTable implements IPostprocessor {
 		//   | style="text-align: left;"|
 		//   ===== heading =====
 		$tableText = preg_replace(
-			'/^([|!])[\s\t]*\n([\w][\w:-]*[\s\t]*=)/m',
+			'/^([|!])[\s\t]*\n([\w][\w:-]*[\s\t]*=)/mu',
 			'$1 $2',
 			$tableText
 		);
 
 		// Force cell content starting with block chars to a new line
 		$tableText = preg_replace(
-			'/^([|!])\h+(' . $blockCharsRegex . '.*)$/m',
+			'/^([|!])\h+(' . $blockCharsRegex . '.*)$/mu',
 			"$1\n$2",
 			$tableText
 		);
 		$tableText = preg_replace(
-			'/^([|!]\h*[^\n]*?[|!])\h+(' . $blockCharsRegex . '.*)$/m',
+			'/^([|!]\h*[^\n]*?[|!])\h+(' . $blockCharsRegex . '.*)$/mu',
 			"$1\n$2",
 			$tableText
 		);

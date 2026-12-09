@@ -34,6 +34,17 @@ class FixMultilineTableTest extends TestCase {
 	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable::postprocess
 	 * @return void
 	 */
+	public function testCellsWithMultibyteCharactersStaySeparate() {
+		// U+2705 contains the byte 0x85, which a non-UTF-8 \R treats as a line break
+		$input = "{|\n|-\n| a| Done ✅\n| b| 17%\n|-\n| c| x\n| d| y\n|}";
+
+		$this->assertSame( $input, ( new FixMultilineTable() )->postprocess( $input ) );
+	}
+
+	/**
+	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable::postprocess
+	 * @return void
+	 */
 	public function testNamespacedAttributeBeforeList() {
 		$input = "{|\n|-\n|\nac:local-id=\"abc\"| * One\n* Two\n|}";
 		$expected = "{|\n|-\n| ac:local-id=\"abc\"|\n* One\n* Two\n|}";
