@@ -36,11 +36,31 @@ class DBComposerDataLookup {
 	}
 
 	/**
+	 * Returns current page titles for the supplied spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageIdWikiPageTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getPageIdWikiPageTitleMapForSpaceIds( $spaceIds );
+	}
+
+	/**
 	 * @param int|null $spaceId
 	 * @return array
 	 */
 	public function getBlogPostIdWikiBlogPostTitleMap( ?int $spaceId = null ): array {
 		return $this->workspaceDB->getBlogPostIdWikiBlogPostTitleMap( $spaceId );
+	}
+
+	/**
+	 * Returns current blog post titles for the supplied spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getBlogPostIdWikiBlogPostTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getBlogPostIdWikiBlogPostTitleMapForSpaceIds( $spaceIds );
 	}
 
 	/**
@@ -156,6 +176,16 @@ class DBComposerDataLookup {
 	 */
 	public function getPageTemplateIdWikiTitleMap( ?int $spaceId = null ): array {
 		return $this->workspaceDB->getPageTemplateIdWikiTitleMap( $spaceId );
+	}
+
+	/**
+	 * Returns page template titles for the supplied spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageTemplateIdWikiTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getPageTemplateIdWikiTitleMapForSpaceIds( $spaceIds );
 	}
 
 	/**

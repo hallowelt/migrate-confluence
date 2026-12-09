@@ -48,7 +48,8 @@ class Templates extends ContentProcessorBase {
 	 */
 	public function execute(): void {
 		$wikiTitles = $this->collectBySpaceIdsReplaceByKey(
-			fn ( int $spaceId ): array => $this->dataLookup->getPageTemplateIdWikiTitleMap( $spaceId ),
+			fn ( array $spaceIds ): array =>
+				$this->dataLookup->getPageTemplateIdWikiTitleMapForSpaceIds( $spaceIds ),
 			fn (): array => $this->dataLookup->getPageTemplateIdWikiTitleMap()
 		);
 

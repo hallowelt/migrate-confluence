@@ -54,7 +54,8 @@ class Pages extends ContentProcessorBase {
 
 	private function addContentPages(): void {
 		$wikiTitles = $this->collectBySpaceIdsReplaceByKey(
-			fn ( int $spaceId ): array => $this->dataLookup->getPageIdWikiPageTitleMap( $spaceId ),
+			fn ( array $spaceIds ): array =>
+				$this->dataLookup->getPageIdWikiPageTitleMapForSpaceIds( $spaceIds ),
 			fn (): array => $this->dataLookup->getPageIdWikiPageTitleMap()
 		);
 
