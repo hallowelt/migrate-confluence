@@ -98,19 +98,21 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 		$this->initWorkspaceDB();
 		Log::setDatabaseHandler( $this->workspaceDB );
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
-		$this->wikisConfig = new WikisConfig( $this->workspaceDB );
 
 		$writer = new ExtractorDirectDataWriter( $this->workspaceDB );
 
 		$this->buckets->loadFromWorkspace( $this->workspace );
 
-		// Create default wikis config if none exists
-		// The preprosessor is placed here to ensure it runs before all other preprocessors
-		$defaultWikiConfig = new CreateDefaultWikisConfig(
-			$this->workspaceDB,
-			$writer
-		);
-		$defaultWikiConfig->execute();
+		if ( $this->workspaceDB->isWikisConfigEmpty() ) {
+			// Create default wikis config if none exists
+			// The preprosessor is placed here to ensure it runs before all other preprocessors
+			$defaultWikiConfig = new CreateDefaultWikisConfig(
+				$this->workspaceDB,
+				$writer
+			);
+			$defaultWikiConfig->execute();
+		}
+		$this->wikisConfig = new WikisConfig( $this->workspaceDB );
 
 		// preparation
 		$preprocessors = $this->getPreProcessors( $writer );
