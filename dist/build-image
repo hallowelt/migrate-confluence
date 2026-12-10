@@ -22,7 +22,7 @@ TAG="${2:-$GIT_TAG}"
 
 # Attestations cannot be stored in the local image store, hence the OCI export.
 docker buildx build \
-  --provenance="mode=min,builder-id=${REPO%.git}/blob/$GIT_TAG/bin/build-image" \
+  --provenance="mode=min,builder-id=${REPO%.git}/blob/$GIT_TAG/dist/build-image" \
   --sbom=true \
   --label "org.opencontainers.image.source=${REPO%.git}" \
   --label "org.opencontainers.image.revision=$GIT_TAG" \
