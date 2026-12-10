@@ -15,11 +15,8 @@ class TasksReportMacro extends StructuredMacroProcessorBase implements IUsesPlac
 
 	public const SUPPORT_LEVEL = MacroInfo::SUPPORT_LEVEL_FULLY;
 
-	public const REQUIRED_EXTENSIONS = [ 'BlueSpiceChecklist' ];
+	public const REQUIRED_EXTENSIONS = [ 'SimpleTasks' ];
 
-	/**
-	 * @param DBConversionDataLookup $dataLookup
-	 */
 	public function __construct(
 		protected readonly DBConversionDataLookup $dataLookup,
 		private readonly PlaceholderManager $placeholderManager

@@ -9,6 +9,7 @@ use HalloWelt\MigrateConfluence\Converter\Processor\PanelMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\RecentlyUpdatedMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\SpaceDetailsMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\StatusMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\TasksReportMacro;
 
 class ConfluenceConverterMediaWiki extends ConfluenceConverterBase {
 	protected const PROFILE_NAME = 'mediawiki';
@@ -32,6 +33,7 @@ class ConfluenceConverterMediaWiki extends ConfluenceConverterBase {
 				$this->dataLookup
 			),
 			new RecentlyUpdatedMacro( $this->writer, $this->currentSpace, $this->wikiPageTitle ),
+			new TasksReportMacro( $this->dataLookup, $this->placeholderManager ),
 		] );
 
 		return $processors;

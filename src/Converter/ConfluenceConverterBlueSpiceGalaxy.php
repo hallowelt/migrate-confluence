@@ -11,6 +11,7 @@ use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\SpaceDetails
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\StatusMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\TableExcerptIncludeMacro;
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\TableExcerptMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\TasksReportMacro;
 
 class ConfluenceConverterBlueSpiceGalaxy extends ConfluenceConverterBase {
 	protected const PROFILE_NAME = 'bluespice-galaxy';
@@ -37,6 +38,7 @@ class ConfluenceConverterBlueSpiceGalaxy extends ConfluenceConverterBase {
 				$this->confluencePageTitle
 			),
 			new PanelMacro( $this->placeholderManager ),
+			new TasksReportMacro( $this->placeholderManager ),
 			new SpaceDetailsMacro( $this->writer, $this->currentSpace, $this->placeholderManager ),
 			new RecentlyUpdatedMacro( $this->placeholderManager ),
 			new ChildrenMacro(
