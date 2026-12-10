@@ -12,7 +12,7 @@ Docker image, this requirement is automatically fulfilled.
 
 Migration is a four-step process:
 
-1. Analyze the import data and read the `entities.xml` files in the Confluence input folder. Store the data into `workspace.sqlite` in the Wiki output folder.
+1. Analyze the export: read the `entities.xml` files in the input folder and store the data in `workspace.sqlite` in the workspace.
 2. Extract data from one place to another, so that the next steps can seemlessly run.
 3. Convert the pages one by one from Confluence-flavored HTML to Wiki text. This step runs Pandoc.
 4. Compose the converted data into XML files that MediaWiki can easily import.
@@ -22,11 +22,11 @@ For this documentation we assume an XML export in `/tmp/confluence/input` as sug
 
 ## Migrate the contents
 
-1. Create the "workspace" directory for the processed data:
+1. Create the workspace for the processed data:
     ```bash
     mkdir /tmp/confluence/workspace
     ```
-2. From the main directory (e.g. `/tmp/confluence`), run the migration commands
+2. From the folder that contains the input folder and the workspace (e.g. `/tmp/confluence`), run the migration commands
 	1. Run
 
 		```bash
@@ -81,11 +81,11 @@ For this documentation we assume an XML export in `/tmp/confluence/input` as sug
 		```
 
 		(yes, `--src=/data/workspace/` ) to create importable data
-	7. Check the log files in `workspace/result/<wiki-name>/<namespace>/log/` for errors, especially the `skipped_pages.log`. Pages logged in this file are not part of the mediawiki import data.
+	7. Check the log files in `workspace/result/<wiki-name>/<namespace>/log/` for errors, especially the `skipped_pages.log`. Pages logged in this file are not part of the import files.
 
 Important: If you re-run the scripts you will need to clean up the "workspace" directory!
 
-The folder `/tmp/confluence/workspace/result` contains the finished migrated data ready for
+The folder `/tmp/confluence/workspace/result` contains the finished result, ready for
 [import into MediaWiki](./how_to_import_the_result.md).
 
 ## Configuration

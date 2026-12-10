@@ -1,11 +1,11 @@
-# Composer Output Structure
+# Structure of the Result
 
 The compose step turns converted workspace data into MediaWiki import XML files. All
 migrations are composed on a per-wiki basis by `ConfluenceComposer`, which creates one
-output directory per target wiki below `workspace/result`. Each wiki directory contains
+directory per wiki below `workspace/result`. Each wiki directory contains
 namespace directories and one `_shared` directory.
 
-The target wikis come from the wikis configuration (see
+The wikis come from the wikis configuration (see
 [Configuration](./configuration.md#wikis-config-csv-file---wikis)). If you supply no
 `--wikis` CSV to `analyze`, defaults are created depending on the profile: one wiki per space
 for `bluespice-galaxy`, a single shared wiki `w` for `mediawiki`.
@@ -66,7 +66,7 @@ workspace/result/
 		wikiimport.sh
 ```
 
-The first-level directory is the target wiki name from the wiki mapping configuration.
+The first-level directory is the wiki name from the wikis CSV file.
 Inside it, each namespace used by that wiki gets its own namespace directory.
 
 ## Categories
@@ -200,7 +200,7 @@ workspace/result/<wiki-name>/_shared/default-images/<filename>
 ## Manifest
 
 `workspace/result/manifest.json` is written once per migration (not once per wiki). It
-lists every target wiki produced by the migration, the file extensions encountered in it,
+lists every wiki produced by the migration, the file extensions encountered in it,
 and the deployment scripts to run for that wiki, for example (the namespace import script is
 only present if the wiki has namespaces besides `NS_MAIN`, see below):
 

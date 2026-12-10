@@ -1,4 +1,4 @@
-# Importing the Migrated Data
+# Importing the Result
 
 You converted your data by [running the migration tool](./usage.md). Now you import the
 result into your MediaWiki instance. You can use the helper script `wikiimport.sh`, which
@@ -28,7 +28,7 @@ the tool puts into the result, or run the import commands yourself.
 
 ```text
 result/
-    <wiki-name>/              one directory per target wiki
+    <wiki-name>/              one directory per wiki
         deployment.txt        namespaces and file extensions to set up
         wikiimport.sh         the import script
         categories.xml        the category pages of the wiki
@@ -40,11 +40,11 @@ result/
 ```
 
 If you migrated into several wikis, you get one `<wiki-name>` directory for each, and you
-import each of them separately, with the matching `--wiki-root`/`--sfr` for its target wiki. Large exports are split into numbered files, e.g.
+import each of them separately, with the matching `--wiki-root`/`--sfr` for its wiki. Large exports are split into numbered files, e.g.
 `pages-00000001.xml`. The import handles those as well.
 
 The file `users.xml` only makes user data available and cannot be imported.
-See [Composer Output Structure](./composer_output_structure.md) for all details.
+See [Structure of the Result](./composer_output_structure.md) for all details.
 
 ## Import with `wikiimport.sh`
 
@@ -65,7 +65,7 @@ namespaces, so do step 1 and 3 above anyway. Then run the same command without `
 | `--wiki-root=PATH` | Required. The MediaWiki directory, i.e. the one that contains `index.php`. |
 | `--src=PATH` | The wiki directory to import. Default: the directory of the script. |
 | `--add-default` | Also import the default pages and files from `_shared`. Recommended. |
-| `--sfr=NAME` | Only for a wiki farm, i.e. one MediaWiki installation that serves several wikis: the name of the target wiki. Omit it if unsure. |
+| `--sfr=NAME` | Only for a wiki farm, i.e. one MediaWiki installation that serves several wikis: the name of the wiki. Omit it if unsure. |
 | `--no-categories` | Do not import the category pages. |
 | `--mode=MODE` | What to import: `all` (default), `no-files` (everything except attachments) or `files-only` (only attachments). `--no-files` and `--files-only` are shortcuts. |
 | `--dry` | Only print the commands. |
@@ -110,10 +110,10 @@ search index, e.g. the ElasticSearch index on BlueSpice. The import does not do 
 
 ### Included MediaWiki wikitext templates
 
-The import will create MediaWiki templates in the target wiki, e.g. pages named `Template:Note` etc.
+The import will create MediaWiki templates in the wiki, e.g. pages named `Template:Note` etc.
 Be aware that those pages **will be overwritten** during the import, if they already exist.
 
-Templates are added to the import data set only if the migration tool comes across a feature (macro, layout, ...) in the export that needs them.
+Templates are added to the import files only if the migration tool comes across a feature (macro, layout, ...) in the export that needs them.
 
 ### Included upload files
 The migrate-confluence tool may add default files if they are required (e.g. in wiki templates).
