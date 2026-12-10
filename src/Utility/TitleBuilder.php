@@ -18,13 +18,15 @@ class TitleBuilder {
 	 * @param array $pageIdParentPageIdMap
 	 * @param array $pageIdConfluenceTitleMap
 	 * @param string $mainpage
+	 * @param bool $flat Use only the page's own title, as the parent is stored by PageHierarchies
 	 */
 	public function __construct(
 		private array $spaceIdPrefixMap,
 		private array $spaceIdHomepages,
 		private array $pageIdParentPageIdMap,
 		private array $pageIdConfluenceTitleMap,
-		private string $mainpage = 'Main_Page'
+		private string $mainpage = 'Main_Page',
+		private bool $flat = false
 	) {
 	}
 
@@ -68,6 +70,11 @@ class TitleBuilder {
 			foreach ( $PrefixRootPartsReverse as $prefixRootPart ) {
 				$builder->appendTitleSegment( $prefixRootPart );
 			}
+			return $builder->build();
+		}
+
+		if ( $this->flat ) {
+			$builder->appendTitleSegment( $title );
 			return $builder->build();
 		}
 
