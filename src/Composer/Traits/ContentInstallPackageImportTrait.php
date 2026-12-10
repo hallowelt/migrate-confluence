@@ -82,14 +82,15 @@ trait ContentInstallPackageImportTrait {
 		$commands[] = 'for wiki_name_base64 in "${wiki_names_base64[@]}"; do';
 		$commands[] = "\tdecode_wiki_name \"\$wiki_name_base64\"";
 		$commands[] = "\twiki_name=\$REPLY";
-		$commands[] = "\tif [ -f \"\$script_dir/\${wiki_name}/namespace_import_config.json\" ]; then";
+		$commands[] = "\tif [ -f \"\$script_dir/wikis/\${wiki_name}/namespace_import_config.json\" ]; then";
 		$commands[] = "\t\tphp \"\$wiki_root/extensions/BlueSpiceNamespaceManager/maintenance/"
-			. 'ImportNamespaces.php" --json "$script_dir/${wiki_name}/namespace_import_config.json"'
+			. 'ImportNamespaces.php" --json "$script_dir/wikis/${wiki_name}/namespace_import_config.json"'
 			. ( $isSingleMainWiki ? '' : ' --sfr="$wiki_name"' );
 		$commands[] = "\tfi";
 		$commands[] = 'done';
 
-		$commands[] = 'import-contents "$script_dir/content-install"';
+		$importPath = $isSingleMainWiki ? '$script_dir/wikis/w' : '$script_dir';
+		$commands[] = 'import-contents "' . $importPath . '"';
 		$commands[] = 'for wiki_name_base64 in "${wiki_names_base64[@]}"; do';
 		$commands[] = "\tdecode_wiki_name \"\$wiki_name_base64\"";
 		$commands[] = "\twiki_name=\$REPLY";

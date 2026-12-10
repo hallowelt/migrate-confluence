@@ -16,6 +16,15 @@ trait NamespaceImportTrait {
 	 */
 	private const NAMESPACE_IMPORT_ID_STEP = 2;
 
+	/** Resolves the wiki directory for metadata that is not part of the import payload. */
+	private function getWikiMetadataStorageSubDir( string $wikiName ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName;
+		}
+
+		return 'wikis/' . $wikiName;
+	}
+
 	/**
 	 * Writes the per-wiki namespace import configuration for non-main namespaces.
 	 *
@@ -65,7 +74,7 @@ trait NamespaceImportTrait {
 			$namespaceId += self::NAMESPACE_IMPORT_ID_STEP;
 		}
 
-		$logDir = $this->ensureDeploymentInfoPath( $wikiName );
+		$logDir = $this->ensureDeploymentInfoPath( $this->getWikiMetadataStorageSubDir( $wikiName ) );
 		file_put_contents(
 			$logDir . '/namespace_import_config.json',
 			json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"

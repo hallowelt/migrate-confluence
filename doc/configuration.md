@@ -115,12 +115,15 @@ config:
 * Type: bool
 * Default: `false`
 
-When `true`, compose writes a BlueSpice `content-install` package to
-`workspace/result/content-install/`. A single target wiki named `w` is written
-at the package root; multiple targets and other wiki names are written below
-`wikis/<wiki-name>/`. XML files are kept at each wiki's import root, with the
-namespace included in each filename. Numbered suffixes are used only when
-`composer-page-per-xml-limit` splits an XML file.
+When `true`, compose writes a BlueSpice content import package to
+`workspace/result/wikis/<wiki-name>/`. XML files are kept at each wiki's import
+root, with the namespace included in each filename. Each namespace's file
+binaries are stored in its own `images-<namespace>/` directory. Numbered
+suffixes are used only when `composer-page-per-xml-limit` splits an XML file.
+Deployment and namespace configuration, and one `users.xml` per wiki, are stored
+at the wiki root. Skipped-page logs are kept below `_log/<namespace>/` and invalid
+content reports below `_invalid/<namespace>/`; the content importer ignores these
+metadata paths.
 
 The composer also writes `workspace/result/import-content-install-package.sh`
 to set up target namespaces, import the package once, and rebuild the target
@@ -134,7 +137,7 @@ for a migration of 300 pages will split the output into three files:
 
 With `use-content-install-package: true`, the namespace remains in the filename and
 the number is added only when output is actually split, for example
-`pages-ns-ABC-00000001.xml`.
+`pages-ABC-00000001.xml`.
 pages-000001.xml
 pages-000002.xml
 pages-000003.xml

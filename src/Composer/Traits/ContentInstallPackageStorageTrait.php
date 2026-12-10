@@ -7,9 +7,21 @@ use RuntimeException;
 
 trait ContentInstallPackageStorageTrait {
 
-	/** Resolves the wiki import directory within the content-install package. */
+	/** Resolves the wiki import directory within the package. */
 	protected function getContentInstallPackageBasePath( string $dest, string $subDir ): string {
 		$basePath = $dest . '/result/' . $this->getContentInstallPackageRoot( $subDir ) . '/';
+		DirectoryHelper::ensure( $basePath );
+		return $basePath;
+	}
+
+	/** Resolves the package directory reserved for invalid content output. */
+	protected function getContentInstallPackageInvalidBasePath( string $dest, string $subDir ): string {
+		[ $root, $marker, $namespace ] = $this->getContentInstallPackagePathParts( $subDir );
+		if ( $marker !== '_namespace' ) {
+			throw new RuntimeException( "Invalid content output requires a namespace package path: $subDir" );
+		}
+
+		$basePath = $dest . '/result/' . $root . '/_invalid/' . $namespace . '/';
 		DirectoryHelper::ensure( $basePath );
 		return $basePath;
 	}
@@ -30,8 +42,10 @@ trait ContentInstallPackageStorageTrait {
 
 	/** Resolves the binary directory associated with a package file XML. */
 	protected function getContentInstallPackageUploadPath( string $subDir ): string {
+		[ , $marker, $suffix ] = $this->getContentInstallPackagePathParts( $subDir );
+		$directory = $marker === '_shared' ? 'default-images' : 'images-' . $suffix;
 		return 'result/' . $this->getContentInstallPackageRoot( $subDir )
-			. '/files-' . $this->getContentInstallPackageSuffix( $subDir );
+			. '/' . $directory;
 	}
 
 	/** Makes a binary path relative to its package XML file. */
@@ -39,7 +53,7 @@ trait ContentInstallPackageStorageTrait {
 		$prefix = 'result/' . $this->getContentInstallPackageRoot( $subDir ) . '/';
 		$relativePath = ltrim( $filePath, '/' );
 		if ( !str_starts_with( $relativePath, $prefix ) ) {
-			throw new RuntimeException( "File path is outside the content-install package: $filePath" );
+			throw new RuntimeException( "File path is outside the package: $filePath" );
 		}
 
 		return './' . substr( $relativePath, strlen( $prefix ) );
@@ -70,7 +84,7 @@ trait ContentInstallPackageStorageTrait {
 	/** Splits a package storage path into its root, marker, and optional suffix. */
 	private function getContentInstallPackagePathParts( string $subDir ): array {
 		$segments = explode( '/', trim( $subDir, '/' ) );
-		$markerPosition = ( $segments[1] ?? '' ) === 'wikis' ? 3 : 1;
+		$markerPosition = ( $segments[0] ?? '' ) === 'wikis' ? 2 : 1;
 		$marker = $segments[$markerPosition] ?? '';
 		if ( !in_array( $marker, [ '_namespace', '_shared', '_wiki' ], true ) ) {
 			throw new RuntimeException( "Missing content-install package storage marker in: $subDir" );

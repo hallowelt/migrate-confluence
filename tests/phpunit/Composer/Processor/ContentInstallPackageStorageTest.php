@@ -6,6 +6,9 @@ use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Composer\Processor\FileProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\ProcessorBase;
+use HalloWelt\MigrateConfluence\Composer\Processor\Users;
+use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
+use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use PHPUnit\Framework\TestCase;
@@ -41,7 +44,8 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$builder = $this->createMock( Builder::class );
 		$builder->expects( $this->once() )->method( 'addRevision' );
 		$builder->method( 'buildAndSave' )->willReturnCallback(
-			static function ( string $path ) use ( &$paths ): void {
+			function ( string $path ) use ( &$paths ): void {
+				$this->assertNotFalse( file_put_contents( $path, '' ) );
 				$paths[] = $path;
 			}
 		);
@@ -50,7 +54,7 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$processor->execute( 1 );
 
 		$this->assertSame(
-			[ $this->tempDir . '/result/content-install/wikis/marketing/pages-ns-Marketing.xml' ],
+			[ $this->tempDir . '/result/wikis/marketing/pages-Marketing.xml' ],
 			$paths
 		);
 	}
@@ -64,7 +68,8 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$builder = $this->createMock( Builder::class );
 		$builder->expects( $this->exactly( 2 ) )->method( 'addRevision' );
 		$builder->method( 'buildAndSave' )->willReturnCallback(
-			static function ( string $path ) use ( &$paths ): void {
+			function ( string $path ) use ( &$paths ): void {
+				$this->assertNotFalse( file_put_contents( $path, '' ) );
 				$paths[] = $path;
 			}
 		);
@@ -73,9 +78,46 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$processor->execute( 2 );
 
 		$this->assertSame( [
-			$this->tempDir . '/result/content-install/wikis/marketing/pages-ns-Marketing-00000001.xml',
-			$this->tempDir . '/result/content-install/wikis/marketing/pages-ns-Marketing-00000002.xml',
+			$this->tempDir . '/result/wikis/marketing/pages-Marketing-00000001.xml',
+			$this->tempDir . '/result/wikis/marketing/pages-Marketing-00000002.xml',
 		], $paths );
+		$this->assertSame( $paths, glob( $this->tempDir . '/result/wikis/marketing/*.xml' ) );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Processor\ProcessorBase::writeOutputFile
+	 */
+	public function testInvalidPackageOutputIsStoredInTheInvalidDirectory(): void {
+		$paths = [];
+		$builder = $this->createMock( Builder::class );
+		$builder->method( 'buildAndSave' )->willReturnCallback(
+			static function ( string $path ) use ( &$paths ): void {
+				$paths[] = $path;
+			}
+		);
+		$config = new MigrationConfig( [ 'use-content-install-package' => true ] );
+
+		$processor = new class(
+			$builder, $this->makeOutput(), $this->tempDir, $config
+		) extends ProcessorBase {
+			/** @inheritDoc */
+			public function execute(): void {
+				$this->addRevision( 'Invalid page', 'Content' );
+				$this->writeOutputFile();
+			}
+
+			/** @inheritDoc */
+			protected function getOutputName(): string {
+				return 'invalid-contents';
+			}
+		};
+		$processor->setSubDir( 'wikis/marketing/_namespace/Marketing' );
+		$processor->execute();
+
+		$this->assertSame(
+			[ $this->tempDir . '/result/wikis/marketing/_invalid/Marketing/invalid-contents-Marketing.xml' ],
+			$paths
+		);
 	}
 
 	/**
@@ -110,18 +152,75 @@ class ContentInstallPackageStorageTest extends TestCase {
 				return 'files';
 			}
 		};
-		$processor->setSubDir( 'content-install/wikis/marketing/_namespace/Marketing' );
+		$processor->setSubDir( 'wikis/marketing/_namespace/Marketing' );
 
 		$this->assertSame(
-			'result/content-install/wikis/marketing/files-ns-Marketing',
+			'result/wikis/marketing/images-Marketing',
 			$processor->getUploadPathForTest()
 		);
 		$this->assertSame(
-			'./files-ns-Marketing/20240301000000-Roadmap.png',
+			'./images-Marketing/20240301000000-Roadmap.png',
 			$processor->getRelativeFilePathForTest(
-				'result/content-install/wikis/marketing/files-ns-Marketing/20240301000000-Roadmap.png'
+				'result/wikis/marketing/images-Marketing/20240301000000-Roadmap.png'
 			)
 		);
+		$processor->setSubDir( 'wikis/marketing/_namespace/Finance' );
+		$this->assertSame(
+			'result/wikis/marketing/images-Finance',
+			$processor->getUploadPathForTest()
+		);
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait::writeNamespaceImportConfig
+	 */
+	public function testPackageNamespaceConfigIsStoredUnderTheWikiDirectory(): void {
+		$writer = new class( $this->tempDir ) {
+			use NamespaceImportTrait;
+
+			private string $dest;
+
+			private MigrationConfig $migrationConfig;
+
+			public function __construct( string $dest ) {
+				$this->dest = $dest;
+				$this->migrationConfig = new MigrationConfig( [ 'use-content-install-package' => true ] );
+			}
+
+			/** Writes a namespace import configuration for assertions. */
+			public function write( ComposerDeploymentInfo $deploymentInfo, string $wikiName ): void {
+				$this->writeNamespaceImportConfig( $deploymentInfo, $wikiName );
+			}
+
+			/** Creates the metadata directory for the requested wiki. */
+			private function ensureDeploymentInfoPath( string $subDir ): string {
+				$path = $this->dest . '/result/' . $subDir;
+				mkdir( $path, 0755, true );
+				return $path;
+			}
+		};
+		$deploymentInfo = new ComposerDeploymentInfo();
+		$deploymentInfo->addNamespace( 'Marketing' );
+
+		$writer->write( $deploymentInfo, 'marketing' );
+
+		$this->assertFileExists(
+			$this->tempDir . '/result/wikis/marketing/namespace_import_config.json'
+		);
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Processor\Users::writeOutputFile
+	 */
+	public function testUsersAreWrittenAtThePackageWikiRoot(): void {
+		$dataLookup = $this->createMock( DBComposerDataLookup::class );
+		$dataLookup->expects( $this->once() )->method( 'getUsers' )->willReturn( [] );
+
+		$processor = new Users( $dataLookup, $this->makeOutput(), $this->tempDir );
+		$processor->setSubDir( 'wikis/marketing' );
+		$processor->execute();
+
+		$this->assertFileExists( $this->tempDir . '/result/wikis/marketing/users.xml' );
 	}
 
 	/** Creates a processor that writes test revisions to the package layout. */
@@ -145,7 +244,7 @@ class ContentInstallPackageStorageTest extends TestCase {
 				return 'pages';
 			}
 		};
-		$processor->setSubDir( 'content-install/wikis/marketing/_namespace/Marketing' );
+		$processor->setSubDir( 'wikis/marketing/_namespace/Marketing' );
 		return $processor;
 	}
 

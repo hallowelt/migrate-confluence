@@ -17,9 +17,9 @@ trait ManifestTrait {
 
 		$wikis = [];
 		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
-			$hasNamespaceImportConfig = file_exists(
-				$this->dest . "/result/$wikiName/namespace_import_config.json"
-			);
+			$namespaceConfigPath = $this->dest . '/result/'
+				. $this->getWikiMetadataStorageSubDir( $wikiName ) . '/namespace_import_config.json';
+			$hasNamespaceImportConfig = file_exists( $namespaceConfigPath );
 
 			$scripts = [];
 			if ( !$this->migrationConfig->getUseContentInstallPackage() ) {

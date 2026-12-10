@@ -223,6 +223,9 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	 */
 	private function getBasePath(): string {
 		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			if ( $this->getOutputName() === 'invalid-contents' ) {
+				return $this->getContentInstallPackageInvalidBasePath( $this->dest, $this->subDir );
+			}
 			return $this->getContentInstallPackageBasePath( $this->dest, $this->subDir );
 		}
 		return $this->getDefaultStorageBasePath( $this->dest, $this->subDir );
