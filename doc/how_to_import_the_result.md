@@ -32,6 +32,7 @@ result/
         deployment.txt        namespaces and file extensions to set up
         wikiimport.sh         the import script
         categories.xml        the category pages of the wiki
+        enhanced-sidebar.xml  the sidebar of the wiki
         _shared/              templates, pages and images that the content relies on (optional)
         <namespace>/          one directory per MediaWiki namespace, NS_MAIN for normal pages
             files.xml, templates.xml, pages.xml, page-talk.xml,
@@ -73,7 +74,7 @@ The script imports each namespace directory in this order and skips groups that 
 exist: default files, default pages (the two defaults only with `--add-default`), `files`,
 `templates`, `pages`, `page-talk`, `blogs`, `blog-talk` and `enhanced-sidebar`
 (the sidebar that reflects your Confluence space navigation). Afterwards it imports
-`categories.xml`.
+`categories.xml` and the wiki-wide `enhanced-sidebar.xml`.
 
 For a first test without the (large) attachments, use `--mode=no-files`. Import them later
 with `--mode=files-only`.
@@ -89,7 +90,7 @@ the page import faster; the search and link tables are rebuilt at the end.
 2. Each namespace directory, in this order: `files.xml` with `importFiles.php`, then
    `templates.xml`, `pages.xml`, `page-talk.xml`, `blogs.xml`, `blog-talk.xml` and
    `enhanced-sidebar.xml` with `importDump.php`.
-3. `categories.xml` with `importDump.php`.
+3. `categories.xml` and the wiki-wide `enhanced-sidebar.xml` with `importDump.php`.
 
 ```bash
 php extensions/BlueSpiceDistributionConnector/maintenance/importFiles.php --src=/srv/result/MyWiki/NS_MAIN/files.xml

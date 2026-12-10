@@ -10,30 +10,27 @@ two.
 MediaWiki has a [hard limit](https://www.mediawiki.org/wiki/Manual:Page_title_size_limitations)
 of 255 bytes per page title. This includes any namespace and parent page as well.
 
-Nesting pages deeply in Confluence runs quickly into this limitation:
+Nesting pages deeply in Confluence runs quickly into this limitation. The tool works
+around it by abbreviating the segments of the page title (the parts between `/`) as
+necessary:
 
-```
-My_Root_Page/My_First_Child/My_Second_Child
-```
+* Every level of the page hierarchy gets an equal share of the 255 bytes.
+* A segment that is longer than its share is cut down to fit. Shorter segments stay
+  untouched.
+* Because the share depends on the number of levels, a very long segment can be cut
+  even if the complete title would still fit into 255 bytes.
 
-already has 43 bytes. The tool works around this limitation by abbreviating the
-page title as necessary. It starts with abbreviating root pages and works up through
-the chain of parent pages, until it reaches the current page. As soon as the length
-slides into the allowed limit, the abbreviation stops.
-
-Abbreviated titles receive a marker `~1` at the end. If several abbreviations collide,
+Abbreviated segments receive a marker `~1` at the end. If several abbreviations collide,
 the second one gets a `~2` and so on. An abbreviated title might then look like this:
 
 ```
-My_Root_Pa~1/My_First~1/My_Second_Child
+My_Root_Pa~1/My_First_Ch~1/My_Second_Child
 ```
 
 In order to keep the page title itself readable to visitors, the migration tool amends
 the page content with a
 [`DISPLAYTITLE`](https://www.mediawiki.org/wiki/Help:Magic_words#DISPLAYTITLE)
 set to the original page title.
-
-The tool applies some heuristics to keep as much as possible from the original page titles.
 
 ## Modification Date of the Main Page
 
