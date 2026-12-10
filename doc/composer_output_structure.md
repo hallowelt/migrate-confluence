@@ -34,6 +34,8 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
+			enhanced-sidebar.xml
+			invalid-contents.xml
 			log/
 				invalid_attachments.log
 				invalid_blog_posts.log
@@ -48,6 +50,8 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
+			enhanced-sidebar.xml
+			invalid-contents.xml
 			log/
 				invalid_attachments.log
 				invalid_blog_posts.log
@@ -59,6 +63,7 @@ workspace/result/
 			templates.xml
 		categories.xml
 		deployment.txt
+		enhanced-sidebar.xml
 		wikiimport.sh
 ```
 
@@ -175,7 +180,9 @@ wiki from the relevant space IDs.
 ## Namespace Content Inside a Wiki
 
 In the default layout, each namespace directory below the wiki contains only
-namespace-local migration output:
+namespace-local migration output. `invalid-contents.xml` holds pages that are too large
+(see [Behavior](./behavior.md#overly-large-pages)) and `log/` holds the logs of the
+compose step:
 
 ```text
 workspace/result/<wiki-name>/<namespace>/pages.xml
@@ -183,6 +190,9 @@ workspace/result/<wiki-name>/<namespace>/files.xml
 workspace/result/<wiki-name>/<namespace>/images/
 workspace/result/<wiki-name>/<namespace>/blogs.xml
 workspace/result/<wiki-name>/<namespace>/templates.xml
+workspace/result/<wiki-name>/<namespace>/enhanced-sidebar.xml
+workspace/result/<wiki-name>/<namespace>/invalid-contents.xml
+workspace/result/<wiki-name>/<namespace>/log/
 workspace/result/<wiki-name>/<namespace>/page-talk.xml
 workspace/result/<wiki-name>/<namespace>/blog-talk.xml
 ```
@@ -268,7 +278,8 @@ workspace/result/<wiki-name>/_shared/default-images/<filename>
 
 `workspace/result/manifest.json` is written once per migration (not once per wiki). It
 lists every target wiki produced by the migration, the file extensions encountered in it,
-and the deployment scripts to run for that wiki, for example:
+and the deployment scripts to run for that wiki, for example (the namespace import script is
+only present if the wiki has namespaces besides `NS_MAIN`, see below):
 
 ```json
 {
@@ -280,6 +291,7 @@ and the deployment scripts to run for that wiki, for example:
                 "sfr": "full-migration-wiki",
                 "file_extensions": ["pdf", "png"],
                 "scripts": [
+                    "php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/ImportNamespaces.php --json ./result/full-migration-wiki/namespace_import_config.json",
                     "./result/full-migration-wiki/wikiimport.sh --sfr=full-migration-wiki --add-default",
                     "php /app/bluespice/w/maintenance/rebuildall.php --sfr=full-migration-wiki"
                 ]
@@ -301,7 +313,9 @@ The namespace import configuration is written once per wiki and lists the MediaW
 namespace IDs to create for that wiki's import. It is stored at
 `workspace/result/<wiki-name>/_config/namespaces.json` in the default layout and
 `workspace/result/wikis/<wiki-name>/_config/namespaces.json` in package mode.
-Namespace IDs start at `3000` and increase in steps of `2` (`3000`, `3002`, `3004`, ...),
+Every namespace gets two entries: the namespace itself and its talk namespace
+(`<name>_talk`) with the next ID. IDs start at `3000` and increase in steps of `2`
+(`3000`/`3001`, `3002`/`3003`, ...),
 assigned in the order namespaces were first encountered for that wiki.
 
 ```json
@@ -315,6 +329,15 @@ assigned in the order namespaces were first encountered for that wiki.
         "smw": true,
         "commentstreams": true
     },
+    "3001": {
+        "name": "CON_talk",
+        "subpages": true,
+        "content": false,
+        "pagetemplates": false,
+        "visualeditor": false,
+        "smw": false,
+        "commentstreams": false
+    },
     "3002": {
         "name": "DEVOPS",
         "subpages": true,
@@ -323,6 +346,15 @@ assigned in the order namespaces were first encountered for that wiki.
         "visualeditor": true,
         "smw": true,
         "commentstreams": true
+    },
+    "3003": {
+        "name": "DEVOPS_talk",
+        "subpages": true,
+        "content": false,
+        "pagetemplates": false,
+        "visualeditor": false,
+        "smw": false,
+        "commentstreams": false
     }
 }
 ```
@@ -340,6 +372,7 @@ The composer also writes a shell helper script for importing generated output.
 - In the default layout, `wikiimport.sh` is written into wiki directories.
 - In content-install package mode, `import-content-install-package.sh` is written
   into the result root and referenced from the manifest.
+- `deployment.txt` lists the namespaces and file extensions a wiki needs before the import.
 
 Run the wiki import helper from a wiki directory; it knows about the wiki-local `_shared`
 directory and can import default pages and files before namespace-local content when

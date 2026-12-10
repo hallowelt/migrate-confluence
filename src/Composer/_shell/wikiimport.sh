@@ -54,7 +54,7 @@ After all namespace directories, the wiki wide <src>/categories*.xml is imported
 Notes:
 - Only pages*.xml is mandatory, and only in --mode=all/no-files. All other groups
   are skipped when missing.
-- user.xml is intentionally ignored.
+- users.xml is intentionally ignored.
 EOF
 }
 
@@ -292,8 +292,8 @@ import_namespace_directory() {
     run_group "$source_dir" "enhanced-sidebar" "dump" "optional"
   fi
 
-  if [[ -f "$source_dir/user.xml" ]]; then
-    echo "Note: user.xml exists at $source_dir/user.xml and is intentionally ignored."
+  if [[ -f "$source_dir/users.xml" ]]; then
+    echo "Note: users.xml exists at $source_dir/users.xml and is intentionally ignored."
   fi
 }
 
