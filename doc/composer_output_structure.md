@@ -2,8 +2,8 @@
 
 The compose step turns converted workspace data into MediaWiki import XML files. By
 default, `ConfluenceComposer` creates one output directory per target wiki below
-`workspace/result`. Each wiki directory contains namespace directories, one `_shared`
-directory, and a wiki-level `users.xml`.
+`workspace/result`. Each wiki directory contains namespace directories and one
+`_shared` directory. A single `users.xml` is written at the result root.
 
 If no `--wikis` CSV is supplied to `analyze`, extraction assigns all spaces to the
 single default target wiki named `w`. The output is therefore equivalent to a migration
@@ -19,12 +19,12 @@ Example:
 ```text
 workspace/result/
 	manifest.json
+	users.xml
 	full-migration-wiki/
 		_shared/
 			default-images/
 			default-files.xml
 			default-pages.xml
-		users.xml
 		CON/
 			images/
 			blog-talk.xml
@@ -55,7 +55,8 @@ workspace/result/
 			templates.xml
 		categories.xml
 		deployment.txt
-		namespace_import_config.json
+		_config_file_extensions.json
+		_config_namespaces.json
 		wikiimport.sh
 ```
 
@@ -75,30 +76,33 @@ Each wiki import directory contains XML files directly, not namespace subdirecto
 Namespace-specific filenames keep parallel workers' output distinct. For example:
 
 ```text
-workspace/result/wikis/
-	w/
-		pages-NS_MAIN.xml
-		files-NS_MAIN.xml
-		images-NS_MAIN/<uploaded-file>
-		pages-default.xml
-		files-default.xml
-		default-images/<default-file>
-		users.xml
-		_log/NS_MAIN/skipped_pages.log
-		_invalid/NS_MAIN/invalid_pages.log
-		_invalid/NS_MAIN/invalid-contents-NS_MAIN.xml
-	marketing/
-		pages-Marketing.xml
-		templates-Marketing.xml
-		files-Marketing.xml
-		images-Marketing/<uploaded-file>
-		pages-default.xml
-		files-default.xml
-		default-images/<default-file>
-		users.xml
-		_log/Marketing/skipped_pages.log
-		_invalid/Marketing/invalid_attachments.log
-		_invalid/Marketing/invalid-contents-Marketing.xml
+workspace/result/
+	manifest.json
+	users.xml
+	wikis/
+		w/
+			pages-NS_MAIN.xml
+			files-NS_MAIN.xml
+			images-NS_MAIN/<uploaded-file>
+			pages-default.xml
+			files-default.xml
+			default-images/<default-file>
+			_config_file_extensions.json
+			_log/NS_MAIN/skipped_pages.log
+			_invalid/NS_MAIN/invalid_pages.log
+			_invalid/NS_MAIN/invalid-contents-NS_MAIN.xml
+		marketing/
+			pages-Marketing.xml
+			templates-Marketing.xml
+			files-Marketing.xml
+			images-Marketing/<uploaded-file>
+			pages-default.xml
+			files-default.xml
+			default-images/<default-file>
+			_config_file_extensions.json
+			_log/Marketing/skipped_pages.log
+			_invalid/Marketing/invalid_attachments.log
+			_invalid/Marketing/invalid-contents-Marketing.xml
 ```
 
 Default content is emitted once per wiki. File XML references binaries using paths
@@ -106,9 +110,13 @@ relative to the XML file. XML files use no numeric suffix unless the configured
 `composer-page-per-xml-limit` actually splits that processor's output, in which
 case the split files receive ordered numeric suffixes.
 
-Namespace configuration (`namespace_import_config.json`) and deployment
+Namespace configuration (`_config_namespaces.json`) and deployment
 information (`deployment.txt`) are stored in
-`workspace/result/wikis/<wiki-name>/`. One `users.xml` is written per target wiki.
+`workspace/result/wikis/<wiki-name>/`. One
+`_config_file_extensions.json` is written per target wiki. It contains the
+`file_extensions` array also listed in the manifest and is JSON metadata, not an XML
+import file. One `users.xml` containing all migrated users is written at
+`workspace/result/users.xml` for the whole migration.
 Per-namespace skipped-page logs are stored below `_log/<namespace>/`, and invalid
 content reports and `invalid-contents-<namespace>.xml` are stored below
 `_invalid/<namespace>/`. These metadata files and directories do not use the
@@ -280,8 +288,8 @@ all target wikis.
 
 The namespace import configuration is written once per wiki and lists the MediaWiki
 namespace IDs to create for that wiki's import. It is stored at
-`workspace/result/<wiki-name>/namespace_import_config.json` in the default layout and
-`workspace/result/wikis/<wiki-name>/namespace_import_config.json` in package mode.
+`workspace/result/<wiki-name>/_config_namespaces.json` in the default layout and
+`workspace/result/wikis/<wiki-name>/_config_namespaces.json` in package mode.
 Namespace IDs start at `3000` and increase in steps of `2` (`3000`, `3002`, `3004`, ...),
 assigned in the order namespaces were first encountered for that wiki.
 
@@ -311,7 +319,7 @@ assigned in the order namespaces were first encountered for that wiki.
 The target main namespace (`NS_MAIN`, i.e. a space mapped to an empty wiki namespace) does
 not need an import configuration entry and is always excluded. If a wiki ends up with no
 namespace left after excluding `NS_MAIN` (for example a single-space migration mapped
-entirely to the main namespace), `namespace_import_config.json` is not written at all for
+entirely to the main namespace), `_config_namespaces.json` is not written at all for
 that wiki.
 
 ## Import Helpers

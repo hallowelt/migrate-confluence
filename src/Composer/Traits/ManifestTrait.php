@@ -2,6 +2,10 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
+/**
+ * Writes the migration manifest. Namespace and file-extension configuration are handled
+ * by their respective traits.
+ */
 trait ManifestTrait {
 
 	/**
@@ -18,7 +22,7 @@ trait ManifestTrait {
 		$wikis = [];
 		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
 			$namespaceConfigPath = $this->dest . '/result/'
-				. $this->getWikiMetadataStorageSubDir( $wikiName ) . '/namespace_import_config.json';
+				. $this->getWikiMetadataStorageSubDir( $wikiName ) . '/_config_namespaces.json';
 			$hasNamespaceImportConfig = file_exists( $namespaceConfigPath );
 
 			$scripts = [];
@@ -54,7 +58,7 @@ trait ManifestTrait {
 	}
 
 	/**
-	 * @param bool $hasNamespaceImportConfig Whether a "namespace_import_config.json" was
+	 * @param bool $hasNamespaceImportConfig Whether a "_config_namespaces.json" was
 	 *   written for this wiki. It is only written when the wiki has namespaces besides
 	 *   NS_MAIN, so wikis with only the main namespace must skip the import script.
 	 * @return string[]
@@ -63,7 +67,7 @@ trait ManifestTrait {
 		$scripts = [];
 		if ( $hasNamespaceImportConfig ) {
 			$scripts[] = 'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
-				. 'ImportNamespaces.php --json ./result/<instance_id>/namespace_import_config.json';
+				. 'ImportNamespaces.php --json ./result/<instance_id>/_config_namespaces.json';
 		}
 
 		$scripts[] = './result/<instance_id>/wikiimport.sh --sfr=<instance_id> --add-default';

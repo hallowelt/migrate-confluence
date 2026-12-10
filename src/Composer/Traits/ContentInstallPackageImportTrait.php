@@ -21,9 +21,11 @@ trait ContentInstallPackageImportTrait {
 		$isSingleMainWiki = count( $wikiNames ) === 1 && $wikiNames[0] === 'w';
 
 		$commands[] = 'wiki_root=';
+		$commands[] = 'dry_run=false';
 		$commands[] = 'while [ "$#" -gt 0 ]; do';
 		$commands[] = "\tcase \"\$1\" in";
 		$commands[] = "\t\t--wiki-root=*) wiki_root=\"\${1#*=}\" ;;";
+		$commands[] = "\t\t--dry-run) dry_run=true ;;";
 		$commands[] = "\t\t--wiki-root)";
 		$commands[] = "\t\t\tif [ \"\$#\" -lt 2 ]; then";
 		$commands[] = "\t\t\t\techo 'Missing value for --wiki-root' >&2";
@@ -37,7 +39,7 @@ trait ContentInstallPackageImportTrait {
 		$commands[] = "\tshift";
 		$commands[] = 'done';
 		$commands[] = 'if [ -z "$wiki_root" ] || [ ! -f "$wiki_root/maintenance/rebuildall.php" ]; then';
-		$commands[] = "\techo 'Usage: $0 --wiki-root=PATH (MediaWiki installation root)' >&2";
+		$commands[] = "\techo 'Usage: $0 --wiki-root=PATH [--dry-run] (MediaWiki installation root)' >&2";
 		$commands[] = "\texit 2";
 		$commands[] = 'fi';
 		$commands[] = 'wiki_root="$(cd -- "$wiki_root" && pwd)"';
@@ -55,6 +57,34 @@ trait ContentInstallPackageImportTrait {
 		$commands[] = "\tdecoded=\"\$(printf '%s' \"\$1\" | base64 -d; printf '.')\"";
 		$commands[] = "\tREPLY=\"\${decoded%.}\"";
 		$commands[] = '}';
+		$commands[] = '';
+
+		$commands[] = 'if [ "$dry_run" = true ]; then';
+		$commands[] = "\techo 'Dry run: no changes will be made.'";
+		if ( !$isSingleMainWiki ) {
+			$commands[] = "\tif [ \"\${INTERNAL_ENABLE_FARM:-false}\" != \"true\" ]; then";
+			$commands[] = "\t\techo 'This package requires a farm-enabled image.' >&2";
+			$commands[] = "\t\texit 1";
+			$commands[] = "\tfi";
+		}
+		$commands[] = "\tfor wiki_name_base64 in \"\${wiki_names_base64[@]}\"; do";
+		$commands[] = "\t\tdecode_wiki_name \"\$wiki_name_base64\"";
+		$commands[] = "\t\twiki_name=\$REPLY";
+		if ( !$isSingleMainWiki ) {
+			$commands[] = "\t\tprintf 'Would create the farm wiki if missing: %s\\n' \"\$wiki_name\"";
+		}
+		$commands[] = "\t\tif [ -f \"\$script_dir/wikis/\${wiki_name}/_config_namespaces.json\" ]; then";
+		$commands[] = "\t\t\tprintf 'Would configure namespaces for wiki: %s\\n' \"\$wiki_name\"";
+		$commands[] = "\t\tfi";
+		$commands[] = "\tdone";
+		$importPath = $isSingleMainWiki ? '$script_dir/wikis/w' : '$script_dir';
+		$commands[] = "\tprintf 'Would import contents from: %s\\n' \"$importPath\"";
+		$commands[] = "\tfor wiki_name_base64 in \"\${wiki_names_base64[@]}\"; do";
+		$commands[] = "\t\tdecode_wiki_name \"\$wiki_name_base64\"";
+		$commands[] = "\t\tprintf 'Would rebuild wiki: %s\\n' \"\$REPLY\"";
+		$commands[] = "\tdone";
+		$commands[] = "\texit 0";
+		$commands[] = 'fi';
 		$commands[] = '';
 
 		if ( !$isSingleMainWiki ) {
@@ -82,9 +112,9 @@ trait ContentInstallPackageImportTrait {
 		$commands[] = 'for wiki_name_base64 in "${wiki_names_base64[@]}"; do';
 		$commands[] = "\tdecode_wiki_name \"\$wiki_name_base64\"";
 		$commands[] = "\twiki_name=\$REPLY";
-		$commands[] = "\tif [ -f \"\$script_dir/wikis/\${wiki_name}/namespace_import_config.json\" ]; then";
+		$commands[] = "\tif [ -f \"\$script_dir/wikis/\${wiki_name}/_config_namespaces.json\" ]; then";
 		$commands[] = "\t\tphp \"\$wiki_root/extensions/BlueSpiceNamespaceManager/maintenance/"
-			. 'ImportNamespaces.php" --json "$script_dir/wikis/${wiki_name}/namespace_import_config.json"'
+			. 'ImportNamespaces.php" --json "$script_dir/wikis/${wiki_name}/_config_namespaces.json"'
 			. ( $isSingleMainWiki ? '' : ' --sfr="$wiki_name"' );
 		$commands[] = "\tfi";
 		$commands[] = 'done';

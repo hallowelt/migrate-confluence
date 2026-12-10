@@ -115,15 +115,28 @@ config:
 * Type: bool
 * Default: `false`
 
+The per-wiki `_config_namespaces.json` and
+`_config_file_extensions.json` are generated in both storage modes:
+
+| Storage mode | Wiki metadata directory |
+| --- | --- |
+| Default | `workspace/result/<wiki-name>/` |
+| Content-install package | `workspace/result/wikis/<wiki-name>/` |
+
+`_config_namespaces.json` is omitted when the wiki has no non-main namespaces.
+The file-extension JSON is written even when the extension list is empty.
+One `users.xml` containing all migrated users is written at
+`workspace/result/users.xml`, outside the per-wiki directories.
+
 When `true`, compose writes a BlueSpice content import package to
 `workspace/result/wikis/<wiki-name>/`. XML files are kept at each wiki's import
 root, with the namespace included in each filename. Each namespace's file
 binaries are stored in its own `images-<namespace>/` directory. Numbered
 suffixes are used only when `composer-page-per-xml-limit` splits an XML file.
-Deployment and namespace configuration, and one `users.xml` per wiki, are stored
-at the wiki root. Skipped-page logs are kept below `_log/<namespace>/` and invalid
-content reports below `_invalid/<namespace>/`; the content importer ignores these
-metadata paths.
+Deployment information is stored at the wiki root.
+Skipped-page logs are kept below
+`_log/<namespace>/` and invalid content reports below `_invalid/<namespace>/`;
+the content importer ignores these metadata paths.
 
 The composer also writes `workspace/result/import-content-install-package.sh`
 to set up target namespaces, import the package once, and rebuild the target

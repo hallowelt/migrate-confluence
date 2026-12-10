@@ -7,6 +7,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Composer\Processor\FileProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\ProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
+use HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -205,22 +206,98 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$writer->write( $deploymentInfo, 'marketing' );
 
 		$this->assertFileExists(
-			$this->tempDir . '/result/wikis/marketing/namespace_import_config.json'
+			$this->tempDir . '/result/wikis/marketing/_config_namespaces.json'
 		);
 	}
 
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Composer\Processor\Users::writeOutputFile
 	 */
-	public function testUsersAreWrittenAtThePackageWikiRoot(): void {
+	public function testUsersAreWrittenAtTheResultRoot(): void {
 		$dataLookup = $this->createMock( DBComposerDataLookup::class );
 		$dataLookup->expects( $this->once() )->method( 'getUsers' )->willReturn( [] );
 
 		$processor = new Users( $dataLookup, $this->makeOutput(), $this->tempDir );
-		$processor->setSubDir( 'wikis/marketing' );
 		$processor->execute();
 
-		$this->assertFileExists( $this->tempDir . '/result/wikis/marketing/users.xml' );
+		$this->assertFileExists( $this->tempDir . '/result/users.xml' );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait::writeFileExtensionsImportConfigs
+	 */
+	public function testWikiExtensionsImportConfigIsWrittenToPackageMetadata(): void {
+		$writer = new class( $this->tempDir ) {
+			use FileExtensionsImportTrait;
+			use NamespaceImportTrait;
+
+			private string $dest;
+
+			private MigrationConfig $migrationConfig;
+
+			public function __construct( string $dest ) {
+				$this->dest = $dest;
+				$this->migrationConfig = new MigrationConfig( [ 'use-content-install-package' => true ] );
+			}
+
+			/** Writes per-wiki extension metadata for assertions. */
+			public function writeForTest( array $fileExtensionsPerWiki ): void {
+				$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
+			}
+		};
+		$writer->writeForTest( [ 'marketing' => [ 'pdf', 'png' ] ] );
+
+		$path = $this->tempDir . '/result/wikis/marketing/_config_file_extensions.json';
+		$this->assertFileExists( $path );
+		$json = file_get_contents( $path );
+		$this->assertIsString( $json );
+		$this->assertSame(
+			[ 'file_extensions' => [ 'pdf', 'png' ] ],
+			json_decode( $json, true )
+		);
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait::writeFileExtensionsImportConfigs
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait::writeNamespaceImportConfig
+	 */
+	public function testWikiImportConfigsAreWrittenToDefaultMetadataDirectory(): void {
+		$writer = new class( $this->tempDir ) {
+			use FileExtensionsImportTrait;
+			use NamespaceImportTrait;
+
+			private string $dest;
+
+			private MigrationConfig $migrationConfig;
+
+			public function __construct( string $dest ) {
+				$this->dest = $dest;
+				$this->migrationConfig = new MigrationConfig( [] );
+			}
+
+			/** Writes per-wiki import metadata for assertions. */
+			public function writeForTest( string $wikiName, ComposerDeploymentInfo $deploymentInfo ): void {
+				$this->writeNamespaceImportConfig( $deploymentInfo, $wikiName );
+				$this->writeFileExtensionsImportConfigs( [ $wikiName => [ 'pdf', 'png' ] ] );
+			}
+
+			/** Creates the metadata directory for the requested wiki. */
+			private function ensureDeploymentInfoPath( string $subDir ): string {
+				$path = $this->dest . '/result/' . $subDir;
+				mkdir( $path, 0755, true );
+				return $path;
+			}
+		};
+		$deploymentInfo = new ComposerDeploymentInfo();
+		$deploymentInfo->addNamespace( 'Marketing' );
+		$writer->writeForTest( 'marketing', $deploymentInfo );
+
+		$this->assertFileExists(
+			$this->tempDir . '/result/marketing/_config_namespaces.json'
+		);
+		$this->assertFileExists(
+			$this->tempDir . '/result/marketing/_config_file_extensions.json'
+		);
 	}
 
 	/** Creates a processor that writes test revisions to the package layout. */

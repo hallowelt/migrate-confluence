@@ -57,7 +57,7 @@ class ContentInstallPackageImportTest extends TestCase {
 		$this->assertStringContainsString( 'wiki_exists "$wiki_name"', $script );
 		$this->assertStringContainsString( '--path="$wiki_name" --display-name="$wiki_name"', $script );
 		$this->assertStringContainsString(
-			'ImportNamespaces.php" --json "$script_dir/wikis/${wiki_name}/namespace_import_config.json"'
+			'ImportNamespaces.php" --json "$script_dir/wikis/${wiki_name}/_config_namespaces.json"'
 				. ' --sfr="$wiki_name"',
 			$script
 		);
@@ -88,5 +88,47 @@ class ContentInstallPackageImportTest extends TestCase {
 
 		$this->assertIsString( $script );
 		$this->assertStringContainsString( 'import-contents "$script_dir/wikis/w"', $script );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageImportTrait
+	 */
+	public function testDryRunExitsBeforeWikiChangesOrImports(): void {
+		$writer = new class( $this->tempDir ) {
+			use ContentInstallPackageImportTrait;
+
+			private string $dest;
+
+			public function __construct( string $dest ) {
+				$this->dest = $dest;
+			}
+
+			/** Writes the package import script for assertions. */
+			public function writeImportScript( array $wikiNames ): void {
+				$this->writeContentInstallPackageImportScript( $wikiNames );
+			}
+		};
+
+		$writer->writeImportScript( [ 'marketing' ] );
+		$script = file_get_contents( $this->tempDir . '/result/import-content-install-package.sh' );
+
+		$this->assertIsString( $script );
+		$this->assertStringContainsString( '--dry-run) dry_run=true ;;', $script );
+		$this->assertStringContainsString( 'Dry run: no changes will be made.', $script );
+
+		$dryRunPosition = strpos( $script, 'if [ "$dry_run" = true ]; then' );
+		$this->assertNotFalse( $dryRunPosition );
+		$dryRunExitPosition = strpos( $script, "\texit 0", $dryRunPosition );
+		$this->assertNotFalse( $dryRunExitPosition );
+		foreach ( [
+			'run-maintenance BlueSpiceWikiFarm:CreateInstance --sync',
+			'ImportNamespaces.php',
+			'import-contents "$script_dir"',
+			'php "$wiki_root/maintenance/rebuildall.php"',
+		] as $mutatingCommand ) {
+			$commandPosition = strpos( $script, $mutatingCommand );
+			$this->assertNotFalse( $commandPosition );
+			$this->assertLessThan( $commandPosition, $dryRunExitPosition );
+		}
 	}
 }

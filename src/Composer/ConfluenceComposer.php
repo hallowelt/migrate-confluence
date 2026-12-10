@@ -21,6 +21,7 @@ use HalloWelt\MigrateConfluence\Composer\Processor\Sidebar;
 use HalloWelt\MigrateConfluence\Composer\Processor\Templates;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
 use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageImportTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\ManifestTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\ParallelProcessingTrait;
@@ -44,6 +45,7 @@ use Symfony\Component\Console\Output\Output;
 final class ConfluenceComposer extends ComposerBase implements IOutputAwareInterface, IDestinationPathAware {
 
 	use ContentInstallPackageImportTrait;
+	use FileExtensionsImportTrait;
 	use ManifestTrait;
 	use NamespaceImportTrait;
 	use ParallelProcessingTrait;
@@ -177,7 +179,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 				$sidebarProcessor->setSubDir( $this->getWikiStorageSubDir( $wikiName ) );
 				$sidebarProcessor->execute();
 				$this->writeCategories( $builder, $wikiName, $spaces, $wikiNames );
-				$this->writeWikiUsers( $wikiName );
 
 				$this->addWikiImportHelper( $wikiName );
 				$this->writeDeploymentLog( $deploymentInfo, $wikiName );
@@ -189,7 +190,11 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		if ( !$this->isWorker() ) {
+			if ( $fileExtensionsPerWiki !== [] ) {
+				$this->writeUsers();
+			}
 			$this->writeUserReadableDBLog();
+			$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
 			if ( $this->migrationConfig->getUseContentInstallPackage() && $fileExtensionsPerWiki !== [] ) {
 				$this->writeContentInstallPackageImportScript( $wikiNames );
 			}
@@ -290,7 +295,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	/**
 	 * Non-parallel pass run once after all compose workers have finished. Produces the
 	 * once-per-wiki artifacts (shared content, wiki-level sidebar, deployment.txt,
-	 * wikiimport.sh, namespace_import_config.json) that workers skipped while processing
+	 * wikiimport.sh, _config_namespaces.json) that workers skipped while processing
 	 * their namespace slices, plus the migration-wide manifest.json.
 	 *
 	 * @param array $wikiNames
@@ -320,7 +325,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$sidebarProcessor->setSubDir( $this->getWikiStorageSubDir( $wikiName ) );
 			$sidebarProcessor->execute();
 			$this->writeCategories( $builder, $wikiName, $spaces, $wikiNames );
-			$this->writeWikiUsers( $wikiName );
 
 			$this->addWikiImportHelper( $wikiName );
 			$this->writeDeploymentLog( $deploymentInfo, $wikiName );
@@ -329,9 +333,13 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$fileExtensionsPerWiki[$wikiName] = $deploymentInfo->getFileExtensions();
 		}
 
+		if ( $fileExtensionsPerWiki !== [] ) {
+			$this->writeUsers();
+		}
 		if ( $this->migrationConfig->getUseContentInstallPackage() && $fileExtensionsPerWiki !== [] ) {
 			$this->writeContentInstallPackageImportScript( $wikiNames );
 		}
+		$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
 		$this->writeManifest( $fileExtensionsPerWiki );
 	}
 
@@ -353,10 +361,9 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		$processor->execute();
 	}
 
-	/** Writes one user export for the target wiki instance. */
-	private function writeWikiUsers( string $wikiName ): void {
+	/** Writes one user export for the complete migration. */
+	private function writeUsers(): void {
 		$processor = new Users( $this->dataLookup, $this->output, $this->dest );
-		$processor->setSubDir( $this->getWikiMetadataStorageSubDir( $wikiName ) );
 		$processor->execute();
 	}
 

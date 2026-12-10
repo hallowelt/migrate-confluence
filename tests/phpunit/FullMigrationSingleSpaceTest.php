@@ -241,11 +241,11 @@ class FullMigrationSingleSpaceTest extends TestCase {
 		$this->assertCount( 1, $manifest['target']['wikis'] );
 		$this->assertSame( 'full-migration-wiki', $manifest['target']['wikis'][0]['sfr'] );
 
-		// Verify namespace_import_config.json: THRD is mapped to NS_MAIN and must be
+		// Verify _config_namespaces.json: THRD is mapped to NS_MAIN and must be
 		// excluded; CON and SECOND get sequential IDs starting at 3000, each followed by
 		// its corresponding talk namespace at ID + 1.
 		$namespaceConfigFile = $this->tempDir
-			. '/single-source/workspace/result/full-migration-wiki/namespace_import_config.json';
+			. '/single-source/workspace/result/full-migration-wiki/_config_namespaces.json';
 		$this->assertFileExists( $namespaceConfigFile );
 		$namespaceConfig = json_decode( file_get_contents( $namespaceConfigFile ), true );
 		$this->assertSame(
