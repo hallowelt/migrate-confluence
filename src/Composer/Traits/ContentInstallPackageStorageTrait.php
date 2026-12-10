@@ -55,7 +55,7 @@ trait ContentInstallPackageStorageTrait {
 	private function getContentInstallPackageSuffix( string $subDir ): string {
 		[ , $marker, $suffix ] = $this->getContentInstallPackagePathParts( $subDir );
 		if ( $marker === '_namespace' ) {
-			return 'ns-' . $suffix;
+			return $suffix;
 		}
 		if ( $marker === '_shared' ) {
 			return 'default';
