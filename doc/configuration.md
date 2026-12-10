@@ -171,6 +171,9 @@ depending on the feature set of the target wiki. Supported values:
 
 See [`doc/output_profiles.md`](./output_profiles.md) for details.
 
+Without a wikis CSV (or for spaces it omits), the profile also decides how spaces
+are mapped to wikis: see [Defaults without a CSV](#defaults-without-a-csv).
+
 ### `csv-delimiter`
 
 * Type: string
@@ -241,6 +244,20 @@ MAR,marketing,,Marketing,
 ADV,marketing,,Advertising,
 EVENT,marketing,Events,,
 ```
+
+### Defaults without a CSV
+
+Without `--wikis`, no space has a row. With a partial CSV, spaces missing
+from it fall back to the same defaults. They depend on the
+[`profile`](#profile):
+
+* `bluespice-galaxy`: each space gets its own wiki, with the lower-cased
+  space key as `wiki-name` (`FOO` becomes `foo`). Its pages go into the main
+  namespace, i.e. without a prefix (`Page`, not `FOO:Page`).
+* `mediawiki`: all spaces share one wiki (`wiki-name` `w`), and each space
+  gets a namespace named after its space key (`FOO:Page`).
+
+Use a CSV row to override the default for a space.
 
 ### `confluence-space-key`
 

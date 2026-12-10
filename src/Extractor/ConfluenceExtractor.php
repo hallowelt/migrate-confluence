@@ -108,11 +108,15 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			// The preprosessor is placed here to ensure it runs before all other preprocessors
 			$defaultWikiConfig = new CreateDefaultWikisConfig(
 				$this->workspaceDB,
-				$writer
+				$writer,
+				$this->migrationConfig->isWikiPerSpaceByDefault()
 			);
 			$defaultWikiConfig->execute();
 		}
-		$this->wikisConfig = new WikisConfig( $this->workspaceDB );
+		$this->wikisConfig = new WikisConfig(
+			$this->workspaceDB,
+			$this->migrationConfig->isWikiPerSpaceByDefault()
+		);
 
 		// preparation
 		$preprocessors = $this->getPreProcessors( $writer );
