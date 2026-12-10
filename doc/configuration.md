@@ -35,6 +35,8 @@ config:
     create-sidebar: true
     profile: mediawiki
     csv-delimiter: ","
+    source-timezone: Europe/Berlin
+    hook-handler: hooks.php
     add-userinfo: false
     add-page-constraints: true
 ```
@@ -112,9 +114,9 @@ config:
 for a migration of 300 pages will split the output into three files:
 
 ```
-pages-000001.xml
-pages-000002.xml
-pages-000003.xml
+pages-00000001.xml
+pages-00000002.xml
+pages-00000003.xml
 ```
 
 ### `composer-skip-namespace`
@@ -167,7 +169,7 @@ depending on the feature set of the target wiki. Supported values:
 
 * `bluespice-galaxy` - migrate into a BlueSpice Galaxy instance.
 * `mediawiki` - migrate into a stock MediaWiki instance with the
-  extension set documented in the project `README.md`.
+  extension set documented in [Importing the migrated data](./how_to_import_the_result.md).
 
 See [`doc/output_profiles.md`](./output_profiles.md) for details.
 
@@ -224,7 +226,7 @@ the interwiki prefix used when a space is split into a separate wiki
 
 Format rules:
 
-* Fields are separated by `,` (comma).
+* Fields are separated by the configured [`csv-delimiter`](#csv-delimiter) (default: `,`, comma).
 * One row per Confluence space.
 * An optional header row starting with `confluence-space-key` is ignored.
 * Lines starting with `#`, and empty lines, are ignored (comments).

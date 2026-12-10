@@ -15,7 +15,7 @@ Currently the tool supports two output profiles:
 
 * `bluespice-galaxy` (default): migrate into a BlueSpice Galaxy instance
 * `mediawiki`: migrate into a stock MediaWiki instance with the set of
-    extensions listed in the README.md
+    extensions listed in [Importing the migrated data](./how_to_import_the_result.md)
 
 ## Profile-specific default pages
 
