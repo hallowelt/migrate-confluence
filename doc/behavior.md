@@ -159,7 +159,7 @@ The `change-history` macro becomes a link to the page history. The Confluence ve
 not migrated, so the table of versions, authors, dates and comments cannot be recreated, and the
 `limit` parameter has no effect.
 
-The `iframe`, `search-box` and `pagetreesearch` macros need Extension:Widgets on the target wiki
+The `iframe`, `search-box` and `pagetreesearch` macros need Extension:Widgets on the wiki
 (the widget pages are imported into the `Widget:` namespace). The `iframe` macro embeds only URLs with
 protocols allowed by the wiki; any host is allowed (no allow-list, by decision).
 `search-box` and `pagetreesearch` become a plain form for the wiki search: space restrictions,

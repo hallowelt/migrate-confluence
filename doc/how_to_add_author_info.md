@@ -15,7 +15,7 @@ config:
 
 This adds the corresponding user’s name to each page/blog post revision.
 
-> **Note:** The user must already exist in the target wiki prior to the import.
+> **Note:** The user must already exist in the wiki prior to the import.
 > Otherwise MediaWiki will create an `Imported>[USERNAME]` dummy user that
 > will _not_ be mapped to any newly created user later.
 

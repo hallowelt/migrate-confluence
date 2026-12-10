@@ -25,6 +25,9 @@ Analyzer/Extractor/Converter/Composer folders (or the according commands) in
 - `doc/architecture/CONVERTER_RULES.md`
 - `doc/architecture/COMPOSER_RULES.md`
 
+Before writing or changing user documentation in `doc/*.md`, read
+`doc/architecture/documenting.md`.
+
 ## Layout
 
 - `bin/migrate-confluence` - primary executable

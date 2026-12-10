@@ -1,4 +1,4 @@
-# Composer Output Structure
+# Structure of the Result
 
 The compose step turns converted workspace data into MediaWiki import XML files. By
 default, `ConfluenceComposer` creates one output directory per target wiki below
@@ -67,7 +67,7 @@ workspace/result/
 		wikiimport.sh
 ```
 
-The first-level directory is the target wiki name from the wiki mapping configuration.
+The first-level directory is the wiki name from the wikis CSV file.
 Inside it, each namespace used by that wiki gets its own namespace directory.
 
 Composer output names are defined in [OutputPaths.php](../src/Composer/OutputPaths.php).
@@ -277,7 +277,7 @@ workspace/result/<wiki-name>/_shared/default-images/<filename>
 ## Manifest
 
 `workspace/result/manifest.json` is written once per migration (not once per wiki). It
-lists every target wiki produced by the migration, the file extensions encountered in it,
+lists every wiki produced by the migration, the file extensions encountered in it,
 and the deployment scripts to run for that wiki, for example (the namespace import script is
 only present if the wiki has namespaces besides `NS_MAIN`, see below):
 
