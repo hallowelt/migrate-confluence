@@ -168,7 +168,7 @@ class Analyze extends BatchFileProcessorBase {
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
 			$this->logExecutionTime( $output, $this->dest );
 
-			return $result === Command::SUCCESS ? $this->validateTargetNames( $this->workspaceDB ) : $result;
+			return $this->finishAnalysis( $result );
 		}
 
 		$this->dataWriter = new AnalyzerDirectDataWriter( $this->workspaceDB );
@@ -177,10 +177,27 @@ class Analyze extends BatchFileProcessorBase {
 		try {
 			$result = parent::execute( $input, $output );
 			$this->logExecutionTime( $output, $this->dest );
-			return $result === Command::SUCCESS ? $this->validateTargetNames( $this->workspaceDB ) : $result;
+			return $this->finishAnalysis( $result );
 		} finally {
 			$this->dataWriter = null;
 		}
+	}
+
+	/**
+	 * Creates the default wikis config if no CSV was given, then validates the target names.
+	 *
+	 * Doing this here lets users review and change the defaults between analyze and extract.
+	 *
+	 * @param int $result
+	 * @return int
+	 */
+	private function finishAnalysis( int $result ): int {
+		if ( $result !== Command::SUCCESS ) {
+			return $result;
+		}
+
+		$this->getWikisConfig()->createDefaults();
+		return $this->validateTargetNames( $this->workspaceDB );
 	}
 
 	/**
@@ -305,7 +322,10 @@ class Analyze extends BatchFileProcessorBase {
 			if ( $this->workspaceDB === null ) {
 				throw new \LogicException( 'Workspace database is not initialized' );
 			}
-			$this->wikisConfig = new WikisConfig( $this->workspaceDB );
+			$this->wikisConfig = new WikisConfig(
+				$this->workspaceDB,
+				$this->getMigrationConfig()->isWikiPerSpaceByDefault()
+			);
 		}
 
 		return $this->wikisConfig;

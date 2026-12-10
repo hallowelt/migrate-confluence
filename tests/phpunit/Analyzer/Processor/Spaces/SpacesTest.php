@@ -40,4 +40,28 @@ class SpacesTest extends TestCase {
 		$this->assertSame( 100, $space['homepage_id'], 'Unexpected homepage_id value.' );
 		$this->assertSame( 101, $space['description_id'], 'Unexpected description_id value.' );
 	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Analyzer\Processor\Spaces::doExecute
+	 * @dataProvider provideDefaultNamespaces
+	 */
+	public function testNamespaceWithoutWikisConfigRow( bool $wikiPerSpace, string $expected ): void {
+		$this->workspaceDB = ( new WorkspaceDbMock() )->createEmpty();
+
+		$processor = new Spaces(
+			new AnalyzerDirectDataWriter( $this->workspaceDB ),
+			new WikisConfig( $this->workspaceDB, $wikiPerSpace )
+		);
+
+		$this->executeProcessorForClass( $processor, __DIR__ . '/spaces.xml', 'Space' );
+
+		$this->assertSame( $expected, $this->workspaceDB->getSpaces()[0]['namespace_prefix'] );
+	}
+
+	public static function provideDefaultNamespaces(): array {
+		return [
+			'shared wiki: namespace named after space key' => [ false, 'TEST' ],
+			'wiki per space: main namespace' => [ true, '' ],
+		];
+	}
 }

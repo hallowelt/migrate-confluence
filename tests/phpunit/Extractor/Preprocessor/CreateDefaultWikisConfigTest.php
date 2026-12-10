@@ -47,4 +47,24 @@ class CreateDefaultWikisConfigTest extends TestCase {
 		$this->assertSame( 'Namespace', $workspaceDB->getWikisConfigNamespaceForSpaceKey( 'FIRST' ) );
 		$this->assertSame( 'Root', $workspaceDB->getWikisConfigRootPageForSpaceKey( 'FIRST' ) );
 	}
+
+	/**
+	 * @covers \\HalloWelt\\MigrateConfluence\\Extractor\\Preprocessor\\CreateDefaultWikisConfig::execute
+	 */
+	public function testCreatesOneWikiPerSpaceInMainNamespaceWhenRequested(): void {
+		$workspaceDB = $this->createWorkspaceDB();
+		$workspaceDB->addSpace( 1, 'FOO', 'Foo', '', '', '', -1, -1 );
+		$workspaceDB->addSpace( 2, 'BAR', 'Bar', '', '', '', -1, -1 );
+
+		$processor = new CreateDefaultWikisConfig(
+			$workspaceDB,
+			$this->createWriter( $workspaceDB ),
+			true
+		);
+		$processor->execute();
+
+		$this->assertSame( 'foo', $workspaceDB->getWikisConfigWikiNameForSpaceKey( 'FOO' ) );
+		$this->assertSame( 'bar', $workspaceDB->getWikisConfigWikiNameForSpaceKey( 'BAR' ) );
+		$this->assertSame( '', $workspaceDB->getWikisConfigNamespaceForSpaceKey( 'FOO' ) );
+	}
 }
