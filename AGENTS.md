@@ -128,6 +128,21 @@ statements. Always assume that the `CREATE TABLE` statements are sufficient.
 The database will always be created afresh in the `analyze` step and is
 expected to remain in the exact same state during the other three steps.
 
+Do not add unrelated state or responsibilities to an existing class just because
+it is convenient to reach (e.g. `WorkspaceDB` must not become a catch-all).
+Look for a better-suited place. Before duplicating code between similar
+hierarchies, check whether a common base class or shared helper is possible.
+
+Escape data at the latest possible point: keep values raw while storing,
+passing and looking them up (e.g. DB queries), and escape only when writing
+them into the target format (e.g. XML output).
+
+Choose log levels by consequence. Use `warning` only if the output is
+affected or a developer needs to act (unusual input such as non-UTC dates,
+content that ends up in `invalidContents.xml`). Use `notice` or `debug` for
+expected or purely informational cases (e.g. historical versions, deleted or
+draft pages). Keep `warning` for current pages.
+
 Never edit code in the `vendor` folder. However, libraries in the `vendor/hallowelt` folder
 will accept upstream change requests. If you happen to find that an edit in one of those
 projects will simplify your implementation, especially in `vendor/hallowelt/mediawiki-lib-migration/src`,
