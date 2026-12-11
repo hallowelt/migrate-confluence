@@ -16,7 +16,7 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
  *   <ac:parameter ac:name="colour">Red</ac:parameter>
  * </ac:structured-macro>
  */
-class StatusMacro extends StructuredMacroProcessorBase {
+class Status extends StructuredMacroProcessorBase {
 
 	public const MACRO_NAME = 'status';
 

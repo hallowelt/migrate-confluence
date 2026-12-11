@@ -47,20 +47,20 @@ class ConfluenceConverterBlueSpiceGalaxyTest extends TestCase {
 		$processors = $factory->getProcessorsForMacro( $context );
 
 		$expectedProfileProcessors = [
-			'children' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ChildrenMacro::class,
-			'excerpt' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro::class,
+			'children' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Children::class,
+			'excerpt' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt::class,
 			'excerpt-include' =>
-				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro::class,
-			'panel' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::class,
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptInclude::class,
+			'panel' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Panel::class,
 			'recently-updated' =>
-				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\RecentlyUpdatedMacro::class,
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\RecentlyUpdated::class,
 			'space-details' =>
-				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\SpaceDetailsMacro::class,
-			'status' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\StatusMacro::class,
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\SpaceDetails::class,
+			'status' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Status::class,
 			'table-excerpt' =>
-				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptMacro::class,
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerpt::class,
 			'table-excerpt-include' =>
-				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptIncludeMacro::class,
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptInclude::class,
 		];
 		$actualProfileProcessors = [];
 		foreach ( $expectedProfileProcessors as $macroName => $expectedClass ) {

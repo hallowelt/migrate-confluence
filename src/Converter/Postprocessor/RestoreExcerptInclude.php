@@ -5,10 +5,10 @@ namespace HalloWelt\MigrateConfluence\Converter\Postprocessor;
 use DOMDocument;
 use DOMXPath;
 use HalloWelt\MigrateConfluence\Converter\IPostprocessor;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 
-class RestoreExcerptIncludeMacro implements IPostprocessor {
+class RestoreExcerptInclude implements IPostprocessor {
 
 	public function __construct( private readonly DBConversionDataLookup $dataLookup ) {
 	}
@@ -63,8 +63,8 @@ class RestoreExcerptIncludeMacro implements IPostprocessor {
 		$excerptFallbackName = $this->findFirstExcerptName( $bodyContent );
 
 		if ( !$excerptFallbackName ) {
-			// If no given, use default fallback from ExcerptMacro.php
-			return ExcerptMacro::EXCERPT_NAME_FALLBACK_PREFIX . "0";
+			// If no given, use default fallback from Excerpt.php
+			return Excerpt::EXCERPT_NAME_FALLBACK_PREFIX . "0";
 		}
 
 		return $excerptFallbackName;

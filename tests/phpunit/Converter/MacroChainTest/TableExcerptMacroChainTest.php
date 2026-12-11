@@ -3,17 +3,17 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest;
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerpt;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 
 /**
  * @group full
  */
-class TableExcerptMacroChainTest extends MacroChainTestBase {
+class TableExcerptChainTest extends MacroChainTestBase {
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerpt::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {
@@ -39,8 +39,8 @@ class TableExcerptMacroChainTest extends MacroChainTestBase {
 	 */
 	private function createProcessors(): array {
 		return [
-			new ExcerptMacro( ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager ) ),
-			new TableExcerptMacro( ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager ) ),
+			new Excerpt( ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager ) ),
+			new TableExcerpt( ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager ) ),
 		];
 	}
 

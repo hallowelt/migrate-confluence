@@ -3,19 +3,19 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptInclude;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
-class TableExcerptIncludeMacroTest extends ProcessorTestCase {
+class TableExcerptIncludeTest extends ProcessorTestCase {
 
 	private const PAGE_LINK = '<ac:link><ri:page ri:content-title="Some Confluence page name"/></ac:link>';
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptIncludeMacro::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptInclude::process
 	 * @dataProvider provideCases
 	 * @param string $parameters
 	 * @param string|null $currentPageTitle
@@ -32,7 +32,7 @@ class TableExcerptIncludeMacroTest extends ProcessorTestCase {
 
 		$dataLookup = new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat() );
 		$placeholderManager = new PlaceholderManager();
-		$processor = new TableExcerptIncludeMacro(
+		$processor = new TableExcerptInclude(
 			ConversionContextTestFactory::fromProcessorArguments(
 				$dataLookup,
 				$placeholderManager,

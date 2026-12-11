@@ -3,7 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\BlueSpiceGalaxy;
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\MacroChainTestBase;
 
@@ -13,7 +13,7 @@ use HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\MacroChainTestBas
 class ExcerptChainTest extends MacroChainTestBase {
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {
@@ -38,7 +38,7 @@ class ExcerptChainTest extends MacroChainTestBase {
 	 * @return IProcessor
 	 */
 	private function createProcessor(): IProcessor {
-		return new ExcerptMacro(
+		return new Excerpt(
 			ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager )
 		);
 	}

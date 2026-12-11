@@ -13,7 +13,7 @@ use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixTableCellValign;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\NestedHeadings;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveEmptyTextFormatting;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveMultipleLinebreaks;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptInclude;
 use HalloWelt\MigrateConfluence\Converter\PostprocessorFactory;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use PHPUnit\Framework\TestCase;
@@ -32,7 +32,7 @@ class PostprocessorFactoryTest extends TestCase {
 
 		$this->assertSame(
 			[
-				RestoreExcerptIncludeMacro::class,
+				RestoreExcerptInclude::class,
 				FixLineBreakInHeadings::class,
 				NestedHeadings::class,
 				FixEmptyListItemWrapper::class,

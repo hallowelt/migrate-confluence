@@ -11,7 +11,7 @@ use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 /**
  * Lists recently updated pages of the wiki with the StandardTags recentchanges tag.
  */
-class RecentlyUpdatedMacro extends StructuredMacroProcessorBase implements IUsesPlaceholder {
+class RecentlyUpdated extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 
 	public const MACRO_NAME = 'recently-updated';
 

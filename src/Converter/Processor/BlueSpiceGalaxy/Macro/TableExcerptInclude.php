@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Utility\MacroInfo;
  *
  * Unlike the native excerpt-include, the excerpt is identified by its name. The page is only
  * the "excerpt source" and is omitted in storage format when the source is "Current page".
- * This processor normalizes the macro so that ExcerptIncludeMacro can handle it:
+ * This processor normalizes the macro so that ExcerptInclude can handle it:
  * - an explicit page reference (<ri:page> in any parameter) is moved to the default parameter
  * - without a page reference, the current page is used as default parameter
  * - the panel is always suppressed, as Table Excerpt Include renders no panel
@@ -21,7 +21,7 @@ use HalloWelt\MigrateConfluence\Utility\MacroInfo;
  *
  * @see https://docs.stiltsoft.com/spaces/TFAC/pages/42241623/Table+Excerpt+and+Table+Excerpt+Include
  */
-class TableExcerptIncludeMacro extends ExcerptIncludeMacro {
+class TableExcerptInclude extends ExcerptInclude {
 
 	public const MACRO_NAME = 'table-excerpt-include';
 
@@ -46,7 +46,7 @@ class TableExcerptIncludeMacro extends ExcerptIncludeMacro {
 
 	/**
 	 * Makes sure the target page is in the default parameter (ac:name=""),
-	 * which is where ExcerptIncludeMacro expects it.
+	 * which is where ExcerptInclude expects it.
 	 */
 	private function normalizePageParameter( DOMElement $node ): void {
 		if ( $node->getElementsByTagName( 'default-parameter' )->length > 0 ) {

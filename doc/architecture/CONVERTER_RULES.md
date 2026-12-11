@@ -8,7 +8,7 @@ Converter processors handle transformation of specific Confluence elements or ma
 
 ### File Naming & Location
 - **Macro Processors**: `src/Converter/Processor/{MacroName}Macro.php`
-  - Examples: `CodeMacro.php`, `TocMacro.php`, `PanelMacro.php`
+  - Examples: `CodeMacro.php`, `TocMacro.php`, `Panel.php`
 - **Content Processors**: `src/Converter/Processor/{ElementType}.php`
   - Examples: `Image.php`, `PageLink.php`, `UserLink.php`, `Emoticon.php`
 - **Base Classes**: `src/Converter/Processor/{BaseType}Base.php`

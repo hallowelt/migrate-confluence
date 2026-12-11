@@ -3,12 +3,12 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
-class ExcerptMacroTest extends ProcessorTestCase {
+class ExcerptTest extends ProcessorTestCase {
 
 	protected function getInput(): string {
 		return file_get_contents( dirname( __DIR__, 3 ) . '/data/PageExcerpt/excerpt-macro-input.xml' );
@@ -21,7 +21,7 @@ class ExcerptMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt::process
 	 * @return void
 	 */
 	public function testProcess() {
@@ -31,7 +31,7 @@ class ExcerptMacroTest extends ProcessorTestCase {
 		$dom = new DOMDocument();
 		$dom->loadXML( $input );
 
-		$processor = new ExcerptMacro(
+		$processor = new Excerpt(
 			ConversionContextTestFactory::fromProcessorArguments( new PlaceholderManager() )
 		);
 		$processor->process( $dom );
@@ -41,7 +41,7 @@ class ExcerptMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ExcerptMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Excerpt::process
 	 * @return void
 	 */
 	public function testNameIsEscaped() {
@@ -54,7 +54,8 @@ class ExcerptMacroTest extends ProcessorTestCase {
 		);
 
 		$placeholders = new PlaceholderManager();
-		( new ExcerptMacro( $placeholders ) )->process( $dom );
+		$context = ConversionContextTestFactory::fromProcessorArguments( $placeholders );
+		( new Excerpt( $context ) )->process( $dom );
 
 		$this->assertStringContainsString(
 			'<excerpt-block name="Q&amp;A &quot;intro&quot;">',

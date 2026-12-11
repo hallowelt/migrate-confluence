@@ -17,7 +17,7 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
  *
  * @see https://confluence.atlassian.com/doc/excerpt-macro-148062.html
  */
-class ExcerptMacro extends StructuredMacroProcessorBase implements IUsesPlaceholder {
+class Excerpt extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 
 	public const MACRO_NAME = 'excerpt';
 
@@ -55,7 +55,7 @@ class ExcerptMacro extends StructuredMacroProcessorBase implements IUsesPlacehol
 	 */
 	private const INLINE_SPLITTERS = [ 'br', 'img', 'ac:image', 'ac:emoticon', 'time' ];
 
-	private int $excerptMacroCount = 0;
+	private int $ExcerptCount = 0;
 
 	private readonly PlaceholderManager $placeholderManager;
 
@@ -65,7 +65,7 @@ class ExcerptMacro extends StructuredMacroProcessorBase implements IUsesPlacehol
 
 	public function process( DOMDocument $dom ): void {
 		parent::process( $dom );
-		$this->excerptMacroCount++;
+		$this->ExcerptCount++;
 	}
 
 	/**
@@ -286,6 +286,6 @@ class ExcerptMacro extends StructuredMacroProcessorBase implements IUsesPlacehol
 	 * @return string
 	 */
 	private function generateExcerptName(): string {
-		return self::EXCERPT_NAME_FALLBACK_PREFIX . $this->excerptMacroCount;
+		return self::EXCERPT_NAME_FALLBACK_PREFIX . $this->ExcerptCount;
 	}
 }

@@ -11,7 +11,7 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 /**
  * Renders the details of the wiki with the StandardTags wikistats tag, without a wrapping template.
  */
-class SpaceDetailsMacro extends BaseSpaceDetails implements IUsesPlaceholder {
+class SpaceDetails extends BaseSpaceDetails implements IUsesPlaceholder {
 
 	public const REQUIRED_EXTENSIONS = [ 'StandardTags' ];
 

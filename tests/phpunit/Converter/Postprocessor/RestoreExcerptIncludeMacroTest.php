@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Postprocessor;
 
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptInclude;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use PHPUnit\Framework\TestCase;
@@ -10,9 +10,9 @@ use ReflectionClass;
 use SQLite3;
 
 /**
- * @covers \HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro
+ * @covers \HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptInclude
  */
-class RestoreExcerptIncludeMacroTest extends TestCase {
+class RestoreExcerptIncludeTest extends TestCase {
 
 	public function testFallbackNameForTitleWithQuotesAndMultipleBodies(): void {
 		$reflection = new ReflectionClass( WorkspaceDB::class );
@@ -33,7 +33,7 @@ class RestoreExcerptIncludeMacroTest extends TestCase {
 			'current', '20240101000000', '', '1', -1, -1, [ 1, 2 ], [], [], []
 		);
 
-		$processor = new RestoreExcerptIncludeMacro( new DBConversionDataLookup( $db ) );
+		$processor = new RestoreExcerptInclude( new DBConversionDataLookup( $db ) );
 		$page = 'ABC:It\'s_a_"Page"';
 		$escaped = 'ABC:It&apos;s_a_&quot;Page&quot;';
 		$actual = $processor->postprocess(

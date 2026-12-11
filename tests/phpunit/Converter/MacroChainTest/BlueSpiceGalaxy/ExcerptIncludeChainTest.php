@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\BlueSpiceGalaxy;
 
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptInclude;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\MacroChainTestBase;
@@ -22,7 +22,7 @@ class ExcerptIncludeChainTest extends MacroChainTestBase {
 
 	/**
 	 * Build a real WorkspaceDB (backed by an in-memory SQLite db) with two pages
-	 * covering both excerpt name fallback cases in RestoreExcerptIncludeMacro:
+	 * covering both excerpt name fallback cases in RestoreExcerptInclude:
 	 * - "Some Confluence page name" has a body with only unnamed excerpt macros,
 	 *   so no name can be found and the default fallback ("excerpt-0") is used.
 	 * - "Another Confluence page name" has a body with a named excerpt macro,
@@ -131,7 +131,7 @@ class ExcerptIncludeChainTest extends MacroChainTestBase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptInclude::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {
@@ -147,7 +147,7 @@ class ExcerptIncludeChainTest extends MacroChainTestBase {
 			$this->assertFileExists( $expectedPath, "Missing expected fixture $expectedFixture" );
 			$inputXml = (string)file_get_contents( $inputPath );
 			$expected = $this->applyConfluenceFinalReplacements( (string)file_get_contents( $expectedPath ) );
-			$processor = new ExcerptIncludeMacro(
+			$processor = new ExcerptInclude(
 				ConversionContextTestFactory::fromProcessorArguments(
 					$this->dataLookup,
 					$this->placeholderManager,

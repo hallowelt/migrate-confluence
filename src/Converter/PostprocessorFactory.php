@@ -12,7 +12,7 @@ use SplFileInfo;
 class PostprocessorFactory {
 
 	private const POSTPROCESSOR_ORDER = [
-		'RestoreExcerptIncludeMacro',
+		'RestoreExcerptInclude',
 		'FixLineBreakInHeadings',
 		'NestedHeadings',
 		'FixEmptyListItemWrapper',

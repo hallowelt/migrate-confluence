@@ -2,16 +2,16 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest;
 
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Panel;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 
 /**
  * @group full
  */
-class PanelMacroBlueSpiceGalaxyChainTest extends MacroChainTestBase {
+class PanelBlueSpiceGalaxyChainTest extends MacroChainTestBase {
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Panel::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {
@@ -20,7 +20,7 @@ class PanelMacroBlueSpiceGalaxyChainTest extends MacroChainTestBase {
 		$expected = (string)file_get_contents( "$dir/panel-macro-output.wikitext" );
 
 		$actual = $this->runChainWithProcessor(
-			new PanelMacro( ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager ) ),
+			new Panel( ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager ) ),
 			$inputXml
 		);
 

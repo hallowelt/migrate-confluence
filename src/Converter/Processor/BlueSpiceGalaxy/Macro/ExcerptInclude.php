@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 use LogicException;
 
-class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesPlaceholder {
+class ExcerptInclude extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 
 	public const MACRO_NAME = 'excerpt-include';
 
@@ -49,7 +49,7 @@ class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesP
 	 *
 	 * Pandoc strips unknown HTML elements like <excerpt-include> when converting to MediaWiki
 	 * format. To preserve the tag, we insert a text placeholder here and restore the actual
-	 * <excerpt-include> tag in the RestoreExcerptIncludeMacro postprocessor.
+	 * <excerpt-include> tag in the RestoreExcerptInclude postprocessor.
 	 * Placeholders use pipe-separated values to avoid HTML attribute quote encoding issues.
 	 */
 	protected function doProcessMacro( DOMElement $node ): void {

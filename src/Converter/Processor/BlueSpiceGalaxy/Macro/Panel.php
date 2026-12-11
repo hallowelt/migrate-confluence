@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 /**
  * Converts the Confluence Panel macro into a BlueSpice card droplet
  */
-class PanelMacro extends StructuredMacroProcessorBase implements IUsesPlaceholder {
+class Panel extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 
 	public const MACRO_NAME = 'panel';
 

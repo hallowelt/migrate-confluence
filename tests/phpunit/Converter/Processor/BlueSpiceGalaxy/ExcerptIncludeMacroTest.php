@@ -3,14 +3,14 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptInclude;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
-class ExcerptIncludeMacroTest extends ProcessorTestCase {
+class ExcerptIncludeTest extends ProcessorTestCase {
 	protected function getInput(): string {
 		return file_get_contents( dirname( __DIR__, 3 ) . '/data/PageExcerpt/excerpt-include-macro-input.xml' );
 	}
@@ -22,7 +22,7 @@ class ExcerptIncludeMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptInclude::process
 	 * @return void
 	 */
 	public function testProcess() {
@@ -35,7 +35,7 @@ class ExcerptIncludeMacroTest extends ProcessorTestCase {
 		$dom = new DOMDocument();
 		$dom->loadXML( $input );
 
-		$processor = new ExcerptIncludeMacro(
+		$processor = new ExcerptInclude(
 			ConversionContextTestFactory::fromProcessorArguments(
 				$dataLookup,
 				new PlaceholderManager(),

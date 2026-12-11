@@ -3,15 +3,15 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerpt;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
-class TableExcerptMacroTest extends ProcessorTestCase {
+class TableExcerptTest extends ProcessorTestCase {
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptMacro::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerpt::process
 	 * @return void
 	 */
 	public function testProcess() {
@@ -27,7 +27,7 @@ class TableExcerptMacroTest extends ProcessorTestCase {
 		$dom->loadXML( $input );
 
 		$placeholderManager = new PlaceholderManager();
-		( new TableExcerptMacro( ConversionContextTestFactory::fromProcessorArguments( $placeholderManager ) ) )
+		( new TableExcerpt( ConversionContextTestFactory::fromProcessorArguments( $placeholderManager ) ) )
 			->process( $dom );
 		$actual = $placeholderManager->replacePlaceholders( $dom->saveXML( $dom->documentElement ) );
 

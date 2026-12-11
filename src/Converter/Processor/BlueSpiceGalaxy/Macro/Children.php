@@ -10,7 +10,7 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 /**
  * Lists subpages with the StandardTags pagelist tag directly in the page, without a wrapping template.
  */
-class ChildrenMacro extends BaseChildren implements IUsesPlaceholder {
+class Children extends BaseChildren implements IUsesPlaceholder {
 
 	public const REQUIRED_EXTENSIONS = [ 'StandardTags' ];
 
