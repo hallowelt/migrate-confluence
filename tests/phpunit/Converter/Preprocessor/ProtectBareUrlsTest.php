@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\Preprocessor;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 use PHPUnit\Framework\TestCase;
 
@@ -22,7 +23,9 @@ class ProtectBareUrlsTest extends TestCase {
 		$dom->loadXML( $input );
 
 		$placeholderManager = new PlaceholderManager();
-		( new ProtectBareUrls( $placeholderManager ) )->preprocess( $dom );
+		( new ProtectBareUrls(
+			ConversionContextTestFactory::fromProcessorArguments( $placeholderManager )
+		) )->preprocess( $dom );
 
 		$actual = $dom->saveXML( $dom->documentElement );
 		$this->assertEquals( $expected, $actual );

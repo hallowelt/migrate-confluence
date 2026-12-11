@@ -2,13 +2,13 @@
 
 namespace HalloWelt\MigrateConfluence\Converter\Postprocessor;
 
-use HalloWelt\MigrateConfluence\Converter\IPostprocessor;
+use HalloWelt\MigrateConfluence\Converter\ISkipAutoloadPostprocessor;
 
 /**
  * Appends `[[Category:...]]` tags to the wikitext of content that was marked invalid
  * (oversized body content, or an invalid wiki title detected during extraction).
  */
-class InvalidContentCategories implements IPostprocessor {
+class InvalidContentCategories implements ISkipAutoloadPostprocessor {
 
 	public const REASON_BODY_TOO_LONG = 'BodyContent exceeded length of 512 characters';
 

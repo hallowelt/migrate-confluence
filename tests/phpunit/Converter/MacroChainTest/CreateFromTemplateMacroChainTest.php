@@ -3,7 +3,8 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest;
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 
 /**
  * @group full
@@ -11,7 +12,7 @@ use HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro;
 class CreateFromTemplateMacroChainTest extends MacroChainTestBase {
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {
@@ -40,12 +41,12 @@ class CreateFromTemplateMacroChainTest extends MacroChainTestBase {
 			->createWithoutExtNsFileRepoCompat();
 		$dataLookup = new \HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup( $workspaceDb );
 
-		return new CreateFromTemplateMacro(
+		return new CreateFromTemplateMacro( ConversionContextTestFactory::fromProcessorArguments(
 			$this->createConverterDataWriter(),
 			$dataLookup,
 			$this->placeholderManager,
 			1
-		);
+		) );
 	}
 
 }

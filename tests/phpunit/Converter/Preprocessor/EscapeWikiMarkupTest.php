@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\Preprocessor;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\EscapeWikiMarkup;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 use PHPUnit\Framework\TestCase;
 
@@ -21,7 +22,9 @@ class EscapeWikiMarkupTest extends TestCase {
 		$dom->loadXML( $input );
 
 		$placeholderManager = new PlaceholderManager();
-		( new EscapeWikiMarkup( $placeholderManager ) )->preprocess( $dom );
+		( new EscapeWikiMarkup(
+			ConversionContextTestFactory::fromProcessorArguments( $placeholderManager )
+		) )->preprocess( $dom );
 
 		$actual = $placeholderManager->replacePlaceholders( $dom->saveXML( $dom->documentElement ) );
 		$this->assertEquals( $expected, $actual );

@@ -5,50 +5,20 @@ namespace HalloWelt\MigrateConfluence\Converter\Processor;
 use DOMDocument;
 use DOMElement;
 use Exception;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
-use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
+ use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
-abstract class LinkProcessorBase extends ConversionHelper implements IProcessor {
+abstract class LinkProcessorBase implements IProcessor {
 
-	/**
-	 * @var DBConversionDataLookup
-	 */
-	protected DBConversionDataLookup $dataLookup;
-
-	/**
-	 * @var int
-	 */
-	protected int $currentSpaceId;
-
-	/**
-	 * @var string
-	 */
-	protected string $rawPageTitle;
-
-	/**
-	 * @var MigrationConfig
-	 */
-	protected MigrationConfig $migrationConfig;
+	use ConversionHelper;
 
 	/**
 	 * @var DOMElement
 	 */
 	private DOMElement $linkNode;
 
-	/**
-	 * @param DBConversionDataLookup $dataLookup
-	 * @param int $currentSpaceId
-	 * @param string $rawPageTitle
-	 * @param MigrationConfig $migrationConfig
-	 */
-	public function __construct( DBConversionDataLookup $dataLookup,
-		int $currentSpaceId, string $rawPageTitle, MigrationConfig $migrationConfig ) {
-		$this->dataLookup = $dataLookup;
-		$this->currentSpaceId = $currentSpaceId;
-		$this->rawPageTitle = $rawPageTitle;
-		$this->migrationConfig = $migrationConfig;
+	public function __construct( protected readonly ConversionContext $context ) {
 	}
 
 	/**
