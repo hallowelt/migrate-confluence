@@ -46,27 +46,33 @@ class CSVParser {
 	 * @param string $resolvedFilename
 	 */
 	private function parseCSV( string $resolvedFilename ): void {
-		$file = new \SplFileObject( $resolvedFilename, 'r' );
-		$file->setFlags( \SplFileObject::READ_CSV );
-		$file->setCsvControl(
-			$this->migrationConfig->getCSVDelimiter(),
-			'"',
-			# empty string is recommended by <https://www.php.net/splfileobject.setcsvcontrol>:
-			''
-		);
+		$file = fopen( $resolvedFilename, 'r' );
+		if ( $file === false ) {
+			throw new \RuntimeException( "CSV file '$resolvedFilename' could not be opened." );
+		}
 
 		$rowNumber = -1;
-		foreach ( $file as $data ) {
-			$rowNumber++;
-			if ( !count( $data ) || $data === [ null ] || str_starts_with( trim( $data[0] ?? '' ), '#' ) ) {
-				// Skip empty lines (including an empty row following a trailing newline) and comments
-				continue;
+		try {
+			// empty escape string is recommended by <https://www.php.net/fgetcsv>
+			$delimiter = $this->migrationConfig->getCSVDelimiter();
+			while ( !feof( $file ) ) {
+				$data = fgetcsv( $file, null, $delimiter, '"', '' );
+				if ( $data === false ) {
+					break;
+				}
+				$rowNumber++;
+				if ( $data === [ null ] || str_starts_with( trim( $data[0] ?? '' ), '#' ) ) {
+					// Skip empty lines and comments
+					continue;
+				}
+				$mapping = ( $this->recordHandler )( $data, $rowNumber );
+				if ( $mapping === null ) {
+					continue;
+				}
+				$this->records[] = $mapping;
 			}
-			$mapping = ( $this->recordHandler )( $data, $rowNumber );
-			if ( $mapping === null ) {
-				continue;
-			}
-			$this->records[] = $mapping;
+		} finally {
+			fclose( $file );
 		}
 	}
 }

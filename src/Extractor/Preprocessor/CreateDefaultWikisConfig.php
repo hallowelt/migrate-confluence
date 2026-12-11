@@ -22,7 +22,7 @@ class CreateDefaultWikisConfig extends ProcessorBase {
 			$spaceKey = (string)$space['space_key'];
 			$this->workspaceDB->addWikisConfig(
 				$spaceKey,
-				'wiki',
+				'w',
 				(string)( $space['namespace_prefix'] ?? $spaceKey ),
 				(string)( $space['root_page'] ?? '' )
 			);

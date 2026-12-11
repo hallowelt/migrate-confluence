@@ -39,4 +39,26 @@ class ExcerptMacroTest extends ProcessorTestCase {
 
 		$this->assertEquals( $expectedOutput, $actualOutput );
 	}
+
+	/**
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ExcerptMacro::process
+	 * @return void
+	 */
+	public function testNameIsEscaped() {
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<root xmlns:ac="http://www.atlassian.com/schema/confluence/4/ac/">' .
+			'<ac:structured-macro ac:name="excerpt">' .
+			'<ac:parameter ac:name="name">Q&amp;A "intro"</ac:parameter>' .
+			'<ac:rich-text-body><p>x</p></ac:rich-text-body></ac:structured-macro></root>'
+		);
+
+		$placeholders = new PlaceholderManager();
+		( new ExcerptMacro( $placeholders ) )->process( $dom );
+
+		$this->assertStringContainsString(
+			'<excerpt-block name="Q&amp;A &quot;intro&quot;">',
+			$placeholders->replacePlaceholders( $dom->saveXML() )
+		);
+	}
 }

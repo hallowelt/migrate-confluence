@@ -208,10 +208,10 @@ run_import_dump_file() {
   fi
   args+=("$file")
   if (( dry == 1 )); then
-    echo "DRY RUN: cd $wiki_root && php maintenance/importDump.php ${args[*]}"
+    echo "DRY RUN: cd $wiki_root && php maintenance/importDump.php --no-updates ${args[*]}"
     return 0
   fi
-  ( cd "$wiki_root" && php maintenance/importDump.php "${args[@]}" )
+  ( cd "$wiki_root" && php maintenance/importDump.php --no-updates "${args[@]}" )
 }
 
 # Imports a file (media) XML dump.

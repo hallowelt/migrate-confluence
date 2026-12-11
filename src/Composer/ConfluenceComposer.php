@@ -2,7 +2,6 @@
 
 namespace HalloWelt\MigrateConfluence\Composer;
 
-use Exception;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\ComposerBase;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
@@ -21,6 +20,8 @@ use HalloWelt\MigrateConfluence\Composer\Processor\Pages;
 use HalloWelt\MigrateConfluence\Composer\Processor\Sidebar;
 use HalloWelt\MigrateConfluence\Composer\Processor\Templates;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
+use HalloWelt\MigrateConfluence\Composer\Traits\ManifestTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\ParallelProcessingTrait;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
@@ -35,31 +36,15 @@ use Symfony\Component\Console\Output\Output;
 /**
  * All Confluence migrations are composed on a per-wiki basis: one output directory per
  * target wiki below workspace/result, each containing namespace directories and a
- * wiki-local _shared directory for wiki-scoped defaults. If no wiki mapping is configured
- * (no --wikis CSV supplied to analyze), all spaces are grouped under a single implicit
- * wiki, see DEFAULT_WIKI_NAME.
+ * wiki-local _shared directory for wiki-scoped defaults.
  *
  * Not intended to be extended; all helper members are private.
  */
 final class ConfluenceComposer extends ComposerBase implements IOutputAwareInterface, IDestinationPathAware {
 
 	use ParallelProcessingTrait;
-
-	/**
-	 * Directory/name used for the single implicit wiki when no wiki mapping was configured
-	 * (no --wikis CSV supplied to analyze). In that case all spaces are treated as if they
-	 * belonged to this one wiki.
-	 */
-	private const DEFAULT_WIKI_NAME = 'default';
-
-	/** First MediaWiki namespace ID assigned in a wiki's namespace_import_config.json. */
-	private const NAMESPACE_IMPORT_ID_START = 3000;
-
-	/**
-	 * Step between consecutive namespace IDs in namespace_import_config.json.
-	 * Cant be < 2, because _talk namespace ids are namespaceId + 1
-	 */
-	private const NAMESPACE_IMPORT_ID_STEP = 2;
+	use ManifestTrait;
+	use NamespaceImportTrait;
 
 	/** @var MigrationConfig */
 	private MigrationConfig $migrationConfig;
@@ -79,7 +64,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 
 	/**
 	 * @var array<string,string[]> subDir (wikiName/namespace) => file extensions, collected
-	 * from all workers by the orchestrator (via ComposeDataWriter over the fd-3 DB pipe) and
+	 * from all workers by the orchestrator (via ComposerDataWriter over the fd-3 DB pipe) and
 	 * passed through here for the finalize pass to consume. Empty outside a finalize pass.
 	 * See finalizeWikis().
 	 */
@@ -143,7 +128,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return void
 	 */
 	private function doBuildXML( Builder $builder ): void {
-		$wikiNames = $this->getConfiguredWikiNames();
+		$wikiNames = $this->dataLookup->getWikisConfigWikiNames();
 
 		if ( $this->isFinalizeOnly() ) {
 			// Workers only produced per-namespace artifacts (self-contained). Aggregate the
@@ -159,7 +144,8 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 
 		$fileExtensionsPerWiki = [];
 		foreach ( $wikiNames as $wikiName ) {
-			$spaces = $this->getSpacesForWiki( $wikiName );
+			$spaces = $this->dataLookup->getWikisConfigSpacesForWikiName( $wikiName );
+
 			if ( $spaces === [] ) {
 				Log::to( 'console' )->notice( "No spaces found for wiki '$wikiName'." );
 				continue;
@@ -203,34 +189,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$this->writeUserReadableDBLog();
 			$this->writeManifest( $fileExtensionsPerWiki );
 		}
-	}
-
-	/**
-	 * Target wiki names to process. If no wiki mapping was configured (no --wikis CSV
-	 * supplied to analyze), all spaces are grouped under a single implicit wiki name, so
-	 * migrations without an explicit wiki mapping are composed the same way as migrations
-	 * with exactly one configured wiki.
-	 *
-	 * @return string[]
-	 */
-	private function getConfiguredWikiNames(): array {
-		$wikiNames = $this->dataLookup->getWikisConfigWikiNames();
-		if ( $wikiNames === [] ) {
-			return [ self::DEFAULT_WIKI_NAME ];
-		}
-		return $wikiNames;
-	}
-
-	/**
-	 * @param string $wikiName
-	 * @return array
-	 */
-	private function getSpacesForWiki( string $wikiName ): array {
-		if ( $this->dataLookup->getWikisConfigWikiNames() === [] ) {
-			// No wiki mapping configured: every known space belongs to the implicit wiki.
-			return $this->dataLookup->getSpaces();
-		}
-		return $this->dataLookup->getWikisConfigSpacesForWikiName( $wikiName );
 	}
 
 	/**
@@ -332,7 +290,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	private function finalizeWikis( array $wikiNames, Builder $builder ): void {
 		$fileExtensionsPerWiki = [];
 		foreach ( $wikiNames as $wikiName ) {
-			$spaces = $this->getSpacesForWiki( $wikiName );
+			$spaces = $this->dataLookup->getWikisConfigSpacesForWikiName( $wikiName );
 			if ( $spaces === [] ) {
 				continue;
 			}
@@ -382,7 +340,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 
 	/**
 	 * Reconstruct the wiki-level ComposerDeploymentInfo from each namespace's file
-	 * extensions, collected in memory from workers (via ComposeDataWriter) and passed
+	 * extensions, collected in memory from workers (via ComposerDataWriter) and passed
 	 * through $this->namespaceFileExtensions, without re-running any content processing.
 	 *
 	 * @param array $spacesMap
@@ -543,71 +501,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 
 		$logDir = $this->ensureDeploymentInfoPath( $subDir );
 		file_put_contents( $logDir . "/deployment.txt", $content );
-	}
-
-	/**
-	 * Writes a per-wiki "namespace_import_config.json" listing every target MediaWiki
-	 * namespace used by that wiki, except the main namespace (NS_MAIN), which needs no
-	 * import configuration. Namespace IDs start at 3000 and increase in steps of 2 (3000,
-	 * 3002, 3004, ...), assigned in the order namespaces first appeared for that wiki. Each
-	 * namespace also gets a corresponding talk namespace, at ID + 1 and name suffixed with
-	 * "_talk", which is why IDs are spaced two apart. If a wiki has no namespace left after
-	 * excluding NS_MAIN (e.g. its only space is mapped to the main namespace), no file is
-	 * written.
-	 *
-	 * @param ComposerDeploymentInfo $deploymentInfo
-	 * @param string $wikiName
-	 *
-	 * @return void
-	 * @throws Exception
-	 */
-	private function writeNamespaceImportConfig( ComposerDeploymentInfo $deploymentInfo, string $wikiName ): void {
-		if ( self::NAMESPACE_IMPORT_ID_STEP < 2 ) {
-			throw new Exception( "Namespace import configuration error" );
-		}
-
-		$namespaces = array_values( array_filter(
-			$deploymentInfo->getNamespaces(),
-			static function ( string $namespace ): bool {
-				return $namespace !== 'NS_MAIN';
-			}
-		) );
-
-		if ( $namespaces === [] ) {
-			return;
-		}
-
-		$config = [];
-		$namespaceId = self::NAMESPACE_IMPORT_ID_START;
-		foreach ( $namespaces as $namespace ) {
-			$config[(string)( $namespaceId )] = [
-				'name' => $namespace,
-				'subpages' => true,
-				'content' => true,
-				'pagetemplates' => true,
-				'visualeditor' => true,
-				'smw' => true,
-				'commentstreams' => true,
-			];
-
-			$config[(string)( $namespaceId + 1 )] = [
-				'name' => $namespace . "_talk",
-				'subpages' => true,
-				'content' => false,
-				'pagetemplates' => false,
-				'visualeditor' => false,
-				'smw' => false,
-				'commentstreams' => false,
-			];
-
-			$namespaceId += self::NAMESPACE_IMPORT_ID_STEP;
-		}
-
-		$logDir = $this->ensureDeploymentInfoPath( $wikiName );
-		file_put_contents(
-			$logDir . '/namespace_import_config.json',
-			json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
-		);
 	}
 
 	/**
@@ -819,83 +712,4 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 	}
 
-	/**
-	 * Writes a "manifest.json" file to the result directory, describing the deployable
-	 * wikis produced by a multi-wiki (wiki-based) migration run.
-	 *
-	 * @param array $fileExtensionsPerWiki Map of wiki name to the file extensions used in that wiki
-	 * @return void
-	 */
-	private function writeManifest( array $fileExtensionsPerWiki ): void {
-		if ( $fileExtensionsPerWiki === [] ) {
-			return;
-		}
-
-		$wikis = [];
-		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
-			$hasNamespaceImportConfig = file_exists(
-				$this->dest . "/result/$wikiName/namespace_import_config.json"
-			);
-
-			$scripts = [];
-			foreach ( $this->getManifestScriptTemplates( $hasNamespaceImportConfig ) as $scriptTemplate ) {
-				$scripts[] = str_replace( '<instance_id>', $wikiName, $scriptTemplate );
-			}
-
-			$wikis[] = [
-				'sfr' => $wikiName,
-				'file_extensions' => $fileExtensions,
-				'scripts' => $scripts,
-			];
-		}
-
-		$manifest = [
-			'source_system' => 'confluence',
-			'package_id' => $this->makePackageId(),
-			'target' => [
-				'wikis' => $wikis,
-			],
-		];
-
-		file_put_contents(
-			$this->dest . '/result/manifest.json',
-			json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
-		);
-	}
-
-	/**
-	 * @param bool $hasNamespaceImportConfig Whether a "namespace_import_config.json" was
-	 *   written for this wiki. It is only written when the wiki has namespaces besides
-	 *   NS_MAIN, so wikis with only the main namespace must skip the import script.
-	 * @return string[]
-	 */
-	private function getManifestScriptTemplates( bool $hasNamespaceImportConfig ): array {
-		$scripts = [];
-		if ( $hasNamespaceImportConfig ) {
-			$scripts[] = 'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
-				. 'ImportNamespaces.php --json ./result/<instance_id>/namespace_import_config.json';
-		}
-
-		$scripts[] = './result/<instance_id>/wikiimport.sh --sfr=<instance_id> --add-default';
-		$scripts[] = 'php /app/bluespice/w/maintenance/rebuildall.php --sfr=<instance_id>';
-
-		return $scripts;
-	}
-
-	/**
-	 * Builds a package id from the name of the parent directory of the workspace
-	 * (the migration project directory) and the current date, e.g.
-	 * "customer-x-2026-08-10-v1". Falls back to "migration" if the parent
-	 * directory name cannot be determined.
-	 *
-	 * @return string
-	 */
-	private function makePackageId(): string {
-		$parentDirName = basename( dirname( rtrim( $this->dest, '/' ) ) );
-		if ( $parentDirName === '' || $parentDirName === '.' || $parentDirName === '/' || $parentDirName === false ) {
-			$parentDirName = 'migration';
-		}
-
-		return $parentDirName . '-' . date( 'Y-m-d' );
-	}
 }

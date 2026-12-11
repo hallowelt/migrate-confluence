@@ -54,7 +54,8 @@ class BlogPosts extends ContentProcessorBase {
 
 	private function addBlogPages(): void {
 		$wikiTitles = $this->collectBySpaceIdsReplaceByKey(
-			fn ( int $spaceId ): array => $this->dataLookup->getBlogPostIdWikiBlogPostTitleMap( $spaceId ),
+			fn ( array $spaceIds ): array =>
+				$this->dataLookup->getBlogPostIdWikiBlogPostTitleMapForSpaceIds( $spaceIds ),
 			fn (): array => $this->dataLookup->getBlogPostIdWikiBlogPostTitleMap()
 		);
 

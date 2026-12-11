@@ -313,6 +313,7 @@ class WorkspaceDB implements LogEntryWriter {
 	 */
 	private function createTables(): void {
 		// Config tables
+		$this->createTableMigrationConfig();
 		$this->createTableWikisConfig();
 
 		// General logging
@@ -375,6 +376,18 @@ class WorkspaceDB implements LogEntryWriter {
 				wiki_name CHAR,
 				wiki_namespace CHAR,
 				wiki_root_page CHAR
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTableMigrationConfig(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS migration_config (
+				"key" TEXT PRIMARY KEY,
+				"value" TEXT NOT NULL
 			);'
 		);
 	}
@@ -1017,6 +1030,50 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':wiki_namespace', $wikiNamespace, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_root_page', $wikiRootPage, SQLITE3_TEXT );
 		$transaction->execute();
+	}
+
+	/**
+	 * Stores the migration configuration values.
+	 *
+	 * @param array<string,mixed> $config
+	 * @return void
+	 */
+	public function setMigrationConfig( array $config ): void {
+		$transaction = $this->cachedPrepare(
+			'INSERT OR REPLACE INTO migration_config ("key", "value") VALUES (:key, :value)'
+		);
+
+		foreach ( $config as $key => $value ) {
+			$transaction->bindValue( ':key', (string)$key, SQLITE3_TEXT );
+			$transaction->bindValue(
+				':value',
+				json_encode( $value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+				SQLITE3_TEXT
+			);
+			$transaction->execute()->finalize();
+		}
+	}
+
+	/**
+	 * Returns the stored migration configuration values with their original types.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function getMigrationConfig(): array {
+		$result = $this->db->query( 'SELECT "key", "value" FROM migration_config ORDER BY rowid' );
+		$config = [];
+
+		try {
+			$row = $result->fetchArray( SQLITE3_ASSOC );
+			while ( $row !== false ) {
+				$config[$row['key']] = json_decode( $row['value'], true, 512, JSON_THROW_ON_ERROR );
+				$row = $result->fetchArray( SQLITE3_ASSOC );
+			}
+		} finally {
+			$result->finalize();
+		}
+
+		return $config;
 	}
 
 	/**
@@ -2847,6 +2904,64 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns current page titles for the supplied spaces in space order.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageIdWikiPageTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->getIdWikiTitleMapForSpaceIds( 'pages', 'page_id', $spaceIds, true );
+	}
+
+	/**
+	 * Builds an ID-to-title map for the supplied spaces.
+	 *
+	 * @param string $table table name
+	 * @param string $idColumn ID column name
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	private function getIdWikiTitleMapForSpaceIds(
+		string $table,
+		string $idColumn,
+		array $spaceIds,
+		bool $currentOnly
+	): array {
+		$spaceIds = array_values( array_unique( array_map( 'intval', $spaceIds ) ) );
+		if ( $spaceIds === [] ) {
+			return [];
+		}
+
+		$map = [];
+		foreach ( array_chunk( $spaceIds, 500 ) as $spaceIdChunk ) {
+			$placeholders = implode( ', ', array_fill( 0, count( $spaceIdChunk ), '?' ) );
+			$sql = "SELECT space_id, $idColumn, wiki_title FROM $table WHERE space_id IN ($placeholders)";
+			if ( $currentOnly ) {
+				$sql .= ' AND original_version_id = -1 AND content_status = ?';
+			}
+
+			$transaction = $this->cachedPrepare( $sql );
+			foreach ( $spaceIdChunk as $index => $spaceId ) {
+				$transaction->bindValue( $index + 1, $spaceId, SQLITE3_INTEGER );
+			}
+			if ( $currentOnly ) {
+				$transaction->bindValue( count( $spaceIdChunk ) + 1, 'current', SQLITE3_TEXT );
+			}
+
+			$spaceMaps = [];
+			foreach ( $this->fetchDbArray( $transaction->execute() ) as $item ) {
+				$spaceMaps[(int)$item['space_id']][$item[$idColumn]] = $item['wiki_title'];
+			}
+
+			foreach ( $spaceIdChunk as $spaceId ) {
+				$map = array_replace( $map, $spaceMaps[$spaceId] ?? [] );
+			}
+		}
+
+		return $map;
+	}
+
+	/**
 	 * @param int[] $spaceIds Restrict to pages belonging to these space IDs. Empty means "all spaces".
 	 * @return string[]
 	 */
@@ -3509,6 +3624,16 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $map;
+	}
+
+	/**
+	 * Returns current blog post titles for the supplied spaces in space order.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getBlogPostIdWikiBlogPostTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->getIdWikiTitleMapForSpaceIds( 'blog_posts', 'page_id', $spaceIds, true );
 	}
 
 	/**
@@ -6105,6 +6230,16 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $map;
+	}
+
+	/**
+	 * Returns page template titles for the supplied spaces in space order.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageTemplateIdWikiTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->getIdWikiTitleMapForSpaceIds( 'page_templates', 'template_id', $spaceIds, false );
 	}
 
 	/**

@@ -14,21 +14,25 @@ class RestoreExcerptIncludeMacro implements IPostprocessor {
 	}
 
 	/**
-	 * auto-detect excerpt names, if they are missing
+	 * Escapes the raw attribute values of the placeholder and auto-detects excerpt names, if
+	 * they are missing
 	 */
 	public function postprocess( string $wikiText ): string {
 		$replace = function ( array $matches ): string {
+			// Empty attributes are only dropped when a name had to be derived
+			$dropEmpty = $matches[3] === '';
 			$attributes = [
-				'showpanel' => $matches[1] ?? '',
-				'page' => $matches[2] ?? '',
+				'showpanel' => $matches[1],
+				'page' => $matches[2],
+				'excerpt' => $matches[3] !== '' ? $matches[3] : $this->createExcerptNameFallback( $matches[2] ),
 			];
-
-			$attributes['excerpt'] = $this->createExcerptNameFallback( $attributes['page'] );
 
 			$attrString = '';
 			foreach ( $attributes as $name => $value ) {
-				if ( $value !== '' ) {
-					$attrString .= sprintf( ' %s="%s"', $name, $value );
+				if ( !$dropEmpty || $value !== '' ) {
+					$attrString .= sprintf(
+						' %s="%s"', $name, htmlspecialchars( $value, ENT_QUOTES | ENT_HTML5, 'UTF-8' )
+					);
 				}
 			}
 
@@ -36,7 +40,7 @@ class RestoreExcerptIncludeMacro implements IPostprocessor {
 		};
 
 		return preg_replace_callback(
-			'#<excerpt-include showpanel="(true|false)" page="(.*?)" excerpt=""/>#',
+			'#<excerpt-include showpanel="(true|false)" page="(.*?)" excerpt="(.*?)"/>#',
 			$replace,
 			$wikiText
 		);

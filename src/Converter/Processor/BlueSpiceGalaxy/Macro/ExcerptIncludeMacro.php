@@ -58,7 +58,7 @@ class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesP
 		$targetPage = $this->findPageParameter( $node );
 		$options = $this->findOptionsParameters( $node );
 
-		$page = htmlspecialchars( $targetPage ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$page = $targetPage ?? '';
 		$showpanel = ( $options['nopanel'] === "true" ) ? "false" : "true";
 		$excerpt = $options['name'] ?? '';
 

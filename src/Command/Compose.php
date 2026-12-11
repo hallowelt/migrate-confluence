@@ -11,10 +11,10 @@ use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
-use HalloWelt\MigrateConfluence\Database\DataWriter\ComposeDataWriter;
+use HalloWelt\MigrateConfluence\Composer\DataWriter\ComposerDataWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
+use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
-use HalloWelt\MigrateConfluence\Utility\ConfigOptionHelper;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
@@ -38,7 +38,7 @@ class Compose extends CommandCompose {
 
 	/**
 	 * @var array<string,string[]> subDir (wikiName/namespace) => file extensions, collected
-	 * in memory from all workers via ComposeDataWriter, for the finalize pass to consume.
+	 * in memory from all workers via ComposerDataWriter, for the finalize pass to consume.
 	 */
 	protected array $namespaceFileExtensions = [];
 
@@ -98,7 +98,14 @@ class Compose extends CommandCompose {
 		$this->input = $input;
 		$this->output = $output;
 
-		$this->readConfigFile( $this->config );
+		$this->dest = realpath( $input->getOption( 'dest' ) );
+		if ( !is_dir( $this->dest ) ) {
+			Log::to( 'console' )->error( "Destination does not exist" );
+			return Command::FAILURE;
+		}
+
+		$workspaceDB = WorkspaceDB::open( $this->dest, true );
+		$this->config['config'] = $workspaceDB->getMigrationConfig();
 		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
 
 		return $this->executeParallel( $input, $output );
@@ -127,7 +134,7 @@ class Compose extends CommandCompose {
 				return Command::FAILURE;
 			}
 
-			$writer = new ComposeDataWriter();
+			$writer = new ComposerDataWriter();
 			$pool = new WorkerPool( $output, $writer );
 			// Total duration should cover workers + finalize pass, not just the (short)
 			// finalize pass on its own — see logExecutionTime()/initExecutionTime() overrides.
@@ -219,28 +226,6 @@ class Compose extends CommandCompose {
 		$this->logExecutionTime();
 
 		return 0;
-	}
-
-	/**
-	 * @param array &$config
-	 *
-	 * @return void
-	 */
-	private function readConfigFile( array &$config ): void {
-		$filename = $this->input->getOption( 'config' );
-
-		if ( !empty( $filename ) ) {
-			$configOptionHelper = new ConfigOptionHelper( $filename );
-			$validationError = $configOptionHelper->validateFile();
-
-			if ( $validationError !== null ) {
-				Log::to( 'console' )->error( $validationError );
-				exit( 1 );
-			} else {
-				$config['config'] = $configOptionHelper->getConfig();
-				Log::to( 'console' )->debug( 'Config file loaded successfully' );
-			}
-		}
 	}
 
 	/**

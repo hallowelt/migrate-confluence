@@ -125,14 +125,15 @@ class ExcerptMacro extends StructuredMacroProcessorBase implements IUsesPlacehol
 			$excerptName = $this->generateExcerptName();
 		}
 
+		$escape = static fn ( string $v ): string => htmlspecialchars( $v, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$frag = $node->ownerDocument->createDocumentFragment();
 		$frag->appendChild( $this->createTextNode(
 			$node->ownerDocument,
 			$this->placeholderManager->getPlaceholder( sprintf(
 				'<excerpt-%s%s%s>',
 				$layout,
-				$excerptName ? sprintf( ' name="%s"', $excerptName ) : '',
-				$hidden ? sprintf( ' hidden="%s"', $hidden ) : '' ) ),
+				$excerptName ? sprintf( ' name="%s"', $escape( $excerptName ) ) : '',
+				$hidden ? sprintf( ' hidden="%s"', $escape( $hidden ) ) : '' ) ),
 			__METHOD__
 		) );
 
