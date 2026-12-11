@@ -34,9 +34,16 @@ The documentation uses the following terms with exactly these meanings.
 : The kind of target wiki the result is made for, either `bluespice-galaxy` or
   `mediawiki`. See [Output profiles](./output_profiles.md).
 
+**Configuration file**
+: The optional YAML file you pass with `--config` to change how the tool
+  works. See [Configuration](./configuration.md).
+
 **Hook**
 : A place where you can plug in your own PHP code to change what the tool does.
   See [Fine-tuning the output with hooks](./how_to_use_hooks.md).
+
+**Hook file**
+: The PHP file with your hook code, referenced in the configuration file.
 
 ## Wiki side
 

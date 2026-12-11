@@ -53,27 +53,51 @@ The path is relative to the configuration file.
 
 ## 3. Run the migration with the configuration
 
-Start with a clean workspace and add `--config=/data/config.yaml` to the
-`analyze` step. Run `extract`, `convert` and `compose` like before, with the
-same option:
+Start with a clean workspace and run all four steps with
+`--config=/data/config.yaml`. Every step needs the option, because every step
+loads your hook file:
 
 ```bash
 cd /tmp/confluence
-rm -r workspace
+rm -rf workspace
 mkdir workspace
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
-  -v $(pwd):/data \
+  -v "$(pwd):/data" \
   bluespice/migrate-confluence:latest \
   analyze \
   --src=/data/input \
   --dest=/data/workspace \
   --config=/data/config.yaml
-```
 
-Do the same for `extract`, `convert` and `compose`: copy the commands from the
-first tutorial and add `--config=/data/config.yaml` at the end of each.
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$(pwd):/data" \
+  bluespice/migrate-confluence:latest \
+  extract \
+  --src=/data/input \
+  --dest=/data/workspace \
+  --config=/data/config.yaml
+
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$(pwd):/data" \
+  bluespice/migrate-confluence:latest \
+  convert \
+  --src=/data/workspace \
+  --dest=/data/workspace \
+  --config=/data/config.yaml
+
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$(pwd):/data" \
+  bluespice/migrate-confluence:latest \
+  compose \
+  --src=/data/workspace \
+  --dest=/data/workspace \
+  --config=/data/config.yaml
+```
 
 ## 4. Check the result
 
@@ -83,7 +107,7 @@ Search the result for the category:
 grep -rl "Category:Migrated from Confluence" workspace/result
 ```
 
-Every `pages.xml` file of your wiki should be listed. Open one and look at the
+The `pages.xml` files of your wiki are listed. Open one and look at the
 end of a page: the category link is there.
 
 ## Add the category to some pages only
@@ -120,7 +144,7 @@ return [
 ];
 ```
 
-Run the migration again (clean workspace, all four steps) and search the
+Run the four steps again as in step 3 (clean workspace first) and search the
 result for the new category:
 
 ```bash
