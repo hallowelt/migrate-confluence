@@ -2,6 +2,8 @@
 
 namespace HalloWelt\MigrateConfluence\Converter;
 
+use HalloWelt\MigrateConfluence\Converter\PostprocessorFactory\MediaWikiPostprocessorFactory;
+use HalloWelt\MigrateConfluence\Converter\PreprocessorFactory\MediaWikiPreprocessorFactory;
 use HalloWelt\MigrateConfluence\Converter\ProcessorFactory\MediaWikiProcessorFactory;
 
 class ConfluenceConverterMediaWiki extends ConfluenceConverterBase {
@@ -14,5 +16,15 @@ class ConfluenceConverterMediaWiki extends ConfluenceConverterBase {
 	/** @inheritDoc */
 	protected function createProcessorFactory(): ProcessorFactory {
 		return new MediaWikiProcessorFactory();
+	}
+
+	/** @inheritDoc */
+	protected function createPreprocessorFactory(): PreprocessorFactory {
+		return new MediaWikiPreprocessorFactory();
+	}
+
+	/** @inheritDoc */
+	protected function createPostprocessorFactory(): PostprocessorFactory {
+		return new MediaWikiPostprocessorFactory();
 	}
 }

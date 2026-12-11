@@ -12,24 +12,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Converter\PandocHTML;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\AddDisplayTitle;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\EscapePipesInTemplateBody;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixEmptyListItemWrapper;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixLineBreakInHeadings;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTemplate;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\FixTableCellValign;
 use HalloWelt\MigrateConfluence\Converter\Postprocessor\InvalidContentCategories;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\NestedHeadings;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveEmptyTextFormatting;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\RemoveMultipleLinebreaks;
-use HalloWelt\MigrateConfluence\Converter\Postprocessor\RestoreExcerptIncludeMacro;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\EscapeWikiMarkup;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\HoistMacroFromHeading;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\ProtectBareUrls;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table as DOMTable;
-use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AdfExtensionGeneric;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AttachmentLink;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\InlineCommentMarker;
@@ -101,6 +84,10 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	protected IConverterDataWriter $writer;
 
 	private ?ProcessorFactory $processorFactory = null;
+
+	private ?PreprocessorFactory $preprocessorFactory = null;
+
+	private ?PostprocessorFactory $postprocessorFactory = null;
 
 	/**
 	 * @param array $config
@@ -603,28 +590,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		}
 	}
 
-	/**
-	 */
-	protected function getDefaultPostProcessors(): array {
-		return [
-			new RestoreExcerptIncludeMacro( $this->dataLookup ),
-			new FixLineBreakInHeadings(),
-			new NestedHeadings(),
-			new FixEmptyListItemWrapper(),
-			new FixMultilineTemplate(),
-			new EscapePipesInTemplateBody(),
-			new FixTableCellValign(),
-			new FixMultilineTable(),
-			new RemoveEmptyTextFormatting(),
-			new RemoveMultipleLinebreaks(),
-			new AddDisplayTitle( $this->conversionContext ),
-		];
-	}
-
-	/**
-	 */
 	protected function getPostProcessors(): array {
-		return $this->getDefaultPostProcessors();
+		return $this->getPostprocessorFactory()->getPostprocessors(
+			$this->conversionContext,
+			$this->dataLookup
+		);
 	}
 
 	/**
@@ -764,12 +734,10 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			'contentType' => $this->conversionContext->contentType,
 		], $this->dataLookup );
 
-		$preprocessors = [
-			new CDATAClosingFixer()
-		];
-
-		/** @var IHtmlPreprocessor $preprocessor */
-		foreach ( $preprocessors as $preprocessor ) {
+		foreach (
+			$this->getPreprocessorFactory()->getHtmlPreprocessors( $this->conversionContext )
+			as $preprocessor
+		) {
 			$sContent = $preprocessor->preprocess( $sContent );
 		}
 
@@ -821,19 +789,37 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 * @return void
 	 */
 	protected function preprocessDomSource( DOMDocument $dom ): void {
-		$preprocessors = [
-			// Has to be first: must only see the original Confluence text
-			new EscapeWikiMarkup( $this->conversionContext ),
-			new ProtectBareUrls( $this->conversionContext ),
-			new SanitizeLinkContent(),
-			new HoistMacroFromHeading(),
-			new DOMTable()
-		];
-
-		/** @var IDomPreprocessor $preprocessor */
-		foreach ( $preprocessors as $preprocessor ) {
+		foreach ( $this->getPreprocessorFactory()->getDomPreprocessors( $this->conversionContext ) as $preprocessor ) {
 			$preprocessor->preprocess( $dom );
 		}
+	}
+
+	/** Creates preprocessor discovery for the active converter profile. */
+	protected function createPreprocessorFactory(): PreprocessorFactory {
+		return new PreprocessorFactory();
+	}
+
+	/** Returns the preprocessor factory, creating it on first use. */
+	private function getPreprocessorFactory(): PreprocessorFactory {
+		if ( $this->preprocessorFactory === null ) {
+			$this->preprocessorFactory = $this->createPreprocessorFactory();
+		}
+
+		return $this->preprocessorFactory;
+	}
+
+	/** Creates postprocessor discovery for the active converter profile. */
+	protected function createPostprocessorFactory(): PostprocessorFactory {
+		return new PostprocessorFactory();
+	}
+
+	/** Returns the postprocessor factory, creating it on first use. */
+	private function getPostprocessorFactory(): PostprocessorFactory {
+		if ( $this->postprocessorFactory === null ) {
+			$this->postprocessorFactory = $this->createPostprocessorFactory();
+		}
+
+		return $this->postprocessorFactory;
 	}
 
 	/**

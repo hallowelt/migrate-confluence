@@ -80,8 +80,16 @@ Profile AC and HTML processors are discovered under `Processor/{Profile}/AC` and
 processors are excluded, and new profile processors are added to the relevant stage.
 
 Common AC and HTML processors are discovered separately and continue to run in their established stages.
-Preprocessors and postprocessors are registered in their respective chains, with HTML preprocessing before
-DOM preprocessing and postprocessors ordered so earlier fixes enable later ones.
+Preprocessors and postprocessors are discovered by their profile factories. Preprocessors under
+`Preprocessor/{HTML|DOM}` and postprocessors under `Postprocessor` are common; profile processors are
+discovered in the matching profile directories and override common classes with the same short name.
+Factories preserve the established execution order, then run additional discovered processors in
+alphabetical order. Preprocessors accept no arguments or a `ConversionContext`; postprocessors accept no
+arguments, a `ConversionContext`, or a `DBConversionDataLookup`. Processors that must only be invoked
+manually implement `ISkipAutoloadPostprocessor`.
+
+HTML preprocessing runs before DOM preprocessing, and postprocessors remain ordered so earlier fixes enable
+later ones.
 
 ### HTML Preservation Processors
 
