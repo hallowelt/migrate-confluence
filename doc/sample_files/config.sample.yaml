@@ -6,6 +6,7 @@ config:
     ext-ns-file-repo-compat: false
     include-history: false
     composer-page-per-xml-limit: 0
+    use-content-install-package: false
     # 0 = no limit
     composer-skip-namespace: []
     #     - ABC

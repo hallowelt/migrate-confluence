@@ -1,14 +1,13 @@
 # Composer Output Structure
 
-The compose step turns converted workspace data into MediaWiki import XML files. All
-migrations are composed on a per-wiki basis by `ConfluenceComposer`, which creates one
-output directory per target wiki below `workspace/result`. Each wiki directory contains
-namespace directories and one `_shared` directory.
+The compose step turns converted workspace data into MediaWiki import XML files. By
+default, `ConfluenceComposer` creates one output directory per target wiki below
+`workspace/result`. Each wiki directory contains namespace directories and one
+`_shared` directory. A single `users.xml` is written at the result root.
 
-If the migration configuration does not assign Confluence spaces to target wikis (no
-`--wikis` CSV supplied to `analyze`), all spaces are grouped under a single implicit wiki
-named `default`, so the output structure is identical to a migration with exactly one
-configured wiki.
+If no `--wikis` CSV is supplied to `analyze`, extraction assigns all spaces to the
+single default target wiki named `w`. The output is therefore equivalent to a migration
+with one configured target wiki.
 
 The composer groups Confluence spaces by their target namespace. A namespace group can
 contain one or more Confluence space IDs. Default pages and default files are filtered by
@@ -20,6 +19,7 @@ Example:
 ```text
 workspace/result/
 	manifest.json
+	users.xml
 	full-migration-wiki/
 		_shared/
 			default-images/
@@ -30,46 +30,117 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
-			invalid_attachments.log
-			invalid_blog_posts.log
-			invalid_page_templates.log
-			invalid_pages.log
+			log/
+				invalid_attachments.log
+				invalid_blog_posts.log
+				invalid_page_templates.log
+				invalid_pages.log
+				skipped_pages.log
 			page-talk.xml
 			pages.xml
 			templates.xml
-			users.xml
 		DEVOPS/
 			images/
 			blog-talk.xml
 			blogs.xml
 			files.xml
-			invalid_attachments.log
-			invalid_blog_posts.log
-			invalid_page_templates.log
-			invalid_pages.log
+			log/
+				invalid_attachments.log
+				invalid_blog_posts.log
+				invalid_page_templates.log
+				invalid_pages.log
+				skipped_pages.log
 			page-talk.xml
 			pages.xml
 			templates.xml
-			users.xml
 		categories.xml
 		deployment.txt
-		namespace_import_config.json
+		_config_file_extensions.json
+		_config_namespaces.json
 		wikiimport.sh
 ```
 
 The first-level directory is the target wiki name from the wiki mapping configuration.
 Inside it, each namespace used by that wiki gets its own namespace directory.
 
+## BlueSpice content-install package
+
+Set `config.use-content-install-package: true` to write importable content in a
+BlueSpice content-import layout. This is an alternative to the default
+per-wiki/per-namespace layout above; it does not change the default.
+
+The package is written to `workspace/result/wikis/<wiki-name>/`. Each target wiki
+has its own import directory, including a single target wiki named `w`.
+
+Each wiki import directory contains XML files directly, not namespace subdirectories.
+Namespace-specific filenames keep parallel workers' output distinct. For example:
+
+```text
+workspace/result/
+	manifest.json
+	users.xml
+	wikis/
+		w/
+			pages-NS_MAIN.xml
+			files-NS_MAIN.xml
+			images-NS_MAIN/<uploaded-file>
+			pages-default.xml
+			files-default.xml
+			default-images/<default-file>
+			_config_file_extensions.json
+			_log/NS_MAIN/skipped_pages.log
+			_invalid/NS_MAIN/invalid_pages.log
+			_invalid/NS_MAIN/invalid-contents-NS_MAIN.xml
+		marketing/
+			pages-Marketing.xml
+			templates-Marketing.xml
+			files-Marketing.xml
+			images-Marketing/<uploaded-file>
+			pages-default.xml
+			files-default.xml
+			default-images/<default-file>
+			_config_file_extensions.json
+			_log/Marketing/skipped_pages.log
+			_invalid/Marketing/invalid_attachments.log
+			_invalid/Marketing/invalid-contents-Marketing.xml
+```
+
+Default content is emitted once per wiki. File XML references binaries using paths
+relative to the XML file. XML files use no numeric suffix unless the configured
+`composer-page-per-xml-limit` actually splits that processor's output, in which
+case the split files receive ordered numeric suffixes.
+
+Namespace configuration (`_config_namespaces.json`) and deployment
+information (`deployment.txt`) are stored in
+`workspace/result/wikis/<wiki-name>/`. One
+`_config_file_extensions.json` is written per target wiki. It contains the
+`file_extensions` array also listed in the manifest and is JSON metadata, not an XML
+import file. One `users.xml` containing all migrated users is written at
+`workspace/result/users.xml` for the whole migration.
+Per-namespace skipped-page logs are stored below `_log/<namespace>/`, and invalid
+content reports and `invalid-contents-<namespace>.xml` are stored below
+`_invalid/<namespace>/`. These metadata files and directories do not use the
+importer's `page`, `image`, or `file` prefixes. `manifest.json` provides the single
+`package_import_script` entry, pointing to
+`workspace/result/import-content-install-package.sh`. Run that script from the
+BlueSpice container with `--wiki-root=/path/to/wiki-root`; the path must contain
+`maintenance/rebuildall.php`. It locates package files relative to itself, creates
+missing farm instances, configures target namespaces, imports the package once, then
+rebuilds each target wiki. The
+regular `wikiimport.sh` helper is not generated
+in this mode.
+
 ## Categories
 
-`<wiki-name>/categories.xml` contains one `Category:` page for every category that the
-pages, blog posts and attachments of the wiki's spaces use. Labels that sanitize to the
-same category name result in one page. The page text can be changed with the
-`compose-category-content` hook.
+In the default layout, `<wiki-name>/categories.xml` contains one `Category:` page for
+every category that the pages, blog posts and attachments of the wiki's spaces use.
+Package mode writes this as `categories-wiki.xml` in the wiki import directory. Labels
+that sanitize to the same category name result in one page. The page text can be
+changed with the `compose-category-content` hook.
 
 ## Wiki-scoped Defaults
 
-For wiki-based composition, default content is written once per wiki into the wiki-local
+In the default layout, default content is written once per wiki into the wiki-local
 `_shared` directory:
 
 ```text
@@ -92,7 +163,8 @@ wiki from the relevant space IDs.
 
 ## Namespace Content Inside a Wiki
 
-Each namespace directory below the wiki contains only namespace-local migration output:
+In the default layout, each namespace directory below the wiki contains only
+namespace-local migration output:
 
 ```text
 workspace/result/<wiki-name>/<namespace>/pages.xml
@@ -206,12 +278,20 @@ and the deployment scripts to run for that wiki, for example:
 }
 ```
 
+When `use-content-install-package` is enabled, the per-wiki `scripts` lists are
+replaced by one top-level `package_import_script` pointing to
+`./result/import-content-install-package.sh`. The script creates any missing farm
+instances, applies namespace configuration, imports the package once, then rebuilds
+all target wikis.
+
 ## Namespace Import Config
 
-`workspace/result/<wiki-name>/namespace_import_config.json` is written once per wiki and
-lists the MediaWiki namespace IDs to create for that wiki's import. Namespace IDs start at
-`3000` and increase in steps of `2` (`3000`, `3002`, `3004`, ...), assigned in the order
-namespaces were first encountered for that wiki.
+The namespace import configuration is written once per wiki and lists the MediaWiki
+namespace IDs to create for that wiki's import. It is stored at
+`workspace/result/<wiki-name>/_config_namespaces.json` in the default layout and
+`workspace/result/wikis/<wiki-name>/_config_namespaces.json` in package mode.
+Namespace IDs start at `3000` and increase in steps of `2` (`3000`, `3002`, `3004`, ...),
+assigned in the order namespaces were first encountered for that wiki.
 
 ```json
 {
@@ -239,14 +319,16 @@ namespaces were first encountered for that wiki.
 The target main namespace (`NS_MAIN`, i.e. a space mapped to an empty wiki namespace) does
 not need an import configuration entry and is always excluded. If a wiki ends up with no
 namespace left after excluding `NS_MAIN` (for example a single-space migration mapped
-entirely to the main namespace), `namespace_import_config.json` is not written at all for
+entirely to the main namespace), `_config_namespaces.json` is not written at all for
 that wiki.
 
 ## Import Helpers
 
 The composer also writes a shell helper script for importing generated output.
 
-- `wikiimport.sh` is written into wiki directories.
+- In the default layout, `wikiimport.sh` is written into wiki directories.
+- In content-install package mode, `import-content-install-package.sh` is written
+  into the result root and referenced from the manifest.
 
 Run the wiki import helper from a wiki directory; it knows about the wiki-local `_shared`
 directory and can import default pages and files before namespace-local content when

@@ -29,6 +29,29 @@ A helper script in `result/*/` automates the import steps from above:
 It handles split output as well, e.g. `pages-00000001.xml`,
 `pages-00000002.xml`, ...
 
+If `use-content-install-package` is enabled, use the generated
+`result/import-content-install-package.sh` instead. Pass the MediaWiki installation
+root, for example:
+
+```sh
+./result/import-content-install-package.sh --wiki-root=/path/to/wiki-root
+```
+
+The directory must contain `maintenance/rebuildall.php`. The script locates the package
+files relative to itself, applies namespace configurations, runs `import-contents` once
+for the complete package, and rebuilds each target wiki. For multi-wiki
+packages, it requires a farm-enabled image and creates any missing farm instances
+before applying namespace configuration.
+
+To preview the planned actions without creating wikis, configuring namespaces, importing
+content, or rebuilding indexes, add `--dry-run`:
+
+```sh
+./result/import-content-install-package.sh --wiki-root=/path/to/wiki-root --dry-run
+```
+
+The script prints the planned actions and exits without making wiki changes.
+
 **Options:**
 
 | Option | Description |
@@ -37,6 +60,7 @@ It handles split output as well, e.g. `pages-00000001.xml`,
 | `--src=PATH` | Wiki directory to import. Defaults to the directory the script is located in. |
 | `--add-default` | Also import `default-files*.xml` and `default-pages*.xml` from `_shared`. |
 | `--no-categories` | Do not import the category pages from `categories*.xml` in the wiki directory. |
+| `--dry-run` | Package helper only. Print planned actions without changing the wiki. |
 | `--dry` | Dry run. Only print the import commands so you can verify the paths. |
 | `--sfr=NAME` | MediaWiki wiki instance, forwarded to both import maintenance scripts. Omit it for the default wiki. |
 

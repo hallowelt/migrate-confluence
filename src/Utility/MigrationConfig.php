@@ -58,6 +58,13 @@ class MigrationConfig {
 	}
 
 	/**
+	 * Uses the BlueSpice content-install package layout for composed content.
+	 */
+	public function getUseContentInstallPackage(): bool {
+		return $this->get( 'use-content-install-package', false );
+	}
+
+	/**
 	 * @return array
 	 */
 	public function getComposerSkipNamespaces(): array {

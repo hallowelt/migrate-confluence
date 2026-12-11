@@ -7,12 +7,16 @@ use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISpaceIdsDependentProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
-use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\PageConstraintsXml;
 use Symfony\Component\Console\Output\Output;
 
 abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsDependentProcessor, ISubDirAware {
+
+	use DefaultStorageTrait;
+	use ContentInstallPackageStorageTrait;
 
 	/** @var bool */
 	protected bool $multiXmlOutputEnabled = false;
@@ -25,6 +29,8 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 
 	/** @var int */
 	protected int $outputXmlFile = 0;
+
+	private bool $contentInstallSplitOutputStarted = false;
 
 	/** @var string */
 	protected string $subDir = '';
@@ -104,13 +110,20 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 		string $wikiPageName, string $wikiText, string $timestamp = '',
 		string $username = '', string $model = '', string $format = '', array $slotData = []
 	): void {
+		if ( $this->multiXmlOutputEnabled && $this->migrationConfig->getUseContentInstallPackage()
+			&& $this->numOfRevisions >= $this->limit
+		) {
+			$this->writeOutputFile( true );
+			$this->numOfRevisions = 0;
+		}
+
 		$this->builder->addRevision(
 			$wikiPageName, $wikiText, $timestamp, $username, $model, $format, $slotData
 		);
 		$this->titlesInOutputFile[$wikiPageName] = true;
 		$this->numOfRevisions++;
 
-		if ( $this->multiXmlOutputEnabled ) {
+		if ( $this->multiXmlOutputEnabled && !$this->migrationConfig->getUseContentInstallPackage() ) {
 			if ( $this->numOfRevisions >= $this->limit ) {
 				$this->writeOutputFile();
 				$this->numOfRevisions = 0;
@@ -151,13 +164,21 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	/**
 	 * @return void
 	 */
-	protected function writeOutputFile(): void {
-		$name = $this->getOutputName();
+	protected function writeOutputFile( bool $isSplitFile = false ): void {
+		$name = $this->getStorageOutputName();
 
 		if ( $this->multiXmlOutputEnabled ) {
-			$this->outputXmlFile++;
-			$num = (string)$this->outputXmlFile;
-			$name .= '-' . str_pad( $num, 8, '0', STR_PAD_LEFT );
+			if ( !$this->migrationConfig->getUseContentInstallPackage() || $isSplitFile ) {
+				$this->contentInstallSplitOutputStarted = $this->contentInstallSplitOutputStarted || $isSplitFile;
+				$this->outputXmlFile++;
+			} elseif ( $this->contentInstallSplitOutputStarted ) {
+				$this->outputXmlFile++;
+			}
+
+			if ( !$this->migrationConfig->getUseContentInstallPackage() || $this->contentInstallSplitOutputStarted ) {
+				$num = (string)$this->outputXmlFile;
+				$name .= '-' . str_pad( $num, 8, '0', STR_PAD_LEFT );
+			}
 		}
 
 		$name .= '.xml';
@@ -201,11 +222,19 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	 * @return string
 	 */
 	private function getBasePath(): string {
-		$basePath = $this->dest . "/result/";
-		if ( $this->subDir !== '' ) {
-			$basePath .= $this->subDir . '/';
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			if ( $this->getOutputName() === 'invalid-contents' ) {
+				return $this->getContentInstallPackageInvalidBasePath( $this->dest, $this->subDir );
+			}
+			return $this->getContentInstallPackageBasePath( $this->dest, $this->subDir );
 		}
-		DirectoryHelper::ensure( $basePath );
-		return $basePath;
+		return $this->getDefaultStorageBasePath( $this->dest, $this->subDir );
+	}
+
+	private function getStorageOutputName(): string {
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageOutputName( $this->getOutputName(), $this->subDir );
+		}
+		return $this->getDefaultStorageOutputName( $this->getOutputName() );
 	}
 }

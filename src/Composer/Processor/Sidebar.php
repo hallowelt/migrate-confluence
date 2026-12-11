@@ -5,11 +5,15 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
-use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 
 class Sidebar implements IConfluenceComposerProcessor, ISubDirAware {
+
+	use DefaultStorageTrait;
+	use ContentInstallPackageStorageTrait;
 
 	/** @var string */
 	private string $subDir = '';
@@ -68,7 +72,11 @@ class Sidebar implements IConfluenceComposerProcessor, ISubDirAware {
 		);
 
 		$resultPath = $this->getBasePath();
-		$builder->buildAndSave( $resultPath . 'enhanced-sidebar.xml' );
+		$filename = 'enhanced-sidebar';
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			$filename = $this->getContentInstallPackageOutputName( $filename, $this->subDir );
+		}
+		$builder->buildAndSave( $resultPath . $filename . '.xml' );
 	}
 
 	/**
@@ -197,11 +205,9 @@ class Sidebar implements IConfluenceComposerProcessor, ISubDirAware {
 	 * @return string
 	 */
 	private function getBasePath(): string {
-		$basePath = $this->dest . "/result/";
-		if ( $this->subDir !== '' ) {
-			$basePath .= $this->subDir . '/';
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageBasePath( $this->dest, $this->subDir );
 		}
-		DirectoryHelper::ensure( $basePath );
-		return $basePath;
+		return $this->getDefaultStorageBasePath( $this->dest, $this->subDir );
 	}
 }

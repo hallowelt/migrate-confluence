@@ -27,6 +27,7 @@ config:
     ext-ns-file-repo-compat: true
     include-history: false
     composer-page-per-xml-limit: 100
+    use-content-install-package: false
     composer-skip-namespace:
         - ABC
     composer-skip-titles:
@@ -109,9 +110,47 @@ config:
     composer-page-per-xml-limit: 100
 ```
 
+### `use-content-install-package`
+
+* Type: bool
+* Default: `false`
+
+The per-wiki `_config_namespaces.json` and
+`_config_file_extensions.json` are generated in both storage modes:
+
+| Storage mode | Wiki metadata directory |
+| --- | --- |
+| Default | `workspace/result/<wiki-name>/` |
+| Content-install package | `workspace/result/wikis/<wiki-name>/` |
+
+`_config_namespaces.json` is omitted when the wiki has no non-main namespaces.
+The file-extension JSON is written even when the extension list is empty.
+One `users.xml` containing all migrated users is written at
+`workspace/result/users.xml`, outside the per-wiki directories.
+
+When `true`, compose writes a BlueSpice content import package to
+`workspace/result/wikis/<wiki-name>/`. XML files are kept at each wiki's import
+root, with the namespace included in each filename. Each namespace's file
+binaries are stored in its own `images-<namespace>/` directory. Numbered
+suffixes are used only when `composer-page-per-xml-limit` splits an XML file.
+Deployment information is stored at the wiki root.
+Skipped-page logs are kept below
+`_log/<namespace>/` and invalid content reports below `_invalid/<namespace>/`;
+the content importer ignores these metadata paths.
+
+The composer also writes `workspace/result/import-content-install-package.sh`
+to set up target namespaces, import the package once, and rebuild the target
+wikis. Run it with `--wiki-root=/path/to/wiki-root` to specify the target
+MediaWiki installation directory. The package is not generated unless this option
+is enabled.
+
 for a migration of 300 pages will split the output into three files:
 
 ```
+
+With `use-content-install-package: true`, the namespace remains in the filename and
+the number is added only when output is actually split, for example
+`pages-ABC-00000001.xml`.
 pages-000001.xml
 pages-000002.xml
 pages-000003.xml
