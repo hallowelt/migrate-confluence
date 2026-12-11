@@ -3,6 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor;
 
 use DOMElement;
+use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
@@ -129,8 +130,11 @@ class AttachmentsMacro extends StructuredMacroProcessorBase {
 		foreach ( $patterns as $pattern ) {
 			$regex = '/^(?:' . str_replace( '/', '\/', $pattern ) . ')$/u';
 			// Skip invalid expressions instead of failing the whole page
-			if ( preg_match( $regex, '' ) !== false ) {
+			// phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged -- probing validity
+			if ( @preg_match( $regex, '' ) !== false ) {
 				$regexes[] = $regex;
+			} else {
+				Log::notice( "Invalid attachments pattern '$pattern' on page '{$this->rawPageTitle}' ignored" );
 			}
 		}
 		if ( empty( $regexes ) ) {
