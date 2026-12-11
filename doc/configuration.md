@@ -5,7 +5,7 @@ The migration tool is controlled by two separate optional input files:
 * a **YAML config file** (`--config`), evaluated by `MigrationConfig`, that
   controls general migration behavior.
 * a **CSV wikis-config file** (`--wikis`), evaluated by `WikisConfig`, that
-  maps Confluence space keys to target wiki/namespace/root-page settings.
+  maps Confluence space keys to wiki, namespace and root page.
 
 The `--wikis` CSV is read once, during `analyze`, and persisted into the
 workspace DB. Later steps read it back from there,
@@ -35,6 +35,8 @@ config:
     create-sidebar: true
     profile: mediawiki
     csv-delimiter: ","
+    source-timezone: Europe/Berlin
+    hook-handler: hooks.php
     add-userinfo: false
     add-page-constraints: true
 ```
@@ -44,7 +46,7 @@ config:
 * Type: string
 * Default: `Main Page`
 
-Wiki title to use for the target wiki’s main page. This option allows import
+Wiki title to use for the main page of the wiki. This option allows import
 into internationalized MediaWiki installations, where the main page is not
 called `Main Page`.
 
@@ -68,10 +70,10 @@ page in addition to the categories derived from Confluence labels.
 * Type: bool
 * Default: `false`
 
-When `true`, restores the namespace prefix (e.g. `MyNamespace:`) on file
+When `true`, restores the namespace (e.g. `MyNamespace:`) on file
 titles that would otherwise have it flattened to a dash by filesystem-safe
 filename sanitization (`MyNamespace-file.png` -> `MyNamespace:file.png`).
-Enable this if the target wiki uses the [`ExtendedNamespaceFileRepo`
+Enable this if the wiki uses the [`ExtendedNamespaceFileRepo`
 extension](https://www.mediawiki.org/wiki/Extension:NSFileRepo) that expects
 namespaced file titles.
 
@@ -112,9 +114,9 @@ config:
 for a migration of 300 pages will split the output into three files:
 
 ```
-pages-000001.xml
-pages-000002.xml
-pages-000003.xml
+pages-00000001.xml
+pages-00000002.xml
+pages-00000003.xml
 ```
 
 ### `composer-skip-namespace`
@@ -163,11 +165,11 @@ spaces. Set to `false` to skip sidebar generation entirely. See
 * Default: `bluespice-galaxy`
 
 Selects the output profile, i.e. which converters/composers run,
-depending on the feature set of the target wiki. Supported values:
+depending on the feature set of the wiki. Supported values:
 
 * `bluespice-galaxy` - migrate into a BlueSpice Galaxy instance.
 * `mediawiki` - migrate into a stock MediaWiki instance with the
-  extension set documented in the project `README.md`.
+  extension set documented in [Importing the result](./how_to_import_the_result.md).
 
 See [`doc/output_profiles.md`](./output_profiles.md) for details.
 
@@ -184,7 +186,7 @@ is the comma as used as default by Excel.
 * Type: bool
 * Default: `false`
 
-Add the author information to migrated data. There are some things to consider,
+Add the author information to the import files. There are some things to consider,
 if you want to enable this feature.
 See [Add Revision Author Info](./how_to_add_author_info.md) for details.
 
@@ -216,15 +218,15 @@ option if it is not UTC. An invalid value aborts the analysis.
 
 ## Wikis-config CSV file (`--wikis`)
 
-The wikis-config CSV maps each Confluence space key to the target wiki's
+The wikis-config CSV maps each Confluence space key to a wiki,
 namespace and root page. It is used to determine, per Confluence
-space, the wiki namespace prefix, the root page other pages get nested under, and
+space, the namespace, the root page other pages get nested under, and
 the interwiki prefix used when a space is split into a separate wiki
 (`wiki-<wiki-name>`).
 
 Format rules:
 
-* Fields are separated by `,` (comma).
+* Fields are separated by the configured [`csv-delimiter`](#csv-delimiter) (default: `,`, comma).
 * One row per Confluence space.
 * An optional header row starting with `confluence-space-key` is ignored.
 * Lines starting with `#`, and empty lines, are ignored (comments).
@@ -249,9 +251,9 @@ Required. The Confluence space key as it appears in the export (e.g.
 
 ### `wiki-name`
 
-Required. Logical name of the target wiki this space belongs to. Multiple
+Required. Name of the wiki this space belongs to. Multiple
 space keys can share the same `wiki-name` to merge several Confluence
-spaces into one target wiki (see `MAR`/`ADV` above, both mapped to
+spaces into one wiki (see `MAR`/`ADV` above, both mapped to
 `marketing`). Also used to build the interwiki prefix `wiki-<wiki-name>`
 (lower-cased) that is used for interwiki-style page references between
 spaces mapped to different wikis.

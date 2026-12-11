@@ -1,14 +1,14 @@
-# Composer Output Structure
+# Structure of the Result
 
 The compose step turns converted workspace data into MediaWiki import XML files. All
 migrations are composed on a per-wiki basis by `ConfluenceComposer`, which creates one
-output directory per target wiki below `workspace/result`. Each wiki directory contains
+directory per wiki below `workspace/result`. Each wiki directory contains
 namespace directories and one `_shared` directory.
 
-If the migration configuration does not assign Confluence spaces to target wikis (no
-`--wikis` CSV supplied to `analyze`), all spaces are grouped under a single implicit wiki
-named `default`, so the output structure is identical to a migration with exactly one
-configured wiki.
+The wikis come from the wikis configuration (see
+[Configuration](./configuration.md#wikis-config-csv-file---wikis)). If you supply no
+`--wikis` CSV to `analyze`, defaults are created depending on the profile: one wiki per space
+for `bluespice-galaxy`, a single shared wiki `w` for `mediawiki`.
 
 The composer groups Confluence spaces by their target namespace. A namespace group can
 contain one or more Confluence space IDs. Default pages and default files are filtered by
@@ -30,10 +30,14 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
-			invalid_attachments.log
-			invalid_blog_posts.log
-			invalid_page_templates.log
-			invalid_pages.log
+			enhanced-sidebar.xml
+			invalid-contents.xml
+			log/
+				invalid_attachments.log
+				invalid_blog_posts.log
+				invalid_page_templates.log
+				invalid_pages.log
+				skipped_pages.log
 			page-talk.xml
 			pages.xml
 			templates.xml
@@ -43,21 +47,26 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
-			invalid_attachments.log
-			invalid_blog_posts.log
-			invalid_page_templates.log
-			invalid_pages.log
+			enhanced-sidebar.xml
+			invalid-contents.xml
+			log/
+				invalid_attachments.log
+				invalid_blog_posts.log
+				invalid_page_templates.log
+				invalid_pages.log
+				skipped_pages.log
 			page-talk.xml
 			pages.xml
 			templates.xml
 			users.xml
 		categories.xml
 		deployment.txt
+		enhanced-sidebar.xml
 		namespace_import_config.json
 		wikiimport.sh
 ```
 
-The first-level directory is the target wiki name from the wiki mapping configuration.
+The first-level directory is the wiki name from the wikis CSV file.
 Inside it, each namespace used by that wiki gets its own namespace directory.
 
 ## Categories
@@ -92,7 +101,10 @@ wiki from the relevant space IDs.
 
 ## Namespace Content Inside a Wiki
 
-Each namespace directory below the wiki contains only namespace-local migration output:
+Each namespace directory below the wiki contains only namespace-local migration output.
+`invalid-contents.xml` holds pages that are too large (see [Behavior](./behavior.md#overly-large-pages)),
+`users.xml` only provides user data and cannot be imported, and `log/` holds the logs of the
+compose step:
 
 ```text
 workspace/result/<wiki-name>/<namespace>/pages.xml
@@ -100,6 +112,10 @@ workspace/result/<wiki-name>/<namespace>/files.xml
 workspace/result/<wiki-name>/<namespace>/images/
 workspace/result/<wiki-name>/<namespace>/blogs.xml
 workspace/result/<wiki-name>/<namespace>/templates.xml
+workspace/result/<wiki-name>/<namespace>/enhanced-sidebar.xml
+workspace/result/<wiki-name>/<namespace>/invalid-contents.xml
+workspace/result/<wiki-name>/<namespace>/users.xml
+workspace/result/<wiki-name>/<namespace>/log/
 workspace/result/<wiki-name>/<namespace>/page-talk.xml
 workspace/result/<wiki-name>/<namespace>/blog-talk.xml
 ```
@@ -184,8 +200,9 @@ workspace/result/<wiki-name>/_shared/default-images/<filename>
 ## Manifest
 
 `workspace/result/manifest.json` is written once per migration (not once per wiki). It
-lists every target wiki produced by the migration, the file extensions encountered in it,
-and the deployment scripts to run for that wiki, for example:
+lists every wiki produced by the migration, the file extensions encountered in it,
+and the deployment scripts to run for that wiki, for example (the namespace import script is
+only present if the wiki has namespaces besides `NS_MAIN`, see below):
 
 ```json
 {
@@ -197,6 +214,7 @@ and the deployment scripts to run for that wiki, for example:
                 "sfr": "full-migration-wiki",
                 "file_extensions": ["pdf", "png"],
                 "scripts": [
+                    "php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/ImportNamespaces.php --json ./result/full-migration-wiki/namespace_import_config.json",
                     "./result/full-migration-wiki/wikiimport.sh --sfr=full-migration-wiki --add-default",
                     "php /app/bluespice/w/maintenance/rebuildall.php --sfr=full-migration-wiki"
                 ]
@@ -209,9 +227,10 @@ and the deployment scripts to run for that wiki, for example:
 ## Namespace Import Config
 
 `workspace/result/<wiki-name>/namespace_import_config.json` is written once per wiki and
-lists the MediaWiki namespace IDs to create for that wiki's import. Namespace IDs start at
-`3000` and increase in steps of `2` (`3000`, `3002`, `3004`, ...), assigned in the order
-namespaces were first encountered for that wiki.
+lists the MediaWiki namespace IDs to create for that wiki's import. Every namespace gets
+two entries: the namespace itself and its talk namespace (`<name>_talk`) with the next ID.
+IDs start at `3000` and increase in steps of `2` (`3000`/`3001`, `3002`/`3003`, ...),
+assigned in the order namespaces were first encountered for that wiki.
 
 ```json
 {
@@ -224,6 +243,15 @@ namespaces were first encountered for that wiki.
         "smw": true,
         "commentstreams": true
     },
+    "3001": {
+        "name": "CON_talk",
+        "subpages": true,
+        "content": false,
+        "pagetemplates": false,
+        "visualeditor": false,
+        "smw": false,
+        "commentstreams": false
+    },
     "3002": {
         "name": "DEVOPS",
         "subpages": true,
@@ -232,6 +260,15 @@ namespaces were first encountered for that wiki.
         "visualeditor": true,
         "smw": true,
         "commentstreams": true
+    },
+    "3003": {
+        "name": "DEVOPS_talk",
+        "subpages": true,
+        "content": false,
+        "pagetemplates": false,
+        "visualeditor": false,
+        "smw": false,
+        "commentstreams": false
     }
 }
 ```
@@ -247,6 +284,7 @@ that wiki.
 The composer also writes a shell helper script for importing generated output.
 
 - `wikiimport.sh` is written into wiki directories.
+- `deployment.txt` lists the namespaces and file extensions a wiki needs before the import.
 
 Run the wiki import helper from a wiki directory; it knows about the wiki-local `_shared`
 directory and can import default pages and files before namespace-local content when

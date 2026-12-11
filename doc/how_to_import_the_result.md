@@ -1,114 +1,119 @@
-# Importing the Migrated Data
+# Importing the Result
 
-You converted your data by [running the migration tool](./usage.md). Now it’s time to reap
-the harvest and import the content into your MediaWiki instance.
+You converted your data by [running the migration tool](./usage.md). Now you import the
+result into your MediaWiki instance. You can use the helper script `wikiimport.sh`, which
+the tool puts into the result, or run the import commands yourself.
 
-The migration tool adds a helper script for the import. You can choose to use it or issue the
-commands yourself for maximum control. We describe both processes below.
+## Before you start
 
-> **Note:** For the file import you need the extension [BlueSpiceDistributionConnector](https://www.mediawiki.org/wiki/Extension:DistributionConnector) with minimum version 5.1.9 or 5.2.5 installed. See your wiki’s [Special:Version](https://en.wiki5.bluespice.com/wiki/Special:Version) page to check the requirement.
+> **Warning:** Make a backup of your wiki first. The import overwrites existing pages
+> with the same title, see the [notes](#additional-notes) at the end of this page.
 
-## Manual Import
+1. Install the MediaWiki extensions listed under
+   [Required MediaWiki extensions](#required-mediawiki-extensions) at the end of this page.
+   For the import of files you need
+   [BlueSpiceDistributionConnector](https://www.mediawiki.org/wiki/Extension:DistributionConnector)
+   in version 5.1.9 or 5.2.5 (or newer). Check your wiki's `Special:Version` page.
+2. Copy the result directory (`workspace/result` of your migration) to the server that runs
+   your wiki. Pick a path with enough free space for the attachments, e.g. `/srv/result`. The
+   examples below use `/srv/result/MyWiki`, where `MyWiki` is one of your wiki directories.
+3. Open the file `deployment.txt` in your wiki directory. It lists the **namespaces** and
+   **file extensions** that the migrated content needs. Create the namespaces and add the
+   file extensions to
+   [`$wgFileExtensions`](https://www.mediawiki.org/wiki/Manual:$wgFileExtensions).
+4. Run the import on the server, as a user who may write to the wiki, with PHP on the
+   command line available.
 
-1. Copy the directory `workspace/result` directory (e.g. `/tmp/confluence/workspace/result/`) to your target wiki server (e.g. `/tmp/result`)
-2. Go to your MediaWiki installation directory. This is the folder that contains the `index.php` file and the folders `maintenance` and `extensions`.
-3. Make sure you have the target namespaces set up properly. See the files `result/*/deployment.txt` for a list of required namespaces.
-4. Make sure [`$wgFileExtensions`](https://www.mediawiki.org/wiki/Manual:$wgFileExtensions) is set up properly. Again, see `result/*/deployment.txt` for reference.
-5. Use `php extensions/BlueSpiceDistributionConnector/maintenance/importFiles.php --src=/tmp/result/files.xml` to first import all attachment files and images
-6. Use `php maintenance/importDump.php /tmp/result/pages.xml` to import the actual pages. Use the same command to import `blogs.xml`, `page-talk.xml`, `blog-talk.xml`, `templates.xml`, and all other `*.xml` files **apart from** `user.xml`. This file can not be imported and is just for making user data available.
+## What is in the result
 
-## Import with helper scripts
+```text
+result/
+    <wiki-name>/              one directory per wiki
+        deployment.txt        namespaces and file extensions to set up
+        wikiimport.sh         the import script
+        categories.xml        the category pages of the wiki
+        enhanced-sidebar.xml  the sidebar of the wiki
+        _shared/              templates, pages and images that the content relies on (optional)
+        <namespace>/          one directory per MediaWiki namespace, NS_MAIN for normal pages
+            files.xml, templates.xml, pages.xml, page-talk.xml,
+            blogs.xml, blog-talk.xml, enhanced-sidebar.xml, ...
+```
 
-> **Note:** For a detailed description of the composer modes and their output directory
-> layout, see [Composer Output Structure](./composer_output_structure.md).
+If you migrated into several wikis, you get one `<wiki-name>` directory for each, and you
+import each of them separately, with the matching `--wiki-root`/`--sfr` for its wiki. Large exports are split into numbered files, e.g.
+`pages-00000001.xml`. The import handles those as well.
 
-A helper script in `result/*/` automates the import steps from above:
+The file `users.xml` only makes user data available and cannot be imported.
+See [Structure of the Result](./composer_output_structure.md) for all details.
 
-* `wikiimport.sh` imports all namespace directories of one wiki.
+## Import with `wikiimport.sh`
 
-It handles split output as well, e.g. `pages-00000001.xml`,
-`pages-00000002.xml`, ...
+Run the script once per wiki directory. Try it with `--dry` first. It only prints the
+commands that it would run, so you can check the paths:
 
-**Options:**
+```bash
+cd /srv/result/MyWiki
+./wikiimport.sh --wiki-root=/var/www/mediawiki --add-default --dry
+```
+
+The script lives in the wiki directory, so `--src` is not needed. The output should be a list of
+`php` commands with paths that exist. A clean dry run does not check your extensions and
+namespaces, so do step 1 and 3 above anyway. Then run the same command without `--dry`.
 
 | Option | Description |
 | --- | --- |
-| `--wiki-root=PATH` | Required. Path to the MediaWiki root directory. |
-| `--src=PATH` | Wiki directory to import. Defaults to the directory the script is located in. |
-| `--add-default` | Also import `default-files*.xml` and `default-pages*.xml` from `_shared`. |
-| `--no-categories` | Do not import the category pages from `categories*.xml` in the wiki directory. |
-| `--dry` | Dry run. Only print the import commands so you can verify the paths. |
-| `--sfr=NAME` | MediaWiki wiki instance, forwarded to both import maintenance scripts. Omit it for the default wiki. |
+| `--wiki-root=PATH` | Required. The MediaWiki directory, i.e. the one that contains `index.php`. |
+| `--src=PATH` | The wiki directory to import. Default: the directory of the script. |
+| `--add-default` | Also import the default pages and files from `_shared`. Recommended. |
+| `--sfr=NAME` | Only for a wiki farm, i.e. one MediaWiki installation that serves several wikis: the name of the wiki. Omit it if unsure. |
+| `--no-categories` | Do not import the category pages. |
+| `--mode=MODE` | What to import: `all` (default), `no-files` (everything except attachments) or `files-only` (only attachments). `--no-files` and `--files-only` are shortcuts. |
+| `--dry` | Only print the commands. |
 
-Import order per namespace directory:
+The script imports each namespace directory in this order and skips groups that do not
+exist: default files, default pages (the two defaults only with `--add-default`), `files`,
+`templates`, `pages`, `page-talk`, `blogs`, `blog-talk` and `enhanced-sidebar`
+(the sidebar that reflects your Confluence space navigation). Afterwards it imports
+`categories.xml` and the wiki-wide `enhanced-sidebar.xml`.
 
-1. `default-files*.xml` (only with `--add-default`)
-2. `default-pages*.xml` (only with `--add-default`)
-3. `files*.xml`
-4. `templates*.xml`
-5. `pages*.xml`
-6. `page-talk*.xml`
-7. `blogs*.xml`
-8. `blog-talk*.xml`
-9. `enhanced-sidebar*.xml`, containing the `MediaWiki:Sidebar.json` page for a sidebar that reflects the Confluence space navigation
+For a first test without the (large) attachments, use `--mode=no-files`. Import them later
+with `--mode=files-only`.
 
-After all namespace directories, the wiki-wide `categories*.xml` is imported (one
-`Category:` page per category in use, unless `--no-categories` is given or the mode is `files-only`).
-The text of these pages can be changed with the `compose-category-content` hook.
+## Import manually
 
-Only `pages*.xml` is mandatory, all other groups are skipped with a note when
-they are missing. `user.xml` is intentionally ignored.
+Go to your MediaWiki directory and run the commands below. Files are imported with
+`importFiles.php`, everything else with `importDump.php`. The option `--no-updates` makes
+the page import faster; the search and link tables are rebuilt at the end.
 
-### wikiimport.sh
-
-Expects the wiki based composer output:
-
-```bash
-result/<wiki-name>/<namespace>/{files,templates,pages,page-talk,blogs,blog-talk}.xml
-result/<wiki-name>/_shared/{default-files,default-pages}.xml
-result/<wiki-name>/_shared/default-images/*
-```
-
-`--src` points to the wiki directory, every namespace directory inside it is
-imported and the `_shared` data is imported once per wiki:
+1. `_shared` (if present): `default-files.xml` with `importFiles.php`, then `default-pages.xml`
+   with `importDump.php`.
+2. Each namespace directory, in this order: `files.xml` with `importFiles.php`, then
+   `templates.xml`, `pages.xml`, `page-talk.xml`, `blogs.xml`, `blog-talk.xml` and
+   `enhanced-sidebar.xml` with `importDump.php`.
+3. `categories.xml` and the wiki-wide `enhanced-sidebar.xml` with `importDump.php`.
 
 ```bash
-wikiimport.sh --wiki-root=/tmp/mediawiki --src=/tmp/result/MyWiki --sfr=MyWiki --add-default
+php extensions/BlueSpiceDistributionConnector/maintenance/importFiles.php --src=/srv/result/MyWiki/NS_MAIN/files.xml
+php maintenance/importDump.php --no-updates /srv/result/MyWiki/NS_MAIN/pages.xml
 ```
 
-`wikiimport.sh` additionally supports `--mode=all|no-files|files-only` (default: `all`),
-to choose which XML groups are imported:
+If a file is split (`pages-00000001.xml`, `pages-00000002.xml`, ...), import all parts in
+numeric order. Keep the folder structure when you copy the result: the attachments are in
+`images` folders next to the XML files. On a wiki farm, add `--sfr=NAME` to both commands.
 
-| Mode | Description |
-| --- | --- |
-| `all` (default) | Import everything, including file/media attachments. |
-| `no-files` | Import everything **except** file/media attachments: skips `files*.xml` and `_shared/default-files*.xml`. |
-| `files-only` | Import **only** file/media attachments: `files*.xml` and `_shared/default-files*.xml`. |
+## After the import
 
-`--no-files` and `--files-only` are shortcuts for `--mode=no-files` and `--mode=files-only`.
-
-```bash
-wikiimport.sh --wiki-root=/tmp/mediawiki --src=/tmp/result/MyWiki --sfr=MyWiki --add-default --files-only
-```
-
-If `--add-default` is used but no `_shared` directory exists, the script prints
-a warning and continues.
-
-## Final Touches after the Import
-
-Whether you use the manual or the script method, you should now run
-`php maintenance/rebuildall.php` and update your MediaWiki search index afterwards.
-
-You can now [evaluate the migration result](./how_to_evaluate_the_result.md).
+Run `php maintenance/rebuildall.php` (this can take hours on a large wiki) and update your
+search index, e.g. the ElasticSearch index on BlueSpice. The import does not do this for you. Then [evaluate the migration result](./how_to_evaluate_the_result.md).
 
 ## Additional Notes
 
 ### Included MediaWiki wikitext templates
 
-The import will create MediaWiki templates in the target wiki, e.g. pages named `Template:Note` etc.
+The import will create MediaWiki templates in the wiki, e.g. pages named `Template:Note` etc.
 Be aware that those pages **will be overwritten** during the import, if they already exist.
 
-Templates are added to the import data set only if the migration tool comes across a feature (macro, layout, ...) in the export that needs them.
+Templates are added to the import files only if the migration tool comes across a feature (macro, layout, ...) in the export that needs them.
 
 ### Included upload files
 The migrate-confluence tool may add default files if they are required (e.g. in wiki templates).
@@ -131,7 +136,7 @@ Confluence pages that contain Jira macros are converted to use MediaWiki [interw
 Add both entries to the `interwiki` table of your MediaWiki database, or configure them via [`$wgExtraInterlanguageLinkPrefixes`](https://www.mediawiki.org/wiki/Manual:$wgExtraInterlanguageLinkPrefixes) and the interwiki cache. Replace `https://jira.example.com` with the base URL of your Jira instance.
 
 ### Required MediaWiki extensions
-The output generated by the tool contains certain elements that need additonal extensions to be enabled.
+The output generated by the tool contains certain elements that need additional extensions to be enabled.
 
 1. [TemplateStyles](https://www.mediawiki.org/wiki/Extension:TemplateStyles)
 2. [ParserFunctions](https://www.mediawiki.org/wiki/Extension:ParserFunctions)
@@ -143,8 +148,8 @@ The output generated by the tool contains certain elements that need additonal e
 8. [HeaderTabs](https://www.mediawiki.org/wiki/Extension:HeaderTabs)
 9. [SubPageList](https://www.mediawiki.org/wiki/Extension:SubPageList)
 10. [TableTools](https://www.mediawiki.org/wiki/Extension:TableTools)
-10. [SimpleCharts](https://www.mediawiki.org/wiki/Extension:SimpleCharts)
-11. [PageConstraints](https://github.com/BlueSpice-Wiki/mediawiki-extensions-PageConstraints): applies the Confluence page restrictions, see [Apply page restrictions](./how_to_apply_page_constraints.md). Without it, every page is open to everyone.
+11. [SimpleCharts](https://www.mediawiki.org/wiki/Extension:SimpleCharts)
+12. [PageConstraints](https://github.com/BlueSpice-Wiki/mediawiki-extensions-PageConstraints): applies the Confluence page restrictions, see [Apply page restrictions](./how_to_apply_page_constraints.md). Without it, every page is open to everyone.
 
 ### Recommended MediaWiki extensions
 These extensions are not strictly required but are recommended for full compatibility with the migrated content.

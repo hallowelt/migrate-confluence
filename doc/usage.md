@@ -12,7 +12,7 @@ Docker image, this requirement is automatically fulfilled.
 
 Migration is a four-step process:
 
-1. Analyze the import data and read the `entities.xml` file of the Confluence input folder. Store the data into `workspace.sqlite` in the Wiki output folder.
+1. Analyze the export: read the `entities.xml` files in the input folder and store the data in `workspace.sqlite` in the workspace.
 2. Extract data from one place to another, so that the next steps can seemlessly run.
 3. Convert the pages one by one from Confluence-flavored HTML to Wiki text. This step runs Pandoc.
 4. Compose the converted data into XML files that MediaWiki can easily import.
@@ -22,22 +22,34 @@ For this documentation we assume an XML export in `/tmp/confluence/input` as sug
 
 ## Migrate the contents
 
-1. Create the "workspace" directory for the processed data:
+1. Create the workspace for the processed data:
     ```bash
     mkdir /tmp/confluence/workspace
     ```
-2. From the main directory (e.g. `/tmp/confluence`), run the migration commands
+2. From the folder that contains the input folder and the workspace (e.g. `/tmp/confluence`), run the migration commands
 	1. Run
 
 		```bash
-		docker run --rm -v $(pwd):/data bluespice/migrate-confluence:latest analyze --src=/data/input --dest=/data/workspace
+		docker run --rm \
+		  --user "$(id -u):$(id -g)" \
+		  -v $(pwd):/data \
+		  bluespice/migrate-confluence:latest \
+		  analyze \
+		  --src=/data/input \
+		  --dest=/data/workspace
 		```
 
-		to analyze and read the exported data. This creates an SQLite database `workspace/workspace.sqlite`, where you can check and, if needed, post-process the data before running the next steps.
+		to analyze and read the exported data. (If you use a wikis, user or group mapping file, see [Configuration](./configuration.md) and [Add Revision Author Info](./how_to_add_author_info.md); pass them with `--wikis`, `--usermap` and `--groupmap` here.) This creates an SQLite database `workspace/workspace.sqlite`, where you can check and, if needed, post-process the data before running the next steps.
 	2. Run
 
 	    ```bash
-		docker run --rm -v $(pwd):/data bluespice/migrate-confluence:latest extract --src=/data/input --dest=/data/workspace
+		docker run --rm \
+		  --user "$(id -u):$(id -g)" \
+		  -v $(pwd):/data \
+		  bluespice/migrate-confluence:latest \
+		  extract \
+		  --src=/data/input \
+		  --dest=/data/workspace
 		```
 
 		to prepare all contents, like page contents, attachments and images for the conversion step. In this step the future wiki titles of pages, blog posts and attachments are created.
@@ -45,23 +57,35 @@ For this documentation we assume an XML export in `/tmp/confluence/input` as sug
 	4. Run
 
 	    ```bash
-		docker run --rm -v $(pwd):/data bluespice/migrate-confluence:latest convert --src=/data/workspace --dest=/data/workspace
+		docker run --rm \
+		  --user "$(id -u):$(id -g)" \
+		  -v $(pwd):/data \
+		  bluespice/migrate-confluence:latest \
+		  convert \
+		  --src=/data/workspace \
+		  --dest=/data/workspace
 		```
 
-		(yes, `--src=/data/workspace/` ) to convert the wikipage contents from Confluence Storage XML to MediaWiki WikiText. For large spaces, see [Parallel convert](#parallel-convert) below.
+		(yes, `--src=/data/workspace/` ) to convert the wikipage contents from Confluence Storage XML to MediaWiki WikiText. For large spaces, see [Parallel processing](#parallel-processing) below.
 	5. Check database tables `logging`, `body_contents`, `page_template_contents`
-	5. Run
+	6. Run
 
 		```bash
-		docker run --rm -v $(pwd):/data bluespice/migrate-confluence:latest compose --src=/data/workspace --dest=/data/workspace
+		docker run --rm \
+		  --user "$(id -u):$(id -g)" \
+		  -v $(pwd):/data \
+		  bluespice/migrate-confluence:latest \
+		  compose \
+		  --src=/data/workspace \
+		  --dest=/data/workspace
 		```
 
 		(yes, `--src=/data/workspace/` ) to create importable data
-	6. Check the log files in workspace directory for errors, especially the `skipped_pages.log`. Pages logged in this file are not part of the mediawiki import data.
+	7. Check the log files in `workspace/result/<wiki-name>/<namespace>/log/` for errors, especially the `skipped_pages.log`. Pages logged in this file are not part of the import files.
 
 Important: If you re-run the scripts you will need to clean up the "workspace" directory!
 
-The folder `/tmp/confluence/workspace/results` contains the finished migrated data ready for
+The folder `/tmp/confluence/workspace/result` contains the finished result, ready for
 [import into MediaWiki](./how_to_import_the_result.md).
 
 ## Configuration
@@ -87,13 +111,18 @@ If you want to retain the author information, you can provide settings to the
 tool. There are some caveats, though.
 See [Add Revision Author Info](./how_to_add_author_info.md) for details.
 
-## Parallel convert
+## Parallel processing
 
-For large Confluence spaces the `convert` step can be slow. You can speed it up by running multiple worker processes in parallel using the `--workers` option.
+For large Confluence spaces the `analyze`, `convert` and `compose` steps can be slow. You can speed it up by running multiple worker processes in parallel using the `--workers` option, e.g. for `convert`:
 
 ```bash
-docker run --rm -v $(pwd):/data bluespice/migrate-confluence:latest convert \
-  --src=/data/workspace --dest=/data/workspace \
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v $(pwd):/data \
+  bluespice/migrate-confluence:latest \
+  convert \
+  --src=/data/workspace \
+  --dest=/data/workspace \
   --workers=4
 ```
 
