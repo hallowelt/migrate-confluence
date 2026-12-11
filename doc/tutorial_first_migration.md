@@ -11,40 +11,42 @@ has the details.
 ## What you need
 
 * [Docker](https://docs.docker.com/get-docker/) on your computer.
-* Access to a Confluence space. Choose a **small** one with only a handful of
-  pages, so that everything runs in seconds.
+* Access to a Confluence space. Use a **small** one with about five pages,
+  so that everything runs in seconds.
 
 ## 1. Export the space
 
-Export your space as XML and unpack it to `/tmp/confluence/input`:
+Export your space as XML (see below), copy the ZIP file to
+`/tmp/confluence/` and unpack it to `/tmp/confluence/input`:
 
 ```bash
-mkdir -p /tmp/confluence/input
 cd /tmp/confluence
+mkdir -p input
 unzip Confluence-export.zip -d input
 ```
 
-If you are unsure how to get the export, follow
-[Exporting spaces from Confluence](./how_to_export_confluence_spaces.md).
+How to get the export: [Exporting spaces from Confluence](./how_to_export_confluence_spaces.md).
 
-Check that the input folder contains the file `entities.xml`:
+Check the input folder:
 
 ```bash
 ls /tmp/confluence/input
 ```
 
+You see `attachments`, `entities.xml` and `exportDescriptor.properties`.
+
 ## 2. Run the four steps
 
-Create the workspace and run the four steps one after the other. Always start
-them from `/tmp/confluence`:
+Create the workspace and run the four steps one after the other. Run them in
+`/tmp/confluence`, because `$(pwd)` is mounted into the container:
 
 ```bash
 cd /tmp/confluence
-mkdir workspace
+mkdir -p workspace
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
-  -v $(pwd):/data \
+  -v "$(pwd):/data" \
   bluespice/migrate-confluence:latest \
   analyze \
   --src=/data/input \
@@ -52,7 +54,7 @@ docker run --rm \
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
-  -v $(pwd):/data \
+  -v "$(pwd):/data" \
   bluespice/migrate-confluence:latest \
   extract \
   --src=/data/input \
@@ -60,7 +62,7 @@ docker run --rm \
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
-  -v $(pwd):/data \
+  -v "$(pwd):/data" \
   bluespice/migrate-confluence:latest \
   convert \
   --src=/data/workspace \
@@ -68,7 +70,7 @@ docker run --rm \
 
 docker run --rm \
   --user "$(id -u):$(id -g)" \
-  -v $(pwd):/data \
+  -v "$(pwd):/data" \
   bluespice/migrate-confluence:latest \
   compose \
   --src=/data/workspace \
@@ -94,11 +96,11 @@ The result is in `/tmp/confluence/workspace/result`:
 ls /tmp/confluence/workspace/result
 ```
 
-You see one folder per wiki. Open it and look around:
+You see the file `manifest.json` and one folder per wiki, called
+`<wiki-name>`. Inside that folder:
 
-* One folder per namespace. Its file `pages.xml` contains your pages as an
-  import file.
-* `categories.xml` contains the category pages.
+* `<namespace>/pages.xml` is an import file with your pages.
+* `categories.xml` is an import file with the category pages of the whole wiki.
 * `wikiimport.sh` is the script that imports all of this into a wiki.
 
 Open one import file in a text editor. You find your page titles and the
@@ -107,7 +109,7 @@ for a description of every file.
 
 ## 4. Check what went wrong
 
-Open the folder `log/` inside the namespace folder. The file `skipped_pages.log`
+Open `workspace/result/<wiki-name>/<namespace>/log/skipped_pages.log`. It
 lists pages that the tool could not migrate. For a small, simple space this
 file should be empty or missing.
 
