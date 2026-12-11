@@ -3,7 +3,8 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
@@ -19,7 +20,8 @@ class PanelMacroTest extends ProcessorTestCase {
 		$dom->loadXML( $xml );
 
 		$placeholderManager = new PlaceholderManager();
-		( new PanelMacro( $placeholderManager ) )->process( $dom );
+		( new PanelMacro( ConversionContextTestFactory::fromProcessorArguments( $placeholderManager ) ) )
+			->process( $dom );
 
 		return $placeholderManager->replacePlaceholders( $dom->saveXML( $dom->documentElement ) );
 	}
@@ -29,7 +31,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::doProcessMacro
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::doProcessMacro
 	 */
 	public function testRichBodyContentIsKeptBetweenCardTags(): void {
 		$actual = $this->convert(
@@ -49,7 +51,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::doProcessMacro
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::doProcessMacro
 	 */
 	public function testMissingRichBodyProducesEmptyCard(): void {
 		$actual = $this->convert( self::param( 'title', 'T' ), '' );
@@ -61,7 +63,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::doProcessMacro
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::doProcessMacro
 	 */
 	public function testMissingPanelIconTextOmitsIcon(): void {
 		$actual = $this->convert( self::param( 'title', 'T' ) );
@@ -70,7 +72,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::getIcon
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::getIcon
 	 */
 	public function testPanelIconTextShortNameIsMappedToEmoji(): void {
 		$actual = $this->convert( self::param( 'panelIconText', ':smile:' ) );
@@ -83,7 +85,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::getIcon
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::getIcon
 	 */
 	public function testPanelIconTextEmojiIsKeptUnchanged(): void {
 		$actual = $this->convert( self::param( 'panelIconText', '🚀' ) );
@@ -92,7 +94,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::getIcon
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::getIcon
 	 */
 	public function testPanelIconTextUnknownShortNameIsKeptUnchanged(): void {
 		$actual = $this->convert( self::param( 'panelIconText', ':no_such_emoji_xyz:' ) );
@@ -112,7 +114,7 @@ class PanelMacroTest extends ProcessorTestCase {
 
 	/**
 	 * @dataProvider provideBgColors
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::getBgColor
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::getBgColor
 	 */
 	public function testBgColor( string $input, string $expected ): void {
 		$actual = $this->convert( self::param( 'bgColor', $input ) );
@@ -124,7 +126,7 @@ class PanelMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\PanelMacro::doProcessMacro
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\PanelMacro::doProcessMacro
 	 */
 	public function testMissingBgColorOmitsStyle(): void {
 		$actual = $this->convert( self::param( 'title', 'T' ) );

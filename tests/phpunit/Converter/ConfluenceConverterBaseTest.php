@@ -2,9 +2,13 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Converter;
 
+use DOMDocument;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\IProcessor;
+use HalloWelt\MigrateConfluence\Converter\ProcessorFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
@@ -212,22 +216,111 @@ class ConfluenceConverterBaseTest extends TestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::getProcessors
-	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::getDefaultProcessors
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::processMacroNodesRecursively
 	 */
-	public function testGetProcessorsDefaultsToDefaultProcessors(): void {
+	public function testMacroProcessorsRunChildFirstAndHandleEveryOccurrence(): void {
 		$converter = $this->newConverter();
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<root xmlns:ac="urn:ac">'
+			. '<ac:structured-macro ac:name="outer"><ac:rich-text-body>'
+			. '<ac:structured-macro ac:name="inner"/>'
+			. '</ac:rich-text-body></ac:structured-macro>'
+			. '<ac:structured-macro ac:name="inner"/>'
+			. '</root>'
+		);
+		$state = (object)[ 'calls' => [], 'outerSawConvertedChild' => false ];
+		$processors = [];
+		foreach ( [ 'inner', 'outer' ] as $macroName ) {
+			$processors[$macroName] = new class ( $macroName, $state ) implements IProcessor {
+				public function __construct( private string $macroName, private object $state ) {
+				}
+
+				public function process( DOMDocument $dom ): void {
+					$macros = [];
+					foreach ( $dom->getElementsByTagName( 'structured-macro' ) as $macro ) {
+						if ( $macro->getAttribute( 'ac:name' ) === $this->macroName ) {
+							$macros[] = $macro;
+						}
+					}
+
+					foreach ( $macros as $macro ) {
+						$this->state->calls[] = $this->macroName;
+						$replacementName = 'converted-' . $this->macroName;
+						$replacement = $dom->createElement( $replacementName );
+						if ( $this->macroName === 'outer' ) {
+							$this->state->outerSawConvertedChild =
+								$macro->getElementsByTagName( 'converted-inner' )->length > 0;
+						}
+						while ( $macro->firstChild !== null ) {
+							$replacement->appendChild( $macro->firstChild );
+						}
+						$macro->parentNode->replaceChild( $replacement, $macro );
+					}
+				}
+			};
+		}
+
+		( new ReflectionMethod( ConfluenceConverterBase::class, 'processMacroNodesRecursively' ) )
+			->invoke( $converter, $dom, $processors );
+
+		$this->assertSame( [ 'inner', 'outer', 'inner' ], $state->calls );
+		$this->assertTrue( $state->outerSawConvertedChild );
+		$this->assertSame( 1, $dom->getElementsByTagName( 'converted-outer' )->length );
+		$this->assertSame( 2, $dom->getElementsByTagName( 'converted-inner' )->length );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::runMacroProcessors
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::runHTMLProcessors
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProcessorsForMacro
+	 */
+	public function testHTMLProcessorsRunAfterMacroConversion(): void {
+		$macroProcessor = new class implements IProcessor {
+			public const MACRO_NAME = 'fixture-time';
+
+			public function process( DOMDocument $dom ): void {
+				$macro = $dom->getElementsByTagName( 'structured-macro' )->item( 0 );
+				$time = $dom->createElement( 'time', 'visible time' );
+				$time->setAttribute( 'datetime', '2024-01-02T03:04:05Z' );
+				$macro->parentNode->replaceChild( $time, $macro );
+			}
+		};
+
+		$processorFactory = new class ( $macroProcessor ) extends ProcessorFactory {
+			public function __construct( private IProcessor $macroProcessor ) {
+			}
+
+			protected function getProfileMacroProcessors( ConversionContext $context ): array {
+				return [ $this->macroProcessor ];
+			}
+		};
+		$converter = new class ( [], $this->createMock( Workspace::class ), $processorFactory )
+			extends ConfluenceConverterBase {
+			public function __construct(
+				$config, Workspace $workspace, private ProcessorFactory $testProcessorFactory
+			) {
+				parent::__construct( $config, $workspace );
+			}
+
+			protected function createProcessorFactory(): ProcessorFactory {
+				return $this->testProcessorFactory;
+			}
+		};
 		$this->initMinimalPropertiesForProcessors( $converter );
 
-		$processors = ( new ReflectionMethod( ConfluenceConverterBase::class, 'getProcessors' ) )
-			->invoke( $converter );
-		$defaultProcessors = ( new ReflectionMethod( ConfluenceConverterBase::class, 'getDefaultProcessors' ) )
-			->invoke( $converter );
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<root xmlns:ac="urn:ac"><ac:structured-macro ac:name="fixture-time"/></root>'
+		);
+		( new ReflectionMethod( ConfluenceConverterBase::class, 'runMacroProcessors' ) )->invoke( $converter, $dom );
+		( new ReflectionMethod( ConfluenceConverterBase::class, 'runHTMLProcessors' ) )->invoke( $converter, $dom );
 
-		$this->assertSameSize( $defaultProcessors, $processors );
-		foreach ( $processors as $index => $processor ) {
-			$this->assertInstanceOf( get_class( $defaultProcessors[$index] ), $processor );
-		}
+		$placeholderManager = $this->getProperty( $converter, 'placeholderManager' );
+		$this->assertSame(
+			'<datetime>2024-01-02T03:04:05Z</datetime> visible time',
+			$placeholderManager->replacePlaceholders( $dom->textContent )
+		);
 	}
 
 	/**
@@ -239,8 +332,7 @@ class ConfluenceConverterBaseTest extends TestCase {
 	}
 
 	/**
-	 * Set the properties that getDefaultProcessors()/getProcessors() read, since
-	 * they are otherwise only initialized during convert().
+	 * Set properties required by processor-stage tests, which conversion initializes itself.
 	 */
 	private function initMinimalPropertiesForProcessors( ConfluenceConverterBase $converter ): void {
 		$database = ( new WorkspaceDbMock() )->createEmpty();

@@ -1,11 +1,12 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor;
+namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\Macro;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
-use HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
+use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
@@ -13,7 +14,7 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 class CreateFromTemplateMacroTest extends ProcessorTestCase {
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro::process
 	 * @return void
 	 */
 	public function testProcess() {
@@ -24,11 +25,11 @@ class CreateFromTemplateMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro::process
 	 * @return void
 	 */
 	public function testProcessWithSpacePrefix() {
-		$dir = dirname( __DIR__, 2 ) . '/data';
+		$dir = dirname( __DIR__, 4 ) . '/data';
 		$input = file_get_contents( "$dir/create-from-template-macro-input.xml" );
 
 		$dom = new DOMDocument();
@@ -58,7 +59,7 @@ class CreateFromTemplateMacroTest extends ProcessorTestCase {
 	 * @return void
 	 */
 	private function doTest( $input, $output ): void {
-		$dir = dirname( __DIR__, 2 ) . '/data';
+		$dir = dirname( __DIR__, 4 ) . '/data';
 		$input = file_get_contents( "$dir/$input" );
 
 		$dom = new DOMDocument();

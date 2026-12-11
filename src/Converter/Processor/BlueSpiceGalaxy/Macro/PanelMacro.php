@@ -1,8 +1,9 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro;
 
 use DOMElement;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
@@ -21,10 +22,11 @@ class PanelMacro extends StructuredMacroProcessorBase implements IUsesPlaceholde
 
 	private array $iconMap = [];
 
-	public function __construct(
-		private readonly PlaceholderManager $placeholderManager
-	) {
-		$this->iconMap = require dirname( dirname( __DIR__ ) ) . '/_data/emoji_short_names.php';
+	private readonly PlaceholderManager $placeholderManager;
+
+	public function __construct( ConversionContext $context ) {
+		$this->placeholderManager = $context->placeholderManager;
+		$this->iconMap = require dirname( __DIR__, 3 ) . '/_data/emoji_short_names.php';
 	}
 
 	/**

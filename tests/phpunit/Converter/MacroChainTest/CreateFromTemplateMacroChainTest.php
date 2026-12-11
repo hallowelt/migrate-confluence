@@ -3,7 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest;
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 
 /**
@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 class CreateFromTemplateMacroChainTest extends MacroChainTestBase {
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CreateFromTemplateMacro::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {

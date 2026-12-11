@@ -2,8 +2,9 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\BlueSpiceGalaxy;
 
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\MacroChainTestBase;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use ReflectionClass;
@@ -130,7 +131,7 @@ class ExcerptIncludeChainTest extends MacroChainTestBase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ExcerptIncludeMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro::process
 	 * @return void
 	 */
 	public function testMacroChain(): void {
@@ -147,9 +148,11 @@ class ExcerptIncludeChainTest extends MacroChainTestBase {
 			$inputXml = (string)file_get_contents( $inputPath );
 			$expected = $this->applyConfluenceFinalReplacements( (string)file_get_contents( $expectedPath ) );
 			$processor = new ExcerptIncludeMacro(
-				$this->dataLookup,
-				42,
-				$this->placeholderManager
+				ConversionContextTestFactory::fromProcessorArguments(
+					$this->dataLookup,
+					$this->placeholderManager,
+					42
+				)
 			);
 			$actual = $this->runChainWithProcessor( $processor, $inputXml );
 			$this->assertSame( $expected, $actual, "Mismatch for fixture $inputFixture" );

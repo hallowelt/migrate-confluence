@@ -3,16 +3,11 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter;
 
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
-use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterMediaWiki;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
-use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
-use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Code;
+use HalloWelt\MigrateConfluence\Converter\ProcessorFactory\MediaWikiProcessorFactory;
 use PHPUnit\Framework\TestCase;
-use ReflectionClassConstant;
 use ReflectionMethod;
-use ReflectionProperty;
 
 class ConfluenceConverterMediaWikiTest extends TestCase {
 
@@ -32,60 +27,32 @@ class ConfluenceConverterMediaWikiTest extends TestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterMediaWiki::getProcessors
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterMediaWiki::createProcessorFactory
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProcessorsForMacro
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory\MediaWikiProcessorFactory::getProfileMacroProcessors
 	 */
-	public function testGetProcessorsExtendsDefaultProcessors(): void {
+	public function testProfileFactoryUsesCommonMacroProcessors(): void {
 		$converter = new ConfluenceConverterMediaWiki( [], $this->createMock( Workspace::class ) );
-		$this->initMinimalPropertiesForProcessors( $converter );
+		$factory = ( new ReflectionMethod( $converter, 'createProcessorFactory' ) )->invoke( $converter );
+		$this->assertInstanceOf( MediaWikiProcessorFactory::class, $factory );
+		$processors = $factory->getProcessorsForMacro( ConversionContextTestFactory::fromProcessorArguments( 1 ) );
 
-		$processors = ( new ReflectionMethod( ConfluenceConverterMediaWiki::class, 'getProcessors' ) )
-			->invoke( $converter );
-		$defaultProcessors = ( new ReflectionMethod(
-			ConfluenceConverterMediaWiki::class, 'getDefaultProcessors'
-		) )->invoke( $converter );
+		$expectedProcessors = [
+			'children' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Children::class,
+			'excerpt' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Excerpt::class,
+			'excerpt-include' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ExcerptInclude::class,
+			'panel' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Panel::class,
+			'recently-updated' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\RecentlyUpdated::class,
+			'space-details' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SpaceDetails::class,
+			'status' => \HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Status::class,
+		];
+		$actualProcessors = [];
+		foreach ( $expectedProcessors as $macroName => $expectedClass ) {
+			$this->assertArrayHasKey( $macroName, $processors );
+			$actualProcessors[$macroName] = get_class( $processors[$macroName] );
+		}
 
-		// The profile is expected to add to, not replace, the default processor list.
-		$this->assertGreaterThan( count( $defaultProcessors ), count( $processors ) );
-		$defaultClasses = array_map( 'get_class', $defaultProcessors );
-		$actualClasses = array_map( 'get_class', $processors );
-
-		// The profile is expected to insert its own processors at a fixed position, leaving the
-		// remaining default processors in their original relative order.
-		$position = ( new ReflectionClassConstant(
-			ConfluenceConverterBase::class, 'PROFILE_AWARE_PROCESSORS_POSITION'
-		) )->getValue();
-		$insertedCount = count( $processors ) - count( $defaultProcessors );
-		$classesWithoutInserted = $actualClasses;
-		array_splice( $classesWithoutInserted, $position, $insertedCount );
-		$this->assertSame( $defaultClasses, $classesWithoutInserted );
-	}
-
-	private function initMinimalPropertiesForProcessors( ConfluenceConverterMediaWiki $converter ): void {
-		$database = ( new WorkspaceDbMock() )->createEmpty();
-		$dataLookup = new DBConversionDataLookup( $database );
-		$tocMacroUsage = new TocMacroUsage();
-		$writer = $this->createMock( IConverterDataWriter::class );
-		$this->setProperty( $converter, 'dataLookup', $dataLookup );
-		$this->setProperty( $converter, 'tocMacroUsage', $tocMacroUsage );
-		$this->setProperty( $converter, 'writer', $writer );
-		$this->setProperty(
-			$converter,
-			'conversionContext',
-			ConversionContextTestFactory::fromProcessorArguments(
-				$dataLookup,
-				$writer,
-				$tocMacroUsage,
-				0,
-				null,
-				'Page',
-				'Page',
-				'page'
-			)
-		);
-	}
-
-	private function setProperty( object $object, string $name, mixed $value ): void {
-		$property = new ReflectionProperty( $object, $name );
-		$property->setValue( $object, $value );
+		$this->assertSame( $expectedProcessors, $actualProcessors );
+		$this->assertInstanceOf( Code::class, $processors['code'] );
 	}
 }

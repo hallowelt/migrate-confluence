@@ -1,11 +1,12 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro;
 
 use DOMDocument;
 use DOMElement;
 use DOMNode;
 use DOMText;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
@@ -56,9 +57,10 @@ class ExcerptMacro extends StructuredMacroProcessorBase implements IUsesPlacehol
 
 	private int $excerptMacroCount = 0;
 
-	public function __construct(
-		private readonly PlaceholderManager $placeholderManager
-	) {
+	private readonly PlaceholderManager $placeholderManager;
+
+	public function __construct( ConversionContext $context ) {
+		$this->placeholderManager = $context->placeholderManager;
 	}
 
 	public function process( DOMDocument $dom ): void {

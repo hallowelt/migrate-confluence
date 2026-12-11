@@ -1,6 +1,6 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro;
 
 use DOMDocument;
 use DOMElement;
@@ -9,7 +9,7 @@ use HalloWelt\MediaWiki\Lib\WikiText\Template;
 use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
- use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 
 // phpcs:disable Generic.Files.LineLength.TooLong

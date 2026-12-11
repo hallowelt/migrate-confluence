@@ -6,7 +6,7 @@ use HalloWelt\MigrateConfluence\Converter\Processor\HtmlTagMacroBase;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 
 /**
- * Becomes a plain `<img>`, which `ImgHtml` converts afterwards; it must be registered before `ImgHtml`.
+ * Becomes a plain `<img>`, which `ImgHtml` converts after recursive macro processing.
  */
 class Img extends HtmlTagMacroBase {
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro;
 
 use DOMElement;
 use HalloWelt\MigrateConfluence\Converter\ConversionContext;

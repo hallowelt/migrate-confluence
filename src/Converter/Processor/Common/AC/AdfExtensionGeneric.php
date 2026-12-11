@@ -6,8 +6,9 @@ use DOMDocument;
 use DOMElement;
 use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
+use HalloWelt\MigrateConfluence\Converter\ISkipAutoloadProcessor;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
- use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
 /**
  * generic handler for all <ac:adf-extension> nodes that are not handled elsewhere
@@ -25,7 +26,7 @@ use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
  *         </ac:adf-fallback>
  *     </ac:adf-extension>
  */
-class AdfExtensionGeneric implements IProcessor, IUsesPlaceholder {
+class AdfExtensionGeneric implements IProcessor, IUsesPlaceholder, ISkipAutoloadProcessor {
 
 	use ConversionHelper;
 

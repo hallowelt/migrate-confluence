@@ -1,8 +1,9 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro;
 
 use DOMElement;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
@@ -23,9 +24,10 @@ class StatusMacro extends StructuredMacroProcessorBase {
 
 	public const REQUIRED_EXTENSIONS = [ 'StatusBadges' ];
 
-	public function __construct(
-		private readonly PlaceholderManager $placeholderManager
-	) {
+	private readonly PlaceholderManager $placeholderManager;
+
+	public function __construct( ConversionContext $context ) {
+		$this->placeholderManager = $context->placeholderManager;
 	}
 
 	/**

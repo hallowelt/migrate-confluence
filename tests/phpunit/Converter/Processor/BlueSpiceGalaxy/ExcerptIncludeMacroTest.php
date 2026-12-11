@@ -3,7 +3,8 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
@@ -21,7 +22,7 @@ class ExcerptIncludeMacroTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ExcerptIncludeMacro::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptIncludeMacro::process
 	 * @return void
 	 */
 	public function testProcess() {
@@ -34,7 +35,13 @@ class ExcerptIncludeMacroTest extends ProcessorTestCase {
 		$dom = new DOMDocument();
 		$dom->loadXML( $input );
 
-		$processor = new ExcerptIncludeMacro( $dataLookup, $currentSpaceId, new PlaceholderManager() );
+		$processor = new ExcerptIncludeMacro(
+			ConversionContextTestFactory::fromProcessorArguments(
+				$dataLookup,
+				new PlaceholderManager(),
+				$currentSpaceId
+			)
+		);
 		$processor->process( $dom );
 		$actualOutput = $dom->saveXML();
 

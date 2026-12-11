@@ -1,9 +1,10 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML;
 
 use DOMDocument;
 use DOMElement;
+use HalloWelt\MigrateConfluence\Converter\ISkipAutoloadProcessor;
 use HalloWelt\MigrateConfluence\Converter\Processor\ImageProcessorBase;
 
 /**
@@ -17,7 +18,7 @@ use HalloWelt\MigrateConfluence\Converter\Processor\ImageProcessorBase;
  *   params), or, if wrapped in a link, by a link with the url as its text.
  * Anything else (e.g. a relative/internal src) is left untouched.
  */
-class ImgHtml extends ImageProcessorBase {
+class ImgHtml extends ImageProcessorBase implements ISkipAutoloadProcessor {
 
 	public function process( DOMDocument $dom ): void {
 		$imgNodes = [];

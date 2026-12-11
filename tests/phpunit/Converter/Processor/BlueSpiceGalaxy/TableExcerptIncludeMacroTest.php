@@ -3,7 +3,8 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\BlueSpiceGalaxy;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\TableExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptIncludeMacro;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
@@ -14,7 +15,7 @@ class TableExcerptIncludeMacroTest extends ProcessorTestCase {
 	private const PAGE_LINK = '<ac:link><ri:page ri:content-title="Some Confluence page name"/></ac:link>';
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\TableExcerptIncludeMacro::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptIncludeMacro::process
 	 * @dataProvider provideCases
 	 * @param string $parameters
 	 * @param string|null $currentPageTitle
@@ -31,7 +32,14 @@ class TableExcerptIncludeMacroTest extends ProcessorTestCase {
 
 		$dataLookup = new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat() );
 		$placeholderManager = new PlaceholderManager();
-		$processor = new TableExcerptIncludeMacro( $dataLookup, 42, $placeholderManager, $currentPageTitle );
+		$processor = new TableExcerptIncludeMacro(
+			ConversionContextTestFactory::fromProcessorArguments(
+				$dataLookup,
+				$placeholderManager,
+				42,
+				$currentPageTitle
+			)
+		);
 		$processor->process( $dom );
 		$actual = $placeholderManager->replacePlaceholders( $dom->saveXML( $dom->documentElement ) );
 

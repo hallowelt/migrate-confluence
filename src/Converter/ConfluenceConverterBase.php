@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Converter;
 
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use DOMNodeList;
 use DOMXPath;
 use Exception;
@@ -30,105 +31,10 @@ use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\SanitizeLinkContent;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\DOM\Table as DOMTable;
 use HalloWelt\MigrateConfluence\Converter\Preprocessor\HTML\CDATAClosingFixer;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AdfExtensionGeneric;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AnchorLink;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AttachmentLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Emoticon;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Image;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\InlineCommentMarker;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Layout;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\LayoutCell;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\LayoutSection;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\PageLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Placeholder;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\UserLink;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\PreservePStyleTag;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\PreserveTimeTag;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Align;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Anchor;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Attachments;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Bgcolor;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Center;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ChangeHistory;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Chart;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Cheese;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Clickable;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Code;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Colgroup;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Column;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ContentByLabel;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Copyright;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CsvTable;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Details;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\DetailsSummary;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Div;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Drawio;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\DrawioSketch;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Expand;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\FancyBullets;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Gallery;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Gliffy;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Highlight;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\HtmlComment;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Iframe;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Img;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\IncDrawio;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\IncludeMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Info;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Jira;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\JsonFromTable;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Li;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Livesearch;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\LocalTab;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\LocalTabGroup;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\LoremIpsum;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Lozenge;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Markdown;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Multimedia;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\NoFormat;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Note;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\OfficeViewFile;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Ol;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\P;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PageTree;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PageTreeSearch;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Pre;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PrivacyMark;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\PrivacyPolicy;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Profile;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ProfilePicture;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\RegTm;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Roadmap;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Roundrect;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SearchBox;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Section;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Sm;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Span;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Strike;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Style;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Table;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TableChart;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TableFilter;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TaskList;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TasksReport;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tbody;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Td;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Th;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Thead;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tip;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tm;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Toc;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Tr;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Ul;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewDoc;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewFile;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewPdf;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewPpt;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ViewXls;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Warning;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\WelcomeMessage;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Widget;
-use HalloWelt\MigrateConfluence\Converter\Processor\CreateFromTemplateMacro;
 use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
@@ -154,12 +60,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	private const PANDOC_FAILED_OUTPUT = "<!-- html could not be converted to wikitext -->\n";
 
 	protected const PROFILE_NAME = '.BASE_CLASS._DO_NOT_USE';
-
-	/**
-	 * Determines position of execution of profile processors.
-	 * Default = 4, which currently means between LayoutCell and AnchorMacro
-	 */
-	protected const PROFILE_AWARE_PROCESSORS_POSITION = 4;
 
 	/** @var MigrationConfig */
 	protected MigrationConfig $migrationConfig;
@@ -199,6 +99,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 	/** @var IConverterDataWriter */
 	protected IConverterDataWriter $writer;
+
+	private ?ProcessorFactory $processorFactory = null;
 
 	/**
 	 * @param array $config
@@ -268,153 +170,84 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		$this->rawFile = $file;
 
-		$spaceId = null;
-		$pageId = null;
-		$confluencePageTitle = '';
-		$wikiPageTitle = '';
-		$contentType = null;
-
 		$this->bodyLengthInvalidReason = null;
 
-		if ( str_starts_with( $file->getFilename(), 'pt_' ) ) {
-			// This is the content of a page template
-			$bodyContentId = $this->getBodyContentIdFromPageTemplateFilename( $file );
-			$contentType = 'pageTemplate';
-			$spaceId = $this->workspaceDB->getSpaceIdFromTemplateId( $bodyContentId );
+		$isPageTemplate = str_starts_with( $file->getFilename(), 'pt_' );
+		$bodyContentId = $isPageTemplate
+			? $this->getBodyContentIdFromPageTemplateFilename( $file )
+			: $this->getBodyContentIdFromFilename( $file );
+		$conversionContextData = $isPageTemplate
+			? $this->resolvePageTemplateContext( $bodyContentId )
+			: $this->resolveContentContext( $bodyContentId );
 
-			$confluencePageTitle = $this->workspaceDB->getConfluencePageTemplateTitleFromPageTemplateId(
-				$bodyContentId
-			) ?? '';
-			$wikiPageTitle = $this->workspaceDB->getWikiPageTemplateTitleFromPageTemplateId( $bodyContentId )
-				?? 'not_current_revision_for_page_template_' . $bodyContentId;
-
-			if ( $spaceId === null ) {
-				$this->addNonBlockingLogEntry(
-					"No context space id found for page template $bodyContentId",
-					'error'
-				);
-
-				return '<-- No context space id found -->';
-			}
-		} else {
-			$bodyContentId = $this->getBodyContentIdFromFilename( $file );
-			$contentId = $this->getContentIdFromBodyContentId( $bodyContentId );
-			if ( $contentId === null ) {
-				$this->addNonBlockingLogEntry(
-					"No content id found for bodyContentId $bodyContentId",
-					'error'
-				);
-
-				return "<-- No  content id found for body content id $bodyContentId -->";
-			}
-
-			// Test to which type of content the contentId belongs
-			if ( $this->workspaceDB->spaceDescriptionIdExists( $contentId ) ) {
-				$contentType = 'spaceDescription';
-				$spaceId = $this->getSpaceIdFromSpaceDescriptionId( $contentId );
-				if ( !$spaceId ) {
-					$this->addNonBlockingLogEntry(
-						"No matching space id found for bodyContentId $bodyContentId",
-						'error'
-					);
-
-					return "<-- No space id found for space description $contentId -->";
-				}
-				$pageId = $this->getSpaceHomepageId( $spaceId );
-
-				$confluencePageTitle = $this->workspaceDB->getConfluencePageTitleFromPageId( $pageId )
-					?? '';
-				$wikiPageTitle = $this->workspaceDB->getWikiPageTitleFromPageId( $pageId )
-					?? 'not_current_revision_' . $pageId;
-			} elseif ( $this->workspaceDB->pageIdExists( $contentId ) ) {
-				$contentType = 'page';
-				$spaceId = $this->getSpaceIdFromPageId( $contentId );
-				$pageId = $contentId;
-
-				$confluencePageTitle = $this->workspaceDB->getConfluencePageTitleFromPageId( $pageId )
-					?? '';
-				$wikiPageTitle = $this->workspaceDB->getWikiPageTitleFromPageId( $pageId )
-					?? 'not_current_revision_' . $pageId;
-			} elseif ( $this->workspaceDB->blogPostIdExists( $contentId ) ) {
-				$contentType = 'blogPost';
-				$spaceId = $this->getSpaceIdFromBlogPostId( $contentId );
-				$pageId = $contentId;
-
-				$confluencePageTitle = $this->workspaceDB->getConfluenceBlogPostTitleFromBlogPostId(
-					$pageId
-				) ?? '';
-				$wikiPageTitle = $this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $pageId )
-					?? 'not_current_revision_' . $pageId;
-			} elseif (
-				$this->workspaceDB->pageCommentIdExists( $contentId ) ||
-				$this->workspaceDB->blogPostCommentIdExists( $contentId )
-			) {
-				$contentType = 'comment';
-				$pageId = $contentId;
-				$spaceId = $this->dataLookup->getSpaceIdForBodyContentId( $bodyContentId );
-				$wikiPageTitle = $this->dataLookup->getWikiTitleForBodyContentId( $bodyContentId ) ?? '';
-				$confluencePageTitle = $this->dataLookup->getConfluenceTitleForBodyContentId(
-					$bodyContentId
-				) ?? '';
-			}
-
-			if ( $contentType !== 'pageTemplate' && $pageId === null ) {
-				$this->addNonBlockingLogEntry(
-					"No context content id found for bodyContentId $bodyContentId",
-					'error'
-				);
-
-				return '<-- No context content id found -->';
-			}
-
-			if ( $spaceId === null ) {
-				$this->addNonBlockingLogEntry(
-					"No context space id found for bodyContentId $bodyContentId",
-					'error'
-				);
-
-				return '<-- No context space id found -->';
-			}
+		if ( $conversionContextData->failureMessage !== null ) {
+			$this->addNonBlockingLogEntry( $conversionContextData->failureMessage, 'error' );
+			return $conversionContextData->failureOutput;
 		}
 
-		if ( $confluencePageTitle === null ) {
+		if (
+			$conversionContextData->contentType !== 'pageTemplate'
+			&& $conversionContextData->pageId === null
+		) {
+			$this->addNonBlockingLogEntry(
+				"No context content id found for bodyContentId $bodyContentId",
+				'error'
+			);
+
+			return '<-- No context content id found -->';
+		}
+
+		if ( $conversionContextData->spaceId === null ) {
+			$this->addNonBlockingLogEntry(
+				"No context space id found for bodyContentId $bodyContentId",
+				'error'
+			);
+
+			return '<-- No context space id found -->';
+		}
+
+		if ( $conversionContextData->confluencePageTitle === null ) {
 			throw new Exception( "No Confluence page title found for bodyContentId $bodyContentId" );
 		}
 
-		if ( $wikiPageTitle === null ) {
+		if ( $conversionContextData->wikiPageTitle === null ) {
 			throw new Exception( "No wiki title found for bodyContentId $bodyContentId" );
 		}
 
-		$this->conversionContext = new ConversionContext(
-			$this->migrationConfig,
-			$this->dataLookup,
-			$this->writer,
-			$this->placeholderManager,
-			$this->tocMacroUsage,
-			$file,
-			$spaceId,
-			$pageId,
-			$confluencePageTitle,
-			$wikiPageTitle,
-			$contentType
-		);
+		$this->conversionContext = $this->getConversionContext( $file, $conversionContextData );
 
 		try {
 			$dom = $this->preprocessFile();
 		} catch ( Exception $e ) {
-			$rawContent = file_get_contents( $file->getPathname() );
-			$unconvertedContent = "<-- Unconvertable RAW start-->\n";
-			$unconvertedContent .= $rawContent;
-			$unconvertedContent .= "\n<-- Unconvertable RAW end-->\n[[Category:Unconvertable]]";
-
+			$unconvertedContent = $this->getUnconvertedContent( $file );
 			$this->addNonBlockingLogEntry(
 				"Unconvertable RAW content for bodyContentId $bodyContentId: " . $e->getMessage()
 			);
-
 			return $unconvertedContent;
 		}
 
-		$this->runProcessors( $dom );
+		// InlineCommentMarker has to run first to mark inline comments before other processors modify the DOM.
+		$inlineCommentMarkerProcessor = new InlineCommentMarker( $this->conversionContext );
+		$inlineCommentMarkerProcessor->process( $dom );
+
+		$this->runAcProcessors( $dom );
+
+		// TaskList needs a whole-document pass before recursive macro conversion.
+		$taskListProcessor = new TaskList();
+		$taskListProcessor->process( $dom );
+
+		$this->runMacroProcessors( $dom );
+
+		// Run after macro conversion because macros such as Img can emit raw <img> tags.
+		$imgHtmlProcessor = new ImgHtml( $this->conversionContext );
+		$imgHtmlProcessor->process( $dom );
+
+		// ADF extension generic processor has to run after all macro processing to handle
+		//any remaining ADF-specific transformations.
+		$adfExtensionGeneric = new AdfExtensionGeneric( $this->conversionContext );
+		$adfExtensionGeneric->process( $dom );
+
+		$this->runHTMLProcessors( $dom );
 
 		$unhandledMacroProcessor = new UnhandledMacroConverter( $this->placeholderManager );
 		$unhandledMacroProcessor->process( $dom );
@@ -442,11 +275,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->postprocessWikiText();
 
 		$this->wikiText = ConverterHooks::convertContentPost( $this->wikiText, [
-			'pageId' => $pageId,
-			'wikiPageTitle' => $wikiPageTitle,
-			'confluencePageTitle' => $confluencePageTitle,
-			'currentSpace' => $spaceId,
-			'contentType' => $contentType,
+			'pageId' => $this->conversionContext->pageId,
+			'wikiPageTitle' => $this->conversionContext->wikiPageTitle,
+			'confluencePageTitle' => $this->conversionContext->confluencePageTitle,
+			'currentSpace' => $this->conversionContext->spaceId,
+			'contentType' => $this->conversionContext->contentType,
 		], $this->dataLookup );
 
 		$this->checkContentLength( $bodyContentId );
@@ -455,6 +288,114 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->wikiText = $invalidContentCategories->postprocess( $this->wikiText );
 
 		return $this->wikiText;
+	}
+
+	/** Resolves context data for a page template. */
+	private function resolvePageTemplateContext( int $bodyContentId ): ConversionContextData {
+		$spaceId = $this->workspaceDB->getSpaceIdFromTemplateId( $bodyContentId );
+		if ( $spaceId === null ) {
+			return ConversionContextData::failure(
+				"No context space id found for page template $bodyContentId",
+				'<-- No context space id found -->'
+			);
+		}
+
+		return ConversionContextData::resolved(
+			$spaceId,
+			null,
+			$this->workspaceDB->getConfluencePageTemplateTitleFromPageTemplateId( $bodyContentId ) ?? '',
+			$this->workspaceDB->getWikiPageTemplateTitleFromPageTemplateId( $bodyContentId )
+				?? 'not_current_revision_for_page_template_' . $bodyContentId,
+			'pageTemplate'
+		);
+	}
+
+	/** Resolves regular content context data while preserving the original entity precedence. */
+	private function resolveContentContext( int $bodyContentId ): ConversionContextData {
+		$contentId = $this->getContentIdFromBodyContentId( $bodyContentId );
+		if ( $contentId === null ) {
+			return ConversionContextData::failure(
+				"No content id found for bodyContentId $bodyContentId",
+				"<-- No  content id found for body content id $bodyContentId -->"
+			);
+		}
+
+		if ( $this->workspaceDB->spaceDescriptionIdExists( $contentId ) ) {
+			return $this->resolveSpaceDescriptionContext( $bodyContentId, $contentId );
+		}
+		if ( $this->workspaceDB->pageIdExists( $contentId ) ) {
+			return $this->resolvePageContext( $contentId );
+		}
+		if ( $this->workspaceDB->blogPostIdExists( $contentId ) ) {
+			return $this->resolveBlogPostContext( $contentId );
+		}
+		if (
+			$this->workspaceDB->pageCommentIdExists( $contentId ) ||
+			$this->workspaceDB->blogPostCommentIdExists( $contentId )
+		) {
+			return $this->resolveCommentContext( $bodyContentId, $contentId );
+		}
+
+		return ConversionContextData::resolved( null, null, '', '', null );
+	}
+
+	/** Resolves context data for a Confluence space description. */
+	private function resolveSpaceDescriptionContext(
+		int $bodyContentId,
+		int $contentId
+	): ConversionContextData {
+		$spaceId = $this->getSpaceIdFromSpaceDescriptionId( $contentId );
+		if ( !$spaceId ) {
+			return ConversionContextData::failure(
+				"No matching space id found for bodyContentId $bodyContentId",
+				"<-- No space id found for space description $contentId -->"
+			);
+		}
+
+		$pageId = $this->getSpaceHomepageId( $spaceId );
+		return ConversionContextData::resolved(
+			$spaceId,
+			$pageId,
+			$this->workspaceDB->getConfluencePageTitleFromPageId( $pageId ) ?? '',
+			$this->workspaceDB->getWikiPageTitleFromPageId( $pageId )
+				?? 'not_current_revision_' . $pageId,
+			'spaceDescription'
+		);
+	}
+
+	/** Resolves context data for a Confluence page. */
+	private function resolvePageContext( int $pageId ): ConversionContextData {
+		return ConversionContextData::resolved(
+			$this->getSpaceIdFromPageId( $pageId ),
+			$pageId,
+			$this->workspaceDB->getConfluencePageTitleFromPageId( $pageId ) ?? '',
+			$this->workspaceDB->getWikiPageTitleFromPageId( $pageId )
+				?? 'not_current_revision_' . $pageId,
+			'page'
+		);
+	}
+
+	/** Resolves context data for a Confluence blog post. */
+	private function resolveBlogPostContext( int $blogPostId ): ConversionContextData {
+		return ConversionContextData::resolved(
+			$this->getSpaceIdFromBlogPostId( $blogPostId ),
+			$blogPostId,
+			$this->workspaceDB->getConfluenceBlogPostTitleFromBlogPostId( $blogPostId ) ?? '',
+			$this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $blogPostId )
+				?? 'not_current_revision_' . $blogPostId,
+			'blogPost'
+		);
+	}
+
+	/** Resolves context data for a page or blog post comment. */
+	private function resolveCommentContext( int $bodyContentId, int $commentId ): ConversionContextData {
+		return ConversionContextData::resolved(
+			$this->dataLookup->getSpaceIdForBodyContentId( $bodyContentId ),
+			$commentId,
+			$this->dataLookup->getConfluenceTitleForBodyContentId( $bodyContentId ) ?? '',
+			$this->dataLookup->getWikiTitleForBodyContentId( $bodyContentId ) ?? '',
+			'comment'
+		);
 	}
 
 	/**
@@ -561,136 +502,104 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$this->writer->registerDefaultPage( $this->conversionContext->spaceId, 'Banner', 'Widget' );
 	}
 
-	/**
-	 * @return array
-	 */
-	protected function getDefaultProcessors(): array {
-		return [
-			// Inline comment marker has to be the first processor.
-			new InlineCommentMarker( $this->conversionContext ),
-			new Layout(),
-			new LayoutSection(),
-			new LayoutCell(),
-			new Anchor(),
-			new Placeholder( $this->conversionContext ),
-			new PreserveTimeTag( $this->conversionContext ),
-			new Tip( $this->conversionContext ),
-			new Info( $this->conversionContext ),
-			new Note( $this->conversionContext ),
-			new Warning( $this->conversionContext ),
-			new Toc( $this->conversionContext ),
-			new Column( $this->conversionContext ),
-			new Section(),
-			new PageTree( $this->conversionContext ),
-			new IncludeMacro( $this->conversionContext ),
-			new Emoticon( $this->conversionContext ),
-			new TasksReport( $this->conversionContext ),
-			new Profile( $this->conversionContext ),
-			new ProfilePicture( $this->conversionContext ),
-			new Image( $this->conversionContext ),
-			new Img(),
-			new ImgHtml( $this->conversionContext ),
-			new AttachmentLink( $this->conversionContext ),
-			new AnchorLink( $this->conversionContext ),
-			new PageLink( $this->conversionContext ),
-			new UserLink( $this->conversionContext ),
-			new Code( $this->conversionContext ),
-			new NoFormat(),
-			new TaskList(),
-			new Drawio( $this->conversionContext ),
-			new DrawioSketch( $this->conversionContext ),
-			new IncDrawio( $this->conversionContext ),
-			new Gliffy( $this->conversionContext ),
-			new Roadmap( $this->conversionContext ),
-			new ContentByLabel( $this->conversionContext ),
-			new Attachments( $this->conversionContext ),
-			new Gallery( $this->conversionContext ),
-			new Expand( $this->conversionContext ),
-			new Details( $this->conversionContext ),
-			new DetailsSummary(),
-			new Align(),
-			new Tm( $this->conversionContext ),
-			new RegTm( $this->conversionContext ),
-			new Copyright( $this->conversionContext ),
-			new Sm( $this->conversionContext ),
-			new Cheese( $this->conversionContext ),
-			new Lozenge( $this->conversionContext ),
-			new Roundrect( $this->conversionContext ),
-			new PrivacyMark( $this->conversionContext ),
-			new PrivacyPolicy( $this->conversionContext ),
-			new WelcomeMessage( $this->conversionContext ),
-			new Bgcolor(),
-			new Center(),
-			new Clickable(),
-			new Colgroup(),
-			new Div(),
-			new Highlight(),
-			new HtmlComment( $this->conversionContext ),
-			new Li(),
-			new Ol(),
-			new P(),
-			new ChangeHistory( $this->conversionContext ),
-			new SearchBox( $this->conversionContext ),
-			new PageTreeSearch( $this->conversionContext ),
-			new Iframe( $this->conversionContext ),
-			new FancyBullets(),
-			new Style( $this->conversionContext ),
-			new Pre( $this->conversionContext ),
-			new Span(),
-			new Strike(),
-			new Table(),
-			new Tbody(),
-			new Td(),
-			new Th(),
-			new Thead(),
-			new Tr(),
-			new Ul(),
-			new Jira( $this->conversionContext ),
-			new Markdown( $this->conversionContext ),
-			new ViewFile( $this->conversionContext ),
-			new OfficeViewFile( $this->conversionContext ),
-			new ViewDoc( $this->conversionContext ),
-			new ViewXls( $this->conversionContext ),
-			new ViewPpt( $this->conversionContext ),
-			new ViewPdf( $this->conversionContext ),
-			new Multimedia( $this->conversionContext ),
-			new Widget( $this->conversionContext ),
-			new PreservePStyleTag( $this->conversionContext ),
-			new TableFilter( $this->conversionContext ),
-			new LocalTab(),
-			new LocalTabGroup( $this->conversionContext ),
-			new LoremIpsum( $this->conversionContext ),
-			new CreateFromTemplateMacro( $this->conversionContext ),
-			new Livesearch( $this->conversionContext ),
-			// Must run before TableChartMacro, as they are used as its data source
-			new CsvTable( $this->conversionContext ),
-			new JsonFromTable( $this->conversionContext ),
-			new Chart( $this->conversionContext ),
-			new TableChart( $this->conversionContext ),
-			new AdfExtensionGeneric( $this->conversionContext ),
-		];
+	/** Creates processor discovery for the active converter profile. */
+	protected function createProcessorFactory(): ProcessorFactory {
+		return new ProcessorFactory();
 	}
 
-	/**
-	 * get a list of processors
-	 *
-	 * This method is meant to be overridden in subclasses.
-	 */
-	protected function getProcessors(): array {
-		return $this->getDefaultProcessors();
+	/** Returns the processor factory, creating it on first use. */
+	private function getProcessorFactory(): ProcessorFactory {
+		if ( $this->processorFactory === null ) {
+			$this->processorFactory = $this->createProcessorFactory();
+		}
+
+		return $this->processorFactory;
 	}
 
-	/**
-	 * @param DOMDocument $dom
-	 *
-	 * @return void
-	 */
-	protected function runProcessors( DOMDocument $dom ): void {
-		$processors = $this->getProcessors();
-
-		/** @var IProcessor $processor */
-		foreach ( $processors as $processor ) {
+	/** Runs the AC processors in their established order. */
+	protected function runAcProcessors( DOMDocument $dom ): void {
+		foreach ( $this->getProcessorFactory()->getProcessorsForAC( $this->conversionContext ) as $processor ) {
 			$processor->process( $dom );
+		}
+	}
+
+	/** Runs page-level macro processors and recursively converts macros from their children upward. */
+	protected function runMacroProcessors( DOMDocument $dom ): void {
+		$macroProcessors = $this->getProcessorFactory()->getProcessorsForMacro( $this->conversionContext );
+		$this->processMacroNodesRecursively( $dom, $macroProcessors );
+		// Livesearch also rewrites inline markup document-wide, so run it once after recursive conversion.
+		if ( isset( $macroProcessors['livesearch'] ) ) {
+			$macroProcessors['livesearch']->process( $dom );
+		}
+	}
+
+	/** Preserves selected HTML elements before Pandoc processes the document. */
+	private function runHTMLProcessors( DOMDocument $dom ): void {
+		$htmlProcessors = $this->getProcessorFactory()->getProcessorsForHTML( $this->conversionContext );
+		foreach ( $htmlProcessors as $processor ) {
+			$processor->process( $dom );
+		}
+	}
+
+	/**
+	 * Converts each macro after its nested macros have been processed.
+	 *
+	 * @param DOMNode $node The current DOM node being processed.
+	 * @param array<string, IProcessor> $macroProcessors
+	 */
+	private function processMacroNodesRecursively( DOMNode $node, array $macroProcessors ): void {
+		$children = [];
+		foreach ( $node->childNodes as $child ) {
+			$children[] = $child;
+		}
+		foreach ( $children as $child ) {
+			if ( $child->parentNode !== null ) {
+				$this->processMacroNodesRecursively( $child, $macroProcessors );
+			}
+		}
+
+		if ( !( $node instanceof DOMElement ) || $node->localName !== 'structured-macro' ) {
+			return;
+		}
+
+		$macroName = $node->getAttribute( 'ac:name' );
+		if (
+			$macroName === ''
+			|| $macroName === 'livesearch'
+			|| !isset( $macroProcessors[$macroName] )
+			|| $node->parentNode === null
+		) {
+			return;
+		}
+
+		// Existing processors scan the whole DOM, so hide same-name siblings while handling one node.
+		$hiddenMacros = [];
+		$macroNodes = [];
+		foreach ( $node->ownerDocument->getElementsByTagName( 'structured-macro' ) as $macroNode ) {
+			$macroNodes[] = $macroNode;
+		}
+		foreach ( $macroNodes as $macroNode ) {
+			if (
+				$macroNode === $node
+				|| $macroNode->getAttribute( 'ac:name' ) !== $macroName
+				|| $macroNode->parentNode === null
+			) {
+				continue;
+			}
+
+			$placeholder = $node->ownerDocument->createComment( 'macro-placeholder' );
+			$macroNode->parentNode->replaceChild( $placeholder, $macroNode );
+			$hiddenMacros[] = [ $placeholder, $macroNode ];
+		}
+
+		try {
+			$macroProcessors[$macroName]->process( $node->ownerDocument );
+		} finally {
+			foreach ( $hiddenMacros as [ $placeholder, $macroNode ] ) {
+				if ( $placeholder->parentNode !== null ) {
+					$placeholder->parentNode->replaceChild( $macroNode, $placeholder );
+				}
+			}
 		}
 	}
 
@@ -1033,6 +942,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	protected function addAdditionalAttachments(): string {
 		$wikiText = '';
 
+		// Reuse its link formatter for supplemental attachment links. AttachmentLink has to run AC processing as well.
 		$linkProcessor = new AttachmentLink( $this->conversionContext );
 
 		$pageAttachments = $this->conversionContext->dataLookup->getPageAttachmentsForPageId(
@@ -1188,6 +1098,33 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		}
 
 		return implode( "\n", $reasons );
+	}
+
+	private function getConversionContext(
+		SplFileInfo $file, ConversionContextData $conversonContextData
+	): ConversionContext {
+		return new ConversionContext(
+			$this->migrationConfig,
+			$this->dataLookup,
+			$this->writer,
+			$this->placeholderManager,
+			$this->tocMacroUsage,
+			$file,
+			$conversonContextData->spaceId,
+			$conversonContextData->pageId,
+			$conversonContextData->confluencePageTitle,
+			$conversonContextData->wikiPageTitle,
+			$conversonContextData->contentType
+		);
+	}
+
+	private function getUnconvertedContent( SplFileInfo $file ): string {
+		$rawContent = file_get_contents( $file->getPathname() );
+		$unconvertedContent = "<-- Unconvertable RAW start-->\n";
+		$unconvertedContent .= $rawContent;
+		$unconvertedContent .= "\n<-- Unconvertable RAW end-->\n[[Category:Unconvertable]]";
+
+		return $unconvertedContent;
 	}
 
 	/**

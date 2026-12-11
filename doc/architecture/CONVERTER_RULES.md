@@ -67,17 +67,27 @@ Postprocessors fix content **after** macro conversion and PANDOC HTML-to-WikiTex
 - Each postprocessor should handle one specific concern
 - Can be disabled/reordered via configuration
 
-## 4. Processor Registration
+## 4. Processor Factories
 
-All processors must be registered in `ConfluenceConverter::__construct()`:
+Common macro processors are discovered by `ProcessorFactory`. Each converter profile supplies its own
+factory, which adds profile-specific macro processors to the discovered map by `MACRO_NAME`. A profile
+processor with an existing name overrides the common processor; a new name adds a handler.
+Profile macro processors are discovered under `Processor/{Profile}/Macro`; processors implementing
+`ISkipAutoloadProcessor` or lacking a valid `MACRO_NAME` are excluded. Discovered processors must accept
+either no constructor arguments or a single `ConversionContext`.
+Profile AC and HTML processors are discovered under `Processor/{Profile}/AC` and
+`Processor/{Profile}/HTML`. They override common processors with the same short class name; skipped
+processors are excluded, and new profile processors are added to the relevant stage.
 
-1. **Processors**: Add to processor instantiation list
-   - Order matters (executed in registration order)
-2. **Preprocessors**: Add to appropriate preprocessor chain
-   - HTML preprocessors before DOM preprocessing
-   - DOM preprocessors before macro conversion
-3. **Postprocessors**: Add to postprocessor chain
-   - Order: Fix issues bottom-up (earlier fixes enable later ones)
+Common AC and HTML processors are discovered separately and continue to run in their established stages.
+Preprocessors and postprocessors are registered in their respective chains, with HTML preprocessing before
+DOM preprocessing and postprocessors ordered so earlier fixes enable later ones.
+
+### HTML Preservation Processors
+
+Processors in `Processor/Common/AC` are discovered separately and run in their established order after `InlineCommentMarker`, which must remain the first processor. `AdfExtensionGeneric` is excluded from discovery and runs last in `ConfluenceConverterBase::runMacroProcessors()`, after macro conversion.
+
+`ImgHtml` is in `Processor/Common/HTML` but implements `ISkipAutoloadProcessor`; it runs manually after recursive macro conversion because macros such as `Img` produce the raw `<img>` nodes it handles. `PreserveTimeTag` and `PreservePStyleTag` are discovered separately and run after `runMacroProcessors()` but before Pandoc. This lets them protect markup produced by macro processors and `AdfExtensionGeneric` as well as markup from the input.
 
 ## 5. DOM Processing Best Practices
 

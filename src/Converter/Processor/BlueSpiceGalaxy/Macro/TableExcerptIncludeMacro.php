@@ -1,11 +1,10 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro;
 
 use DOMElement;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Converts the Stiltsoft "Table Excerpt Include" macro (Table Filter, Charts & Spreadsheets)
@@ -28,13 +27,11 @@ class TableExcerptIncludeMacro extends ExcerptIncludeMacro {
 
 	public const SUPPORT_LEVEL = MacroInfo::SUPPORT_LEVEL_PARTIALLY;
 
-	public function __construct(
-		DBConversionDataLookup $dataLookup,
-		int $currentSpaceId,
-		PlaceholderManager $placeholderManager,
-		private readonly ?string $currentConfluencePageTitle
-	) {
-		parent::__construct( $dataLookup, $currentSpaceId, $placeholderManager );
+	private readonly ?string $currentConfluencePageTitle;
+
+	public function __construct( ConversionContext $context ) {
+		$this->currentConfluencePageTitle = $context->confluencePageTitle;
+		parent::__construct( $context );
 	}
 
 	/**

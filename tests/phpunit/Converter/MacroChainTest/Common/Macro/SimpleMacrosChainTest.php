@@ -3,6 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\Common\Macro;
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Bgcolor;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Center;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ChangeHistory;
@@ -15,7 +16,6 @@ use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Highlight;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\HtmlComment;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Iframe;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Img;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Li;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Lozenge;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Ol;

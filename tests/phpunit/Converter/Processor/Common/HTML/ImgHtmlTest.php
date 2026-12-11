@@ -1,9 +1,9 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\Macro;
+namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\HTML;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
@@ -18,7 +18,7 @@ class ImgHtmlTest extends ProcessorTestCase {
 	private $dir = '';
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml::process
 	 * @return void
 	 */
 	public function testRawImgExternalIsReplacedByExternalImageTemplate() {
@@ -29,7 +29,7 @@ class ImgHtmlTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml::process
 	 * @return void
 	 */
 	public function testRawImgExternalWithoutSizeIsReplacedByExternalImageTemplate() {
@@ -40,7 +40,7 @@ class ImgHtmlTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml::process
 	 * @return void
 	 */
 	public function testRawImgInLinkIsReplacedByExternalImageTemplateWithLink() {
@@ -51,7 +51,7 @@ class ImgHtmlTest extends ProcessorTestCase {
 	}
 
 	/**
-	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ImgHtml::process
+	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml::process
 	 * @return void
 	 */
 	public function testRawImgInLinkWithhoutSizeIsReplacedByExternalImageTemplateWithLink() {

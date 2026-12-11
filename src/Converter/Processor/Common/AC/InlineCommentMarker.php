@@ -5,12 +5,13 @@ namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\AC;
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
+use HalloWelt\MigrateConfluence\Converter\ISkipAutoloadProcessor;
 use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
 /**
  *
  */
-class InlineCommentMarker implements IProcessor {
+class InlineCommentMarker implements IProcessor, ISkipAutoloadProcessor {
 
 	use ConversionHelper;
 

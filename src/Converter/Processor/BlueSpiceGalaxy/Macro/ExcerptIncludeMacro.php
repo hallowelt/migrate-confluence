@@ -1,14 +1,16 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy;
+namespace HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro;
 
 use DOMElement;
 use Exception;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
+use LogicException;
 
 class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 
@@ -21,15 +23,25 @@ class ExcerptIncludeMacro extends StructuredMacroProcessorBase implements IUsesP
 	/** @var bool */
 	private bool $isBroken;
 
+	private readonly DBConversionDataLookup $dataLookup;
+
+	private readonly int $currentSpaceId;
+
+	private readonly PlaceholderManager $placeholderManager;
+
 	/**
-	 * @param DBConversionDataLookup $dataLookup
-	 * @param int $currentSpaceId
+	 * Builds the processor from the current page conversion context.
+	 *
+	 * @throws LogicException If the context has no current space.
 	 */
-	public function __construct(
-		private readonly DBConversionDataLookup $dataLookup,
-		private readonly int $currentSpaceId,
-		private readonly PlaceholderManager $placeholderManager
-	) {
+	public function __construct( ConversionContext $context ) {
+		if ( $context->spaceId === null ) {
+			throw new LogicException( 'The excerpt include processor requires a current space.' );
+		}
+
+		$this->dataLookup = $context->dataLookup;
+		$this->currentSpaceId = $context->spaceId;
+		$this->placeholderManager = $context->placeholderManager;
 	}
 
 	/**

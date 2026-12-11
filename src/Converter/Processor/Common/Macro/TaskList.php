@@ -6,14 +6,14 @@ use DOMDocument;
 use DOMElement;
 use DOMException;
 use DOMNode;
-use HalloWelt\MigrateConfluence\Converter\IProcessor;
+use HalloWelt\MigrateConfluence\Converter\ISkipAutoloadProcessor;
  use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 
 /**
  *
  */
-class TaskList implements IProcessor {
+class TaskList implements ISkipAutoloadProcessor {
 
 	use ConversionHelper;
 
