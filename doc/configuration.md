@@ -110,23 +110,39 @@ config:
     composer-page-per-xml-limit: 100
 ```
 
+for a migration of 300 pages will split the output into three files:
+
+```
+pages-000001.xml
+pages-000002.xml
+pages-000003.xml
+```
+
+With `use-content-install-package: true`, the namespace remains in the filename and
+the number is added only when output is actually split, for example
+```
+pages-ABC-000001.xml
+pages-ABC-000002.xml
+pages-ABC-000003.xml
+```
+
 ### `use-content-install-package`
 
 * Type: bool
 * Default: `false`
 
-The per-wiki `_config_namespaces.json` and
-`_config_file_extensions.json` are generated in both storage modes:
+The per-wiki `namespaces.json` and `file_extensions.json` are generated in a
+`_config` directory in both storage modes:
 
 | Storage mode | Wiki metadata directory |
 | --- | --- |
-| Default | `workspace/result/<wiki-name>/` |
-| Content-install package | `workspace/result/wikis/<wiki-name>/` |
+| Default | `workspace/result/<wiki-name>/_config/` |
+| Content-install package | `workspace/result/wikis/<wiki-name>/_config/` |
 
-`_config_namespaces.json` is omitted when the wiki has no non-main namespaces.
+`namespaces.json` is omitted when the wiki has no non-main namespaces.
 The file-extension JSON is written even when the extension list is empty.
 One `users.xml` containing all migrated users is written at
-`workspace/result/users.xml`, outside the per-wiki directories.
+`workspace/result/_config/users.xml`, outside the per-wiki directories.
 
 When `true`, compose writes a BlueSpice content import package to
 `workspace/result/wikis/<wiki-name>/`. XML files are kept at each wiki's import
@@ -143,18 +159,6 @@ to set up target namespaces, import the package once, and rebuild the target
 wikis. Run it with `--wiki-root=/path/to/wiki-root` to specify the target
 MediaWiki installation directory. The package is not generated unless this option
 is enabled.
-
-for a migration of 300 pages will split the output into three files:
-
-```
-
-With `use-content-install-package: true`, the namespace remains in the filename and
-the number is added only when output is actually split, for example
-`pages-ABC-00000001.xml`.
-pages-000001.xml
-pages-000002.xml
-pages-000003.xml
-```
 
 ### `composer-skip-namespace`
 

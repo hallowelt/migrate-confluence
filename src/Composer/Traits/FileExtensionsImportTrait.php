@@ -2,6 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 
 /** Writes per-wiki file-extension import configuration. */
@@ -14,9 +15,11 @@ trait FileExtensionsImportTrait {
 	 */
 	private function writeFileExtensionsImportConfigs( array $fileExtensionsPerWiki ): void {
 		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
-			$wikiDirectory = $this->dest . '/result/' . $this->getWikiMetadataStorageSubDir( $wikiName );
-			DirectoryHelper::ensure( $wikiDirectory );
-			$path = $wikiDirectory . '/_config_file_extensions.json';
+			$configDirectory = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/'
+				. $this->getWikiMetadataStorageSubDir( $wikiName )
+				. '/' . OutputPaths::CONFIG_DIRECTORY;
+			DirectoryHelper::ensure( $configDirectory );
+			$path = $configDirectory . '/' . OutputPaths::FILE_EXTENSIONS_FILE;
 			$json = json_encode(
 				[ 'file_extensions' => $fileExtensions ],
 				JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES

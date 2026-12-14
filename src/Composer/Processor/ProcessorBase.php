@@ -7,6 +7,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISpaceIdsDependentProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
@@ -181,7 +182,7 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 			}
 		}
 
-		$name .= '.xml';
+		$name .= OutputPaths::XML_EXTENSION;
 
 		$basePath = $this->getBasePath();
 
@@ -211,11 +212,8 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 		return substr( $title, 0, $colonPos );
 	}
 
-	/**
-	 * @return string
-	 */
 	protected function getOutputName(): string {
-		return 'output';
+		return OutputPaths::OUTPUT_NAME;
 	}
 
 	/**
@@ -223,7 +221,7 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	 */
 	private function getBasePath(): string {
 		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
-			if ( $this->getOutputName() === 'invalid-contents' ) {
+			if ( $this->getOutputName() === OutputPaths::INVALID_CONTENTS_NAME ) {
 				return $this->getContentInstallPackageInvalidBasePath( $this->dest, $this->subDir );
 			}
 			return $this->getContentInstallPackageBasePath( $this->dest, $this->subDir );

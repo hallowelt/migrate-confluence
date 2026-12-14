@@ -295,7 +295,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	/**
 	 * Non-parallel pass run once after all compose workers have finished. Produces the
 	 * once-per-wiki artifacts (shared content, wiki-level sidebar, deployment.txt,
-	 * wikiimport.sh, _config_namespaces.json) that workers skipped while processing
+	 * wikiimport.sh, namespace configuration) that workers skipped while processing
 	 * their namespace slices, plus the migration-wide manifest.json.
 	 *
 	 * @param array $wikiNames
@@ -408,11 +408,11 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			return;
 		}
 
-		$targetDir = $this->dest . "/result";
+		$targetDir = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY;
 		if ( $subDir !== '' ) {
 			$targetDir .= "/$subDir";
-			$sourcePath = __DIR__ . '/_shell/wikiimport.sh';
-			$this->copyShellScript( $sourcePath, $targetDir . '/wikiimport.sh' );
+			$sourcePath = __DIR__ . '/_shell/' . OutputPaths::WIKI_IMPORT_SCRIPT;
+			$this->copyShellScript( $sourcePath, $targetDir . '/' . OutputPaths::WIKI_IMPORT_SCRIPT );
 		}
 	}
 
@@ -429,7 +429,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		return $this->getContentInstallWikiRoot( $wikiName )
-			. '/_namespace/' . rawurlencode( $namespace );
+			. '/' . OutputPaths::NAMESPACE_MARKER . '/' . rawurlencode( $namespace );
 	}
 
 	/** Resolves the log directory for a namespace. */
@@ -439,7 +439,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		return $this->getContentInstallWikiRoot( $wikiName )
-			. '/_log/' . rawurlencode( $namespace );
+			. '/' . OutputPaths::PACKAGE_LOG_DIRECTORY . '/' . rawurlencode( $namespace );
 	}
 
 	/** Resolves the invalid-content report directory for a namespace. */
@@ -449,7 +449,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		return $this->getContentInstallWikiRoot( $wikiName )
-			. '/_invalid/' . rawurlencode( $namespace );
+			. '/' . OutputPaths::INVALID_DIRECTORY . '/' . rawurlencode( $namespace );
 	}
 
 	/**
@@ -460,10 +460,10 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 */
 	private function getSharedStorageSubDir( string $wikiName ): string {
 		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
-			return $wikiName . '/_shared';
+			return $wikiName . '/' . OutputPaths::SHARED_DIRECTORY;
 		}
 
-		return $this->getContentInstallWikiRoot( $wikiName ) . '/_shared';
+		return $this->getContentInstallWikiRoot( $wikiName ) . '/' . OutputPaths::SHARED_DIRECTORY;
 	}
 
 	/**
@@ -477,12 +477,12 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			return $wikiName;
 		}
 
-		return $this->getContentInstallWikiRoot( $wikiName ) . '/_wiki';
+		return $this->getContentInstallWikiRoot( $wikiName ) . '/' . OutputPaths::WIKI_MARKER;
 	}
 
 	/** Resolves the package directory for a target wiki. */
 	private function getContentInstallWikiRoot( string $wikiName ): string {
-		return 'wikis/' . $wikiName;
+		return OutputPaths::WIKIS_DIRECTORY . '/' . $wikiName;
 	}
 
 	/**
@@ -599,7 +599,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		$content .= $this->makeListContent( $fileExtensions );
 
 		$logDir = $this->ensureDeploymentInfoPath( $this->getWikiMetadataStorageSubDir( $subDir ) );
-		file_put_contents( $logDir . "/deployment.txt", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::DEPLOYMENT_FILE, $content );
 	}
 
 	/**
@@ -615,7 +615,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		$content = $this->makeListContent( $skippedPages );
 
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/skipped_pages.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::SKIPPED_PAGES_LOG, $content );
 	}
 
 	/**
@@ -651,7 +651,10 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		foreach ( $data as $item ) {
 			$content .= $item['caller'] . ': ' . $item['text'] . "\n";
 		}
-		file_put_contents( $this->dest . "/composer_{$type}.log", $content );
+		file_put_contents(
+			$this->dest . '/' . OutputPaths::COMPOSER_LOG_PREFIX . $type . OutputPaths::LOG_EXTENSION,
+			$content
+		);
 	}
 
 	/**
@@ -676,7 +679,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_pages.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_PAGES_LOG, $content );
 	}
 
 	/**
@@ -701,7 +704,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_blog_posts.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_BLOG_POSTS_LOG, $content );
 	}
 
 	/**
@@ -727,7 +730,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_page_templates.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_PAGE_TEMPLATES_LOG, $content );
 	}
 
 	/**
@@ -754,7 +757,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_attachments.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_ATTACHMENTS_LOG, $content );
 	}
 
 	/**
@@ -762,10 +765,10 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return string
 	 */
 	private function ensureLogPath( string $subDir ): string {
-		$path = $this->dest . "/result";
+		$path = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY;
 		$path .= "/$subDir";
 		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
-			$path .= '/log';
+			$path .= '/' . OutputPaths::LOG_DIRECTORY;
 		}
 		DirectoryHelper::ensure( $path );
 
@@ -777,7 +780,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return string
 	 */
 	private function ensureDeploymentInfoPath( string $subDir ): string {
-		$path = $this->dest . "/result";
+		$path = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY;
 		$path .= "/$subDir";
 		DirectoryHelper::ensure( $path );
 

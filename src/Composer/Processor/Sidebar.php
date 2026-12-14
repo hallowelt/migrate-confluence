@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -72,11 +73,11 @@ class Sidebar implements IConfluenceComposerProcessor, ISubDirAware {
 		);
 
 		$resultPath = $this->getBasePath();
-		$filename = 'enhanced-sidebar';
+		$filename = OutputPaths::SIDEBAR_NAME;
 		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
 			$filename = $this->getContentInstallPackageOutputName( $filename, $this->subDir );
 		}
-		$builder->buildAndSave( $resultPath . $filename . '.xml' );
+		$builder->buildAndSave( $resultPath . $filename . OutputPaths::XML_EXTENSION );
 	}
 
 	/**

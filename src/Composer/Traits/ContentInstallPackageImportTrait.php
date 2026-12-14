@@ -2,6 +2,8 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
+
 /**
  * Generates the package-level script for importing content-install output.
  *
@@ -19,6 +21,8 @@ trait ContentInstallPackageImportTrait {
 	private function writeContentInstallPackageImportScript( array $wikiNames ): void {
 		$commands = [ '#!/usr/bin/env bash', 'set -euo pipefail', '' ];
 		$isSingleMainWiki = count( $wikiNames ) === 1 && $wikiNames[0] === 'w';
+		$namespaceConfigPath = '$script_dir/' . OutputPaths::WIKIS_DIRECTORY . '/${wiki_name}/'
+			. OutputPaths::CONFIG_DIRECTORY . '/' . OutputPaths::NAMESPACES_FILE;
 
 		$commands[] = 'wiki_root=';
 		$commands[] = 'dry_run=false';
@@ -73,11 +77,11 @@ trait ContentInstallPackageImportTrait {
 		if ( !$isSingleMainWiki ) {
 			$commands[] = "\t\tprintf 'Would create the farm wiki if missing: %s\\n' \"\$wiki_name\"";
 		}
-		$commands[] = "\t\tif [ -f \"\$script_dir/wikis/\${wiki_name}/_config_namespaces.json\" ]; then";
+		$commands[] = "\t\tif [ -f \"$namespaceConfigPath\" ]; then";
 		$commands[] = "\t\t\tprintf 'Would configure namespaces for wiki: %s\\n' \"\$wiki_name\"";
 		$commands[] = "\t\tfi";
 		$commands[] = "\tdone";
-		$importPath = $isSingleMainWiki ? '$script_dir/wikis/w' : '$script_dir';
+		$importPath = $isSingleMainWiki ? '$script_dir/' . OutputPaths::WIKIS_DIRECTORY . '/w' : '$script_dir';
 		$commands[] = "\tprintf 'Would import contents from: %s\\n' \"$importPath\"";
 		$commands[] = "\tfor wiki_name_base64 in \"\${wiki_names_base64[@]}\"; do";
 		$commands[] = "\t\tdecode_wiki_name \"\$wiki_name_base64\"";
@@ -94,8 +98,12 @@ trait ContentInstallPackageImportTrait {
 			$commands[] = 'fi';
 			$commands[] = '';
 			$commands[] = 'wiki_exists() {';
-			$commands[] = "\trun-maintenance BlueSpiceWikiFarm:ListInstances 2>/dev/null"
-				. ' | grep -qxF "> $1"';
+			$commands[] = "\tlocal instances";
+			$commands[] = "\tif ! instances=\"\$(run-maintenance BlueSpiceWikiFarm:ListInstances)\"; then";
+			$commands[] = "\t\techo 'Failed to list farm wikis.' >&2";
+			$commands[] = "\t\texit 1";
+			$commands[] = "\tfi";
+			$commands[] = "\tgrep -qxF \"> \$1\" <<<\"\$instances\"";
 			$commands[] = '}';
 			$commands[] = 'for wiki_name_base64 in "${wiki_names_base64[@]}"; do';
 			$commands[] = "\tdecode_wiki_name \"\$wiki_name_base64\"";
@@ -112,14 +120,13 @@ trait ContentInstallPackageImportTrait {
 		$commands[] = 'for wiki_name_base64 in "${wiki_names_base64[@]}"; do';
 		$commands[] = "\tdecode_wiki_name \"\$wiki_name_base64\"";
 		$commands[] = "\twiki_name=\$REPLY";
-		$commands[] = "\tif [ -f \"\$script_dir/wikis/\${wiki_name}/_config_namespaces.json\" ]; then";
+		$commands[] = "\tif [ -f \"$namespaceConfigPath\" ]; then";
 		$commands[] = "\t\tphp \"\$wiki_root/extensions/BlueSpiceNamespaceManager/maintenance/"
-			. 'ImportNamespaces.php" --json "$script_dir/wikis/${wiki_name}/_config_namespaces.json"'
+			. 'ImportNamespaces.php" --json "' . $namespaceConfigPath . '"'
 			. ( $isSingleMainWiki ? '' : ' --sfr="$wiki_name"' );
 		$commands[] = "\tfi";
 		$commands[] = 'done';
 
-		$importPath = $isSingleMainWiki ? '$script_dir/wikis/w' : '$script_dir';
 		$commands[] = 'import-contents "' . $importPath . '"';
 		$commands[] = 'for wiki_name_base64 in "${wiki_names_base64[@]}"; do';
 		$commands[] = "\tdecode_wiki_name \"\$wiki_name_base64\"";
@@ -131,7 +138,7 @@ trait ContentInstallPackageImportTrait {
 		$commands[] = $command;
 		$commands[] = 'done';
 
-		$scriptPath = $this->dest . '/result/import-content-install-package.sh';
+		$scriptPath = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/' . OutputPaths::PACKAGE_IMPORT_SCRIPT;
 		$script = implode( "\n", $commands ) . "\n";
 		if ( file_put_contents( $scriptPath, $script ) === false ) {
 			throw new \RuntimeException( "Failed to write content-install package script: $scriptPath" );

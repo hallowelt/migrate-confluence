@@ -2,6 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Processor;
 
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -14,11 +15,9 @@ class DefaultFiles extends FileProcessorBase {
 		$this->addDefaultFiles();
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'default-files';
+		return OutputPaths::DEFAULT_FILES_NAME;
 	}
 
 	/**

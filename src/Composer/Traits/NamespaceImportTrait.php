@@ -3,15 +3,16 @@
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
 use Exception;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 
 trait NamespaceImportTrait {
 
-	/** First MediaWiki namespace ID assigned in a wiki's _config_namespaces.json. */
+	/** First MediaWiki namespace ID assigned in a wiki's namespace import configuration. */
 	private const NAMESPACE_IMPORT_ID_START = 3000;
 
 	/**
-	 * Step between consecutive namespace IDs in _config_namespaces.json.
+	 * Step between consecutive namespace IDs in the namespace import configuration.
 	 * Cant be < 2, because _talk namespace ids are namespaceId + 1
 	 */
 	private const NAMESPACE_IMPORT_ID_STEP = 2;
@@ -22,7 +23,7 @@ trait NamespaceImportTrait {
 			return $wikiName;
 		}
 
-		return 'wikis/' . $wikiName;
+		return OutputPaths::WIKIS_DIRECTORY . '/' . $wikiName;
 	}
 
 	/**
@@ -74,9 +75,11 @@ trait NamespaceImportTrait {
 			$namespaceId += self::NAMESPACE_IMPORT_ID_STEP;
 		}
 
-		$logDir = $this->ensureDeploymentInfoPath( $this->getWikiMetadataStorageSubDir( $wikiName ) );
+		$configDir = $this->ensureDeploymentInfoPath(
+			$this->getWikiMetadataStorageSubDir( $wikiName ) . '/' . OutputPaths::CONFIG_DIRECTORY
+		);
 		file_put_contents(
-			$logDir . '/_config_namespaces.json',
+			$configDir . '/' . OutputPaths::NAMESPACES_FILE,
 			json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
 		);
 	}

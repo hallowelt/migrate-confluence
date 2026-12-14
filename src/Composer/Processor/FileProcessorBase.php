@@ -7,6 +7,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISpaceIdsDependentProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -147,7 +148,7 @@ abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpace
 			}
 		}
 
-		$name .= '.xml';
+		$name .= OutputPaths::XML_EXTENSION;
 
 		$basePath = $this->getBasePath();
 
@@ -203,11 +204,8 @@ abstract class FileProcessorBase implements IConfluenceComposerProcessor, ISpace
 		return substr( $title, 0, $colonPos );
 	}
 
-	/**
-	 * @return string
-	 */
 	protected function getOutputName(): string {
-		return 'files';
+		return OutputPaths::FILES_NAME;
 	}
 
 	/**

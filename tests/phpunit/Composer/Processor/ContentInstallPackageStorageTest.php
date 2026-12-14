@@ -8,6 +8,7 @@ use HalloWelt\MigrateConfluence\Composer\Processor\FileProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\ProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
 use HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\ManifestTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -206,21 +207,30 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$writer->write( $deploymentInfo, 'marketing' );
 
 		$this->assertFileExists(
-			$this->tempDir . '/result/wikis/marketing/_config_namespaces.json'
+			$this->tempDir . '/result/wikis/marketing/_config/namespaces.json'
 		);
+		$this->assertFileDoesNotExist( $this->tempDir . '/result/wikis/marketing/_config_namespaces.json' );
 	}
 
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Composer\Processor\Users::writeOutputFile
 	 */
-	public function testUsersAreWrittenAtTheResultRoot(): void {
+	public function testUsersAreWrittenToTheResultConfigDirectory(): void {
 		$dataLookup = $this->createMock( DBComposerDataLookup::class );
-		$dataLookup->expects( $this->once() )->method( 'getUsers' )->willReturn( [] );
+		$dataLookup->expects( $this->once() )->method( 'getUsers' )->willReturn( [
+			[ 'wiki_user_name' => 'Example', 'properties' => '{"email":"example@example.test"}' ],
+		] );
 
 		$processor = new Users( $dataLookup, $this->makeOutput(), $this->tempDir );
 		$processor->execute();
 
-		$this->assertFileExists( $this->tempDir . '/result/users.xml' );
+		$path = $this->tempDir . '/result/_config/users.xml';
+		$this->assertFileExists( $path );
+		$this->assertFileDoesNotExist( $this->tempDir . '/result/users.xml' );
+		$this->assertXmlStringEqualsXmlFile(
+			$path,
+			'<mediawiki><user><name>Example</name><email>example@example.test</email></user></mediawiki>'
+		);
 	}
 
 	/**
@@ -247,8 +257,9 @@ class ContentInstallPackageStorageTest extends TestCase {
 		};
 		$writer->writeForTest( [ 'marketing' => [ 'pdf', 'png' ] ] );
 
-		$path = $this->tempDir . '/result/wikis/marketing/_config_file_extensions.json';
+		$path = $this->tempDir . '/result/wikis/marketing/_config/file_extensions.json';
 		$this->assertFileExists( $path );
+		$this->assertFileDoesNotExist( $this->tempDir . '/result/wikis/marketing/_config_file_extensions.json' );
 		$json = file_get_contents( $path );
 		$this->assertIsString( $json );
 		$this->assertSame(
@@ -264,6 +275,7 @@ class ContentInstallPackageStorageTest extends TestCase {
 	public function testWikiImportConfigsAreWrittenToDefaultMetadataDirectory(): void {
 		$writer = new class( $this->tempDir ) {
 			use FileExtensionsImportTrait;
+			use ManifestTrait;
 			use NamespaceImportTrait;
 
 			private string $dest;
@@ -281,6 +293,10 @@ class ContentInstallPackageStorageTest extends TestCase {
 				$this->writeFileExtensionsImportConfigs( [ $wikiName => [ 'pdf', 'png' ] ] );
 			}
 
+			public function writeManifestForTest(): void {
+				$this->writeManifest( [ 'marketing' => [ 'pdf', 'png' ], 'main' => [] ] );
+			}
+
 			/** Creates the metadata directory for the requested wiki. */
 			private function ensureDeploymentInfoPath( string $subDir ): string {
 				$path = $this->dest . '/result/' . $subDir;
@@ -291,13 +307,27 @@ class ContentInstallPackageStorageTest extends TestCase {
 		$deploymentInfo = new ComposerDeploymentInfo();
 		$deploymentInfo->addNamespace( 'Marketing' );
 		$writer->writeForTest( 'marketing', $deploymentInfo );
+		$mainDeploymentInfo = new ComposerDeploymentInfo();
+		$mainDeploymentInfo->addNamespace( 'NS_MAIN' );
+		$writer->writeForTest( 'main', $mainDeploymentInfo );
+		$writer->writeManifestForTest();
 
 		$this->assertFileExists(
-			$this->tempDir . '/result/marketing/_config_namespaces.json'
+			$this->tempDir . '/result/marketing/_config/namespaces.json'
 		);
 		$this->assertFileExists(
-			$this->tempDir . '/result/marketing/_config_file_extensions.json'
+			$this->tempDir . '/result/marketing/_config/file_extensions.json'
 		);
+		$this->assertFileDoesNotExist( $this->tempDir . '/result/marketing/_config_namespaces.json' );
+		$this->assertFileDoesNotExist( $this->tempDir . '/result/marketing/_config_file_extensions.json' );
+		$this->assertFileDoesNotExist( $this->tempDir . '/result/main/_config/namespaces.json' );
+		$manifest = json_decode( file_get_contents( $this->tempDir . '/result/manifest.json' ), true );
+		$this->assertContains(
+			'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
+				. 'ImportNamespaces.php --json ./result/marketing/_config/namespaces.json',
+			$manifest['target']['wikis'][0]['scripts']
+		);
+		$this->assertCount( 2, $manifest['target']['wikis'][1]['scripts'] );
 	}
 
 	/** Creates a processor that writes test revisions to the package layout. */

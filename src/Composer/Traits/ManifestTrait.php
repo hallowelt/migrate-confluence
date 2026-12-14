@@ -2,6 +2,8 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
+
 /**
  * Writes the migration manifest. Namespace and file-extension configuration are handled
  * by their respective traits.
@@ -21,8 +23,9 @@ trait ManifestTrait {
 
 		$wikis = [];
 		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
-			$namespaceConfigPath = $this->dest . '/result/'
-				. $this->getWikiMetadataStorageSubDir( $wikiName ) . '/_config_namespaces.json';
+			$namespaceConfigPath = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/'
+				. $this->getWikiMetadataStorageSubDir( $wikiName )
+				. '/' . OutputPaths::CONFIG_DIRECTORY . '/' . OutputPaths::NAMESPACES_FILE;
 			$hasNamespaceImportConfig = file_exists( $namespaceConfigPath );
 
 			$scripts = [];
@@ -48,17 +51,18 @@ trait ManifestTrait {
 		];
 
 		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
-			$manifest['package_import_script'] = './result/import-content-install-package.sh';
+			$manifest['package_import_script'] = './' . OutputPaths::RESULT_DIRECTORY . '/'
+				. OutputPaths::PACKAGE_IMPORT_SCRIPT;
 		}
 
 		file_put_contents(
-			$this->dest . '/result/manifest.json',
+			$this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/' . OutputPaths::MANIFEST_FILE,
 			json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
 		);
 	}
 
 	/**
-	 * @param bool $hasNamespaceImportConfig Whether a "_config_namespaces.json" was
+	 * @param bool $hasNamespaceImportConfig Whether the namespace configuration was
 	 *   written for this wiki. It is only written when the wiki has namespaces besides
 	 *   NS_MAIN, so wikis with only the main namespace must skip the import script.
 	 * @return string[]
@@ -67,10 +71,12 @@ trait ManifestTrait {
 		$scripts = [];
 		if ( $hasNamespaceImportConfig ) {
 			$scripts[] = 'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
-				. 'ImportNamespaces.php --json ./result/<instance_id>/_config_namespaces.json';
+				. 'ImportNamespaces.php --json ./' . OutputPaths::RESULT_DIRECTORY . '/<instance_id>/'
+				. OutputPaths::CONFIG_DIRECTORY . '/' . OutputPaths::NAMESPACES_FILE;
 		}
 
-		$scripts[] = './result/<instance_id>/wikiimport.sh --sfr=<instance_id> --add-default';
+		$scripts[] = './' . OutputPaths::RESULT_DIRECTORY . '/<instance_id>/' . OutputPaths::WIKI_IMPORT_SCRIPT
+			. ' --sfr=<instance_id> --add-default';
 		$scripts[] = 'php /app/bluespice/w/maintenance/rebuildall.php --sfr=<instance_id>';
 
 		return $scripts;

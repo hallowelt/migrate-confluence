@@ -38,7 +38,7 @@ class FullMigrationSingleSpaceTest extends TestCase {
 	protected function setUp(): void {
 		$this->dataDir = __DIR__ . '/data/FullMigration/SingleSource';
 
-		$this->tempDir = sys_get_temp_dir() . '/confluence-migration-test-' . uniqid();
+		$this->tempDir = dirname( __DIR__, 2 ) . '/.tmp/confluence-migration-test-' . uniqid();
 
 		// Single source migration test
 		mkdir( $this->tempDir, 0755, true );
@@ -240,12 +240,19 @@ class FullMigrationSingleSpaceTest extends TestCase {
 		$this->assertSame( 'confluence', $manifest['source_system'] );
 		$this->assertCount( 1, $manifest['target']['wikis'] );
 		$this->assertSame( 'full-migration-wiki', $manifest['target']['wikis'][0]['sfr'] );
+		$this->assertFileExists( $this->tempDir . '/single-source/workspace/result/_config/users.xml' );
+		$this->assertFileDoesNotExist( $this->tempDir . '/single-source/workspace/result/users.xml' );
+		$this->assertContains(
+			'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
+				. 'ImportNamespaces.php --json ./result/full-migration-wiki/_config/namespaces.json',
+			$manifest['target']['wikis'][0]['scripts']
+		);
 
-		// Verify _config_namespaces.json: THRD is mapped to NS_MAIN and must be
+		// THRD is mapped to NS_MAIN and must be
 		// excluded; CON and SECOND get sequential IDs starting at 3000, each followed by
 		// its corresponding talk namespace at ID + 1.
 		$namespaceConfigFile = $this->tempDir
-			. '/single-source/workspace/result/full-migration-wiki/_config_namespaces.json';
+			. '/single-source/workspace/result/full-migration-wiki/_config/namespaces.json';
 		$this->assertFileExists( $namespaceConfigFile );
 		$namespaceConfig = json_decode( file_get_contents( $namespaceConfigFile ), true );
 		$this->assertSame(

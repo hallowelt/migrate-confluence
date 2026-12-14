@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\WikiUserXmlBuilder;
@@ -71,29 +72,27 @@ class Users implements IConfluenceComposerProcessor, ISubDirAware {
 		$this->writeOutputFile();
 	}
 
-	/**
-	 * @return void
-	 */
+	/** Writes the user export to the configuration directory. */
 	private function writeOutputFile(): void {
 		$name = $this->getOutputName();
-		$name .= '.xml';
+		$name .= OutputPaths::XML_EXTENSION;
 
-		$basePath = $this->dest . "/result/";
+		$basePath = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/';
 		if ( $this->subDir !== '' ) {
 			$basePath .= $this->subDir . '/';
 		}
+		$basePath .= OutputPaths::CONFIG_DIRECTORY . '/';
 		DirectoryHelper::ensure( $basePath );
 
-		$this->builder->buildAndSave( $basePath . $name );
+		if ( !$this->builder->buildAndSave( $basePath . $name ) ) {
+			throw new \RuntimeException( 'Failed to write users: ' . $basePath . $name );
+		}
 		$this->builder->reset();
 
-		Log::to( 'console' )->debug( 'Write users.xml' );
+		Log::to( 'console' )->debug( 'Write ' . $name );
 	}
 
-	/**
-	 * @return string
-	 */
 	private function getOutputName(): string {
-		return 'users';
+		return OutputPaths::USERS_NAME;
 	}
 }
