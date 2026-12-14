@@ -4,13 +4,13 @@ This is the '''text''' I want to reuse in other pages. This text is inside an Ex
 
 </excerpt-block>
 
-<excerpt-inline name="excerpt-0" hidden="true">
+<excerpt-inline name="excerpt-1" hidden="true">
 
 This is the '''text''' I want to reuse in other pages. This text is inside an Excerpt macro.
 
 </excerpt-inline>
 
-<excerpt-block name="excerpt-0"></excerpt-block>
+<excerpt-block name="excerpt-2"></excerpt-block>
 
 <excerpt-block name="Excerpt Name 1">
 
@@ -18,7 +18,7 @@ This content is transcluded from page “excerpt”.
 
 </excerpt-block>
 
-<excerpt-block name="excerpt-0">
+<excerpt-block name="excerpt-3">
 
 {| class="wikitable relative-table wrapped"
 |-
@@ -29,7 +29,7 @@ This content is transcluded from page “excerpt”.
 
 </excerpt-block>
 
-<excerpt-block name="excerpt-0">
+<excerpt-block name="excerpt-4">
 
 {| class="wikitable relative-table wrapped"
 |-
@@ -40,7 +40,7 @@ This content is transcluded from page “excerpt”.
 
 </excerpt-block>
 
-<excerpt-block name="excerpt-0">
+<excerpt-block name="excerpt-5">
 
 First paragraph of the excerpt.
 
@@ -48,7 +48,7 @@ Second paragraph of the excerpt.
 
 </excerpt-block>
 
-<excerpt-block name="excerpt-0">
+<excerpt-block name="excerpt-6">
 
 Intro text before the heading.
 
@@ -57,14 +57,14 @@ Intro text before the heading.
 
 </excerpt-block>
 
-<excerpt-block name="excerpt-0">
+<excerpt-block name="excerpt-7">
 
 * First list item
 * Second list item
 
 </excerpt-block>
 
-<excerpt-block name="excerpt-0">
+<excerpt-block name="excerpt-8">
 
 Line one of the excerpt.<br />
 Line two of the excerpt.

@@ -96,7 +96,7 @@ class PageTree extends StructuredMacroProcessorBase {
 			$this->params['content-title'] = '{{FULLPAGENAME}}';
 
 			if ( isset( $this->params['space-key'] ) ) {
-				$this->params['space-key'] = $this->context->dataLook->getSpacePrefixFromSpaceKey(
+				$this->params['space-key'] = $this->context->dataLookup->getSpacePrefixFromSpaceKey(
 					$this->params['space-key']
 				);
 			}

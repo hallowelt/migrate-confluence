@@ -217,8 +217,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$inlineCommentMarkerProcessor = new InlineCommentMarker( $this->conversionContext );
 		$inlineCommentMarkerProcessor->process( $dom );
 
-		$this->runAcProcessors( $dom );
-
 		// TaskList needs a whole-document pass before recursive macro conversion.
 		$taskListProcessor = new TaskList();
 		$taskListProcessor->process( $dom );
@@ -239,11 +237,13 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$unhandledMacroProcessor = new UnhandledMacroConverter( $this->placeholderManager );
 		$unhandledMacroProcessor->process( $dom );
 
+		$this->runAcProcessors( $dom );
+
 		$xpath = new DOMXPath( $dom );
 		$xpath->registerNamespace( 'ac', 'some' );
 		$xpath->registerNamespace( 'ri', 'thing' );
 
-		$this->postProcessDOM( $xpath );
+		$this->removeDivDataAttribsWithJson( $xpath );
 
 		$dom->saveHTMLFile(
 			$this->preprocessedFile->getPathname()
@@ -517,6 +517,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	/** Runs page-level macro processors and recursively converts macros from their children upward. */
 	protected function runMacroProcessors( DOMDocument $dom ): void {
 		$macroProcessors = $this->getProcessorFactory()->getProcessorsForMacro( $this->conversionContext );
+		$this->conversionContext->prepareExcerptNames( $dom );
 		$this->processMacroNodesRecursively( $dom, $macroProcessors );
 		// Livesearch also rewrites inline markup document-wide, so run it once after recursive conversion.
 		if ( isset( $macroProcessors['livesearch'] ) ) {
@@ -549,7 +550,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			}
 		}
 
-		if ( !( $node instanceof DOMElement ) || $node->localName !== 'structured-macro' ) {
+		if ( !( $node instanceof DOMElement ) || !in_array( $node->localName, [ 'macro', 'structured-macro' ], true ) ) {
 			return;
 		}
 
@@ -565,9 +566,12 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		// Existing processors scan the whole DOM, so hide same-name siblings while handling one node.
 		$hiddenMacros = [];
+		$hiddenAncestorNames = [];
 		$macroNodes = [];
-		foreach ( $node->ownerDocument->getElementsByTagName( 'structured-macro' ) as $macroNode ) {
-			$macroNodes[] = $macroNode;
+		foreach ( [ 'macro', 'structured-macro' ] as $tagName ) {
+			foreach ( $node->ownerDocument->getElementsByTagName( $tagName ) as $macroNode ) {
+				$macroNodes[] = $macroNode;
+			}
 		}
 		foreach ( $macroNodes as $macroNode ) {
 			if (
@@ -575,6 +579,29 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 				|| $macroNode->getAttribute( 'ac:name' ) !== $macroName
 				|| $macroNode->parentNode === null
 			) {
+				continue;
+			}
+
+			// A processor may clone its body; hiding an unconverted child would lose it.
+			// A child can remain unconverted if its processor doesn’t support that element type.
+			// Replacing it temporarily with a comment is unsafe: a parent processor may clone the comment
+			// and replace the parent. Restoring the original child would then affect only the detached
+			// old tree, losing the child from the output.
+			$ancestor = $macroNode->parentNode;
+			while ( $ancestor !== null && $ancestor !== $node ) {
+				$ancestor = $ancestor->parentNode;
+			}
+			if ( $ancestor !== null ) {
+				continue;
+			}
+
+			$ancestor = $node->parentNode;
+			while ( $ancestor !== null && $ancestor !== $macroNode ) {
+				$ancestor = $ancestor->parentNode;
+			}
+			if ( $ancestor !== null ) {
+				$macroNode->setAttribute( 'ac:name', '' );
+				$hiddenAncestorNames[] = $macroNode;
 				continue;
 			}
 
@@ -586,6 +613,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		try {
 			$macroProcessors[$macroName]->process( $node->ownerDocument );
 		} finally {
+			foreach ( $hiddenAncestorNames as $ancestorMacro ) {
+				$ancestorMacro->setAttribute( 'ac:name', $macroName );
+			}
 			foreach ( $hiddenMacros as [ $placeholder, $macroNode ] ) {
 				if ( $placeholder->parentNode !== null ) {
 					$placeholder->parentNode->replaceChild( $macroNode, $placeholder );
@@ -714,6 +744,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			throw new Exception( 'Unconvertable' . $errorDetails );
 		}
 
+		$this->conversionContext->prepareExcerptNames( $dom );
 		$this->preprocessDomSource( $dom );
 
 		$preprocessedPathname = str_replace( '.mraw', '.mprep', $this->conversionContext->file->getPathname() );
@@ -834,7 +865,7 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	 *
 	 * @return void
 	 */
-	public function postProcessDOM( DOMXPath $xpath ): void {
+	public function removeDivDataAttribsWithJson( DOMXPath $xpath ): void {
 		$elementsWithDataAttr = $xpath->query( '//*[@*[starts-with(name(), "data-")]]' );
 		if ( $elementsWithDataAttr instanceof DOMNodeList ) {
 			foreach ( $elementsWithDataAttr as $elementWithDataAttr ) {

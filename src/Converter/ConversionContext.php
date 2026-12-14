@@ -2,6 +2,8 @@
 
 namespace HalloWelt\MigrateConfluence\Converter;
 
+use DOMDocument;
+use DOMElement;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
@@ -10,6 +12,8 @@ use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
 use SplFileInfo;
 
 class ConversionContext {
+
+	private ?ExcerptNames $excerptNames = null;
 
 	/** Provides the shared state required to convert one Confluence page. */
 	public function __construct(
@@ -25,5 +29,20 @@ class ConversionContext {
 		public readonly string $wikiPageTitle,
 		public readonly string $contentType
 	) {
+	}
+
+	/** Reserves excerpt names before recursive conversion changes the document. */
+	public function prepareExcerptNames( DOMDocument $dom ): void {
+		if ( $this->excerptNames === null ) {
+			$this->excerptNames = new ExcerptNames( $dom );
+		}
+	}
+
+	/** Returns the page-wide name assigned to an excerpt. */
+	public function getExcerptName( DOMElement $macro ): string {
+		if ( $this->excerptNames === null ) {
+			$this->prepareExcerptNames( $macro->ownerDocument );
+		}
+		return $this->excerptNames->getName( $macro );
 	}
 }

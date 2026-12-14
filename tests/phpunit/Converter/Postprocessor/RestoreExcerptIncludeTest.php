@@ -14,6 +14,23 @@ use SQLite3;
  */
 class RestoreExcerptIncludeTest extends TestCase {
 
+	public function testUnnamedIncludeUsesTheTargetExcerptAssignedName(): void {
+		$lookup = $this->createMock( DBConversionDataLookup::class );
+		$lookup->method( 'getPageByWikiTitle' )->willReturn( [ 'body_content_ids' => [ 1 ] ] );
+		$lookup->method( 'getConfluencePageBodyContent' )->willReturn(
+			'<ac:structured-macro ac:name="table-excerpt">'
+			. '<ac:parameter ac:name="name">excerpt-0</ac:parameter></ac:structured-macro>'
+			. '<ac:structured-macro ac:name="table-excerpt"/>'
+			. '<ac:structured-macro ac:name="excerpt"><ac:rich-text-body>Content</ac:rich-text-body>'
+			. '</ac:structured-macro>'
+		);
+		$processor = new RestoreExcerptInclude( $lookup );
+		$this->assertSame(
+			'<excerpt-include showpanel="true" page="Target" excerpt="excerpt-2"/>',
+			$processor->postprocess( '<excerpt-include showpanel="true" page="Target" excerpt=""/>' )
+		);
+	}
+
 	public function testFallbackNameForTitleWithQuotesAndMultipleBodies(): void {
 		$reflection = new ReflectionClass( WorkspaceDB::class );
 		$db = $reflection->newInstanceWithoutConstructor();

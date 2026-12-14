@@ -5,9 +5,11 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter;
 use DOMDocument;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
+use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBlueSpiceGalaxy;
 use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\TaskList;
 use HalloWelt\MigrateConfluence\Converter\ProcessorFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
@@ -268,6 +270,100 @@ class ConfluenceConverterBaseTest extends TestCase {
 		$this->assertTrue( $state->outerSawConvertedChild );
 		$this->assertSame( 1, $dom->getElementsByTagName( 'converted-outer' )->length );
 		$this->assertSame( 2, $dom->getElementsByTagName( 'converted-inner' )->length );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::runMacroProcessors
+	 */
+	public function testRecursiveConversionHandlesLegacyAndStructuredMacros(): void {
+		$converter = $this->newConverter();
+		$this->initMinimalPropertiesForProcessors( $converter );
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<root xmlns:ac="urn:ac">'
+			. '<ac:macro ac:name="align"><ac:rich-text-body>Outer'
+			. '<ac:macro ac:name="align"><ac:rich-text-body>Inner</ac:rich-text-body></ac:macro>'
+			. '</ac:rich-text-body></ac:macro>'
+			. '<ac:macro ac:name="align"><ac:rich-text-body>Sibling</ac:rich-text-body></ac:macro>'
+			. '<ac:structured-macro ac:name="center"><ac:rich-text-body>Structured'
+			. '<ac:macro ac:name="center"><ac:rich-text-body>Legacy</ac:rich-text-body></ac:macro>'
+			. '</ac:rich-text-body></ac:structured-macro>'
+			. '<ac:macro ac:name="center"><ac:rich-text-body>Last</ac:rich-text-body></ac:macro>'
+			. '<ac:macro ac:name="align"><ac:rich-text-body>'
+			. '<ac:structured-macro ac:name="align"><ac:rich-text-body>Unhandled</ac:rich-text-body>'
+			. '</ac:structured-macro></ac:rich-text-body></ac:macro>'
+			. '</root>'
+		);
+
+		( new ReflectionMethod( ConfluenceConverterBase::class, 'runMacroProcessors' ) )->invoke( $converter, $dom );
+
+		$this->assertXmlStringEqualsXmlString(
+			'<root xmlns:ac="urn:ac">'
+			. '<div class="ac-macro-align">Outer<div class="ac-macro-align">Inner</div></div>'
+			. '<div class="ac-macro-align">Sibling</div>'
+			. '<div style="text-align: center;">Structured<div style="text-align: center;">Legacy</div></div>'
+			. '<div style="text-align: center;">Last</div>'
+			. '<div class="ac-macro-align"><ac:structured-macro ac:name="align">'
+			. '<ac:rich-text-body>Unhandled</ac:rich-text-body></ac:structured-macro></div>'
+			. '</root>',
+			$dom->saveXML()
+		);
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::runMacroProcessors
+	 */
+	public function testRecursiveExcerptsHaveUniquePageScopedNames(): void {
+		$converter = new ConfluenceConverterBlueSpiceGalaxy( [], $this->createMock( Workspace::class ) );
+		$this->initMinimalPropertiesForProcessors( $converter );
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<root xmlns:ac="urn:ac">'
+			. '<ac:structured-macro ac:name="excerpt"><ac:rich-text-body>'
+			. '<ac:structured-macro ac:name="excerpt"><ac:rich-text-body>Inner</ac:rich-text-body>'
+			. '</ac:structured-macro></ac:rich-text-body></ac:structured-macro>'
+			. '<ac:structured-macro ac:name="table-excerpt"><ac:rich-text-body>Table</ac:rich-text-body>'
+			. '</ac:structured-macro>'
+			. '<ac:structured-macro ac:name="excerpt"><ac:parameter ac:name="name">excerpt-0</ac:parameter>'
+			. '<ac:rich-text-body>Named</ac:rich-text-body></ac:structured-macro>'
+			. '</root>'
+		);
+
+		( new ReflectionMethod( ConfluenceConverterBase::class, 'runMacroProcessors' ) )->invoke( $converter, $dom );
+		$placeholderManager = $this->getProperty( $converter, 'placeholderManager' );
+		$output = $placeholderManager->replacePlaceholders( $dom->saveXML() );
+		$this->assertStringContainsString(
+			'<excerpt-block name="excerpt-1"><excerpt-block name="excerpt-2">Inner</excerpt-block></excerpt-block>',
+			$output
+		);
+		$this->assertStringContainsString( '<excerpt-block name="excerpt-3">Table</excerpt-block>', $output );
+		$this->assertStringContainsString( '<excerpt-block name="excerpt-0">Named</excerpt-block>', $output );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase::runMacroProcessors
+	 */
+	public function testExcerptNamesSurviveTaskListCloning(): void {
+		$converter = new ConfluenceConverterBlueSpiceGalaxy( [], $this->createMock( Workspace::class ) );
+		$this->initMinimalPropertiesForProcessors( $converter );
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<root xmlns:ac="urn:ac" data-migrate-excerpt-id="existing">'
+			. '<ac:task-list><ac:task><ac:task-status>incomplete</ac:task-status>'
+			. '<ac:task-body><ac:structured-macro ac:name="excerpt">'
+			. '<ac:rich-text-body>Task excerpt</ac:rich-text-body></ac:structured-macro></ac:task-body>'
+			. '</ac:task></ac:task-list></root>'
+		);
+		$context = $this->getProperty( $converter, 'conversionContext' );
+		$context->prepareExcerptNames( $dom );
+		( new TaskList() )->process( $dom );
+		( new ReflectionMethod( ConfluenceConverterBase::class, 'runMacroProcessors' ) )->invoke( $converter, $dom );
+
+		$placeholderManager = $this->getProperty( $converter, 'placeholderManager' );
+		$output = $placeholderManager->replacePlaceholders( $dom->saveXML() );
+		$this->assertStringContainsString( '<excerpt-block name="excerpt-0">Task excerpt</excerpt-block>', $output );
+		$this->assertStringContainsString( 'data-migrate-excerpt-id="existing"', $output );
+		$this->assertStringNotContainsString( 'data-migrate-excerpt-id-1=', $output );
 	}
 
 	/**

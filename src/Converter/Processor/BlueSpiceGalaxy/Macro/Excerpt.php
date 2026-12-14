@@ -55,17 +55,16 @@ class Excerpt extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 	 */
 	private const INLINE_SPLITTERS = [ 'br', 'img', 'ac:image', 'ac:emoticon', 'time' ];
 
-	private int $ExcerptCount = 0;
-
 	private readonly PlaceholderManager $placeholderManager;
 
-	public function __construct( ConversionContext $context ) {
+	public function __construct( private readonly ConversionContext $context ) {
 		$this->placeholderManager = $context->placeholderManager;
 	}
 
+	/** @inheritDoc */
 	public function process( DOMDocument $dom ): void {
+		$this->context->prepareExcerptNames( $dom );
 		parent::process( $dom );
-		$this->ExcerptCount++;
 	}
 
 	/**
@@ -122,7 +121,7 @@ class Excerpt extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 		$parent = $node->parentNode;
 
 		if ( empty( $excerptName ) ) {
-			$excerptName = $this->generateExcerptName();
+			$excerptName = $this->context->getExcerptName( $node );
 		}
 
 		$escape = static fn ( string $v ): string => htmlspecialchars( $v, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
@@ -280,12 +279,4 @@ class Excerpt extends StructuredMacroProcessorBase implements IUsesPlaceholder {
 		}
 	}
 
-	/**
-	 * If no name given, generate one by convention: excerpt-<excerpt-count>
-	 *
-	 * @return string
-	 */
-	private function generateExcerptName(): string {
-		return self::EXCERPT_NAME_FALLBACK_PREFIX . $this->ExcerptCount;
-	}
 }

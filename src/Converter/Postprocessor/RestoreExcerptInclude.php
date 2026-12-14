@@ -3,7 +3,9 @@
 namespace HalloWelt\MigrateConfluence\Converter\Postprocessor;
 
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
+use HalloWelt\MigrateConfluence\Converter\ExcerptNames;
 use HalloWelt\MigrateConfluence\Converter\IPostprocessor;
 use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
@@ -95,7 +97,15 @@ class RestoreExcerptInclude implements IPostprocessor {
 			'(//ac:structured-macro[@ac:name="excerpt"]/ac:parameter[@ac:name="name"])[1]'
 		)->item( 0 );
 
-		return $node?->textContent ?? null;
+		if ( $node && $node->textContent ) {
+			return $node->textContent;
+		}
+
+		$firstExcerpt = $xpath->query( '(//ac:structured-macro[@ac:name="excerpt"])[1]' )->item( 0 );
+		if ( $firstExcerpt instanceof DOMElement ) {
+			return ( new ExcerptNames( $doc ) )->getName( $firstExcerpt );
+		}
+		return null;
 	}
 
 }

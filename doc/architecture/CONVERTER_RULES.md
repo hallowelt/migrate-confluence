@@ -28,6 +28,15 @@ Converter processors handle transformation of specific Confluence elements or ma
 - Replace or modify DOM nodes in place
 - Handle parameters from `ac:parameter` attributes (Confluence format)
 
+Recursive macro conversion handles both `ac:macro` and `ac:structured-macro`, processing
+children before their parents. Individual processors may support only one element type.
+
+### Excerpt Naming
+
+In the BlueSpice Galaxy profile, unnamed excerpts and table excerpts receive unique
+`excerpt-N` names per page, avoiding explicitly named excerpts. Names are assigned
+before recursive conversion so unnamed excerpt-includes can resolve the same names.
+
 ## 2. Preprocessor Pattern
 
 Preprocessors prepare the HTML/DOM **before** macro conversion to fix structural issues.
