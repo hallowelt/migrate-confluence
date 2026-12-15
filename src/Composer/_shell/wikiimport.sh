@@ -14,7 +14,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./wikiimport.sh --wiki-root=/path/to/wiki-root [--src=/path/to/result/<wiki-name>] [--add-default] [--no-categories] [--dry] [--sfr=<wiki-instance>] [--mode=all|no-files|files-only]
+Usage: ./wikiimport.sh --wiki-root=/path/to/wiki-root [--src=/path/to/result/<wiki-name>] [--add-default] [--no-categories] [--dry-run] [--sfr=<wiki-instance>] [--mode=all|no-files|files-only]
 
 Imports every namespace directory inside the selected wiki result directory.
 Supports both single-file output (e.g. pages.xml) and split output
@@ -25,7 +25,7 @@ Options:
   --src=PATH        Wiki result directory (defaults to this script's directory)
   --add-default     Also import default-files*.xml and default-pages*.xml from <src>/_shared
   --no-categories   Do not import the category pages from <src>/categories*.xml
-  --dry             Dry run, only print the import commands instead of running them
+  --dry-run         Dry run (alias: --dry), only print the import commands instead of running them
   --sfr=NAME        MediaWiki wiki instance passed to the import maintenance scripts
   --mode=MODE       What to import (default: all)
                       all         Import everything (pages, templates, comments, sidebar,
@@ -97,7 +97,7 @@ for arg in "$@"; do
     --no-categories)
       import_categories=0
       ;;
-    --dry)
+    --dry|--dry-run)
       dry=1
       ;;
     -h|--help)

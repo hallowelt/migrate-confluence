@@ -129,22 +129,19 @@ case the split files receive ordered numeric suffixes.
 Namespace configuration (`_config/namespaces.json`) is stored under
 `workspace/result/wikis/<wiki-name>/`; deployment information (`deployment.txt`)
 is stored directly in that wiki directory. One `_config/file_extensions.json`
-is written per target wiki. It contains the
-`file_extensions` array also listed in the manifest and is JSON metadata, not an XML
-import file. One `users.xml` containing all migrated users is written at
-`workspace/result/_config/users.xml` for the whole migration, outside the per-wiki directories.
-Per-namespace skipped-page logs are stored below `_log/<namespace>/`, and invalid
-content reports and `invalid-contents-<namespace>.xml` are stored below
-`_invalid/<namespace>/`. These metadata files and directories do not use the
-importer's `page`, `image`, or `file` prefixes. `manifest.json` provides the single
-`package_import_script` entry, pointing to
-`workspace/result/import-content-install-package.sh`. Run that script from the
-BlueSpice container with `--wiki-root=/path/to/wiki-root`; the path must contain
-`maintenance/rebuildall.php`. It locates package files relative to itself, creates
-missing farm instances, configures target namespaces, imports the package once, then
-rebuilds each target wiki. The
-regular `wikiimport.sh` helper is not generated
-in this mode.
+is written per target wiki. It contains the `file_extensions` array also listed in
+the manifest and is JSON metadata, not an XML import file. Per-namespace
+skipped-page logs are stored below `_log/<namespace>/`, and invalid content reports and
+`invalid-contents-<namespace>.xml` are stored below `_invalid/<namespace>/`.
+
+The content importer (`import-contents`) imports each top-level `files*.xml` as files and
+every other top-level `*.xml` as pages. It does not recurse, so `_config/`, `_log/` and
+`_invalid/` are never imported.
+
+`manifest.json` provides the single `package_import_script` entry, pointing to
+`workspace/result/import-content-install-package.sh`. The regular `wikiimport.sh`
+helper is not generated in this mode. How to run the script, and when it needs a wiki
+farm, is described in [Importing the result](./how_to_import_the_result.md#import-a-content-install-package).
 
 ## Categories
 
@@ -291,7 +288,7 @@ only present if the wiki has namespaces besides `NS_MAIN`, see below):
                 "sfr": "full-migration-wiki",
                 "file_extensions": ["pdf", "png"],
                 "scripts": [
-                    "php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/ImportNamespaces.php --json ./result/full-migration-wiki/namespace_import_config.json",
+                    "php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/ImportNamespaces.php --json ./result/full-migration-wiki/_config/namespaces.json",
                     "./result/full-migration-wiki/wikiimport.sh --sfr=full-migration-wiki --add-default",
                     "php /app/bluespice/w/maintenance/rebuildall.php --sfr=full-migration-wiki"
                 ]

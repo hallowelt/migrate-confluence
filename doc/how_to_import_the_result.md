@@ -51,17 +51,17 @@ See [Structure of the Result](./composer_output_structure.md) for all details.
 
 ## Import with `wikiimport.sh`
 
-Run the script once per wiki directory. Try it with `--dry` first. It only prints the
+Run the script once per wiki directory. Try it with `--dry-run` first. It only prints the
 commands that it would run, so you can check the paths:
 
 ```bash
 cd /srv/result/MyWiki
-./wikiimport.sh --wiki-root=/var/www/mediawiki --add-default --dry
+./wikiimport.sh --wiki-root=/var/www/mediawiki --add-default --dry-run
 ```
 
 The script lives in the wiki directory, so `--src` is not needed. The output should be a list of
 `php` commands with paths that exist. A clean dry run does not check your extensions and
-namespaces, so do step 1 and 3 above anyway. Then run the same command without `--dry`.
+namespaces, so do step 1 and 3 above anyway. Then run the same command without `--dry-run`.
 
 | Option | Description |
 | --- | --- |
@@ -71,7 +71,7 @@ namespaces, so do step 1 and 3 above anyway. Then run the same command without `
 | `--sfr=NAME` | Only for a wiki farm, i.e. one MediaWiki installation that serves several wikis: the name of the wiki. Omit it if unsure. |
 | `--no-categories` | Do not import the category pages. |
 | `--mode=MODE` | What to import: `all` (default), `no-files` (everything except attachments) or `files-only` (only attachments). `--no-files` and `--files-only` are shortcuts. |
-| `--dry` | Only print the commands. |
+| `--dry-run` | Only print the commands. |
 
 The script imports each namespace directory in this order and skips groups that do not
 exist: default files, default pages (the two defaults only with `--add-default`), `files`,

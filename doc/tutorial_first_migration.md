@@ -96,12 +96,16 @@ The result is in `/tmp/confluence/workspace/result`:
 ls /tmp/confluence/workspace/result
 ```
 
-You see the file `manifest.json` and one folder per wiki, called
-`<wiki-name>`. Inside that folder:
+You see the file `manifest.json`, the folder `_config` (with the list of migrated
+users) and one folder per target wiki. Without further configuration, all
+spaces go into one wiki, and its folder is called `w`. Inside that folder:
 
 * `<namespace>/pages.xml` is an import file with your pages.
 * `categories.xml` is an import file with the category pages of the whole wiki.
 * `wikiimport.sh` is the script that imports all of this into a wiki.
+
+This is the default layout. If you set `use-content-install-package`, the files are
+arranged differently, see [Configuration](./configuration.md#use-content-install-package).
 
 Open one import file in a text editor. You find your page titles and the
 converted wikitext. See [Structure of the result](./composer_output_structure.md)

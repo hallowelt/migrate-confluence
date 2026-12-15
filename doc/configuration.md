@@ -143,8 +143,6 @@ The per-wiki `namespaces.json` and `file_extensions.json` are generated in a
 
 `namespaces.json` is omitted when the wiki has no non-main namespaces.
 The file-extension JSON is written even when the extension list is empty.
-One `users.xml` containing all migrated users is written at
-`workspace/result/_config/users.xml`, outside the per-wiki directories.
 
 When `true`, compose writes a BlueSpice content import package to
 `workspace/result/wikis/<wiki-name>/`. XML files are kept at each wiki's import
