@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\AC;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AnchorLink;
+use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
@@ -42,6 +43,29 @@ class AnchorLinkTest extends ProcessorTestCase {
 		$this->assertEquals( $expectedOutput, $actualOutput );
 	}
 
+	public function testProcessResolvesPageAndAnchorTogether(): void {
+		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
+		$pageId = $this->findPageId( $workspaceDB, 23, 'Page Title3' );
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">'
+			. '<div><ac:link ac:anchor="installation"><ri:page ri:content-id="' . $pageId . '"/>'
+			. '<ac:plain-text-link-body><![CDATA[Jump to installation]]></ac:plain-text-link-body>'
+			. '</ac:link></div></xml>'
+		);
+		$processor = new AnchorLink( ConversionContextTestFactory::fromProcessorArguments(
+			new DBConversionDataLookup( $workspaceDB ),
+			42,
+			'SomePage',
+			new MigrationConfig( [] )
+		) );
+
+		$processor->process( $dom );
+
+		$actual = trim( $dom->getElementsByTagName( 'div' )->item( 0 )->textContent );
+		$this->assertSame( '[[DEVOPS:Page_Title3#installation|Jump to installation]]', $actual );
+	}
+
 	/**
 	 * @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AnchorLink::makeLink
 	 * @dataProvider provideMakeLinkCases
@@ -76,5 +100,18 @@ class AnchorLinkTest extends ProcessorTestCase {
 				'[[#Section Heading|Click here]]',
 			],
 		];
+	}
+
+	/**
+	 * @param WorkspaceDB $workspaceDB
+	 */
+	private function findPageId( $workspaceDB, int $spaceId, string $confluenceTitle ): int {
+		foreach ( $workspaceDB->getPages() as $page ) {
+			if ( (int)$page['space_id'] === $spaceId && $page['confluence_title'] === $confluenceTitle ) {
+				return (int)$page['page_id'];
+			}
+		}
+
+		$this->fail( "Could not find page '$confluenceTitle' in space $spaceId" );
 	}
 }

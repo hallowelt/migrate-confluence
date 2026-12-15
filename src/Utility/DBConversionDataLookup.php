@@ -260,6 +260,31 @@ class DBConversionDataLookup {
 		return $this->workspaceDB->getWikiBlogPostTitleFromSpaceId( $spaceId, $confluenceTitle );
 	}
 
+	/** Returns the migrated wiki title for a blog post ID. */
+	public function getWikiBlogPostTitleFromBlogPostId( int $blogPostId ): ?string {
+		return $this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $blogPostId );
+	}
+
+	/** Returns the Confluence title for a blog post ID. */
+	public function getConfluenceBlogPostTitleFromBlogPostId( int $blogPostId ): ?string {
+		return $this->workspaceDB->getConfluenceBlogPostTitleFromBlogPostId( $blogPostId );
+	}
+
+	/** Returns the migrated wiki title for a page comment ID. */
+	public function getPageCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		return $this->workspaceDB->getPageCommentWikiTitleFromCommentId( $commentId );
+	}
+
+	/** Returns the migrated wiki title for a blog post comment ID. */
+	public function getBlogPostCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		return $this->workspaceDB->getBlogPostCommentWikiTitleFromCommentId( $commentId );
+	}
+
+	/** Returns the space ID containing a blog post. */
+	public function getSpaceIdForBlogPostId( int $blogPostId ): ?int {
+		return $this->workspaceDB->getSpaceIdForBlogPostId( $blogPostId );
+	}
+
 	/**
 	 * Get the wiki file title for a given space key, confluence title and original attachment filename.
 	 * If no entry is found, return the original attachment filename as title

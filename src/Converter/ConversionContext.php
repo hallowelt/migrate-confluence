@@ -15,6 +15,8 @@ class ConversionContext {
 
 	private ?ExcerptNames $excerptNames = null;
 
+	public readonly LinkResolver $linkResolver;
+
 	/** Provides the shared state required to convert one Confluence page. */
 	public function __construct(
 		public readonly MigrationConfig $migrationConfig,
@@ -29,6 +31,7 @@ class ConversionContext {
 		public readonly string $wikiPageTitle,
 		public readonly string $contentType
 	) {
+		$this->linkResolver = new LinkResolver( $this );
 	}
 
 	/** Reserves excerpt names before recursive conversion changes the document. */

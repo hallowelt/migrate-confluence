@@ -3,7 +3,6 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\AC;
 
 use DOMElement;
-use HalloWelt\MediaWiki\Lib\Migration\InvalidTitleException;
 use HalloWelt\MigrateConfluence\Converter\Processor\LinkProcessorBase;
 
 class PageLink extends LinkProcessorBase {
@@ -19,29 +18,11 @@ class PageLink extends LinkProcessorBase {
 		return 'page';
 	}
 
-	/**
-	 * @param DOMElement $node
-	 *
-	 * @return void
-	 * @throws InvalidTitleException
-	 */
+	/** @inheritDoc */
 	protected function doProcessLink( DOMElement $node ): void {
-		$isBrokenLink = false;
-		$rawPageTitle = $node->getAttribute( 'ri:content-title' );
-		$spaceId = $this->ensureSpaceId( $node );
+		$resolution = $this->context->linkResolver->resolvePage( $node );
 
-		$targetTitle = $this->context->dataLookup->getWikiPageTitleForLink(
-			$this->context->spaceId,
-			$spaceId,
-			$rawPageTitle
-		);
-		if ( $targetTitle === null ) {
-			// If not in migration data, save some info for manual post migration work
-			$targetTitle = $this->generateConfluenceKey( $spaceId, $rawPageTitle );
-			$isBrokenLink = true;
-		}
-
-		$linkParts = [ $targetTitle ];
+		$linkParts = [ $resolution['title'] ];
 		$this->getLinkBody( $node, $linkParts );
 
 		$replacement = $this->getBrokenLinkReplacement();
@@ -50,51 +31,11 @@ class PageLink extends LinkProcessorBase {
 			$replacement = $this->makeLink( $linkParts );
 		}
 
-		if ( $isBrokenLink ) {
+		if ( $resolution['isBroken'] ) {
 			$replacement .= $this->getCategoryBroken( 'page_link' );
 		}
 
 		$this->replaceLink( $node, $replacement );
-	}
-
-	/**
-	 * @param DOMElement $node
-	 *
-	 * @return int
-	 */
-	private function ensureSpaceId( DOMElement $node ): int {
-		$spaceId = $this->context->spaceId;
-		$this->spaceKey = $node->getAttribute( 'ri:space-key' );
-
-		if ( !empty( $this->spaceKey ) ) {
-			$spaceId = $this->context->dataLookup->getSpaceIdFromSpaceKey( $this->spaceKey ) ?? 0;
-			// TODO: Log if spaceId is null,
-			// but we should be able to resolve the filename without spaceId as well,
-			// so we can continue processing
-		}
-
-		return $spaceId;
-	}
-
-	/**
-	 * @param int $spaceId
-	 * @param string $rawPageTitle
-	 *
-	 * @return string
-	 */
-	private function generateConfluenceKey( int $spaceId, string $rawPageTitle ): string {
-		$spaceKey = $this->spaceKey;
-		if ( empty( $spaceKey ) ) {
-			$spaceKey = $this->context->dataLookup->getSpaceKeyFromSpaceId( $spaceId );
-		}
-
-		if ( empty( $spaceKey ) ) {
-			$confluenceKey = $this->getConfluencePageKeyFromSpaceId( $spaceId, $rawPageTitle );
-		} else {
-			$confluenceKey = $this->getConfluencePageKeyFromSpaceKey( $spaceKey, $rawPageTitle );
-		}
-
-		return $confluenceKey;
 	}
 
 	/**

@@ -4967,6 +4967,25 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns the migrated wiki title for a page comment.
+	 */
+	public function getPageCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM page_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
+	}
+
+	/**
 	 * @param int $commentId
 	 * @param string $wikiTitle
 	 * @return bool True on success, false on error.
@@ -5029,6 +5048,25 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $this->fetchDbArray( $result );
+	}
+
+	/**
+	 * Returns the migrated wiki title for a blog post comment.
+	 */
+	public function getBlogPostCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM blog_post_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
 	}
 
 	/**

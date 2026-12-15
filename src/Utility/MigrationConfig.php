@@ -133,4 +133,14 @@ class MigrationConfig {
 	public function getSourceTimezone(): string {
 		return (string)$this->get( 'source-timezone', '' );
 	}
+
+	/**
+	 * Return a array of base urls to replace hard coded link
+	 * targets
+	 *
+	 * @return array
+	 */
+	public function getConfluenceSelfLinkBaseUrls(): array {
+		return $this->get( 'confluence-self-link-base-urls', [] );
+	}
 }

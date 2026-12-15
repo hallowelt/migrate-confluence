@@ -302,10 +302,11 @@ class Roadmap extends StructuredMacroProcessorBase {
 	 */
 	private function pageHref( array $page ): string {
 		if ( !empty( $page['url'] ) ) {
-			return $this->internalizeHref( (string)$page['url'] );
+			$url = (string)$page['url'];
+			return $this->internalizeHref( $this->context->linkResolver->resolveUrl( $url ) ?? $url );
 		}
 		if ( !empty( $page['id'] ) ) {
-			$wikiTitle = $this->context->dataLookup->getWikiPageTitleFromPageId( (int)$page['id'] );
+			$wikiTitle = $this->context->linkResolver->resolvePageId( (int)$page['id'] );
 			if ( $wikiTitle !== null ) {
 				return $this->internalizeHref( $wikiTitle );
 			}
