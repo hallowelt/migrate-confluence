@@ -6,8 +6,8 @@ use HalloWelt\MigrateConfluence\Extractor\ProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\Sanitizer;
 
 /**
- * Builds and stores file description wikitext for attachments whose wiki title
- * does not preserve the original filename. Runs after ExtractAttachmentsMetaData
+ * Builds and stores file description wikitext for attachments with a wiki title that
+ * does not preserve the original filename or with category labels. Runs after ExtractAttachmentsMetaData
  * so that category labellings are already available in attachments_meta.
  */
 class BuildAttachmentDescriptions extends ProcessorBase {
@@ -49,23 +49,26 @@ class BuildAttachmentDescriptions extends ProcessorBase {
 		$colonPos = strpos( $targetTitle, ':' );
 		$localTarget = $colonPos !== false ? substr( $targetTitle, $colonPos + 1 ) : $targetTitle;
 
+		$lines = [];
 		// Case-insensitive: ucfirst() in title building must not cause false positives.
-		if ( stripos( $localTarget, $normalized ) !== false ) {
-			return;
+		if ( stripos( $localTarget, $normalized ) === false ) {
+			$quotedFileName = htmlspecialchars( $originalFilename, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
+			$lines[] = "Original file name: <nowiki>$quotedFileName</nowiki>";
+			$lines[] = "{{DISPLAYTITLE:$quotedFileName|noerror}}";
 		}
-
-		$quotedFileName = htmlspecialchars( $originalFilename, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' );
-		$description = "Original file name: <nowiki>$quotedFileName</nowiki>\n"
-			. "{{DISPLAYTITLE:$quotedFileName|noerror}}";
 
 		$metaData = $this->workspaceDB->getAttachmentMetaById( $attachmentId );
 		foreach ( $metaData['categories'] ?? [] as $category ) {
 			$sanitizedName = Sanitizer::sanitizeCategory( $category );
 			if ( $sanitizedName !== '' ) {
-				$description .= "\n[[Category:$sanitizedName]]";
+				$lines[] = "[[Category:$sanitizedName]]";
 			}
 		}
 
-		$this->writer->addAttachmentDescription( $attachmentId, $description );
+		if ( $lines === [] ) {
+			return;
+		}
+
+		$this->writer->addAttachmentDescription( $attachmentId, implode( "\n", $lines ) );
 	}
 }
