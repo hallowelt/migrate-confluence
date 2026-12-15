@@ -329,6 +329,8 @@ class ConfluenceConverterBaseTest extends TestCase {
 			. '</root>'
 		);
 
+		$context = $this->getProperty( $converter, 'conversionContext' );
+		$context->prepareExcerptNames( $dom );
 		( new ReflectionMethod( ConfluenceConverterBase::class, 'runMacroProcessors' ) )->invoke( $converter, $dom );
 		$placeholderManager = $this->getProperty( $converter, 'placeholderManager' );
 		$output = $placeholderManager->replacePlaceholders( $dom->saveXML() );
