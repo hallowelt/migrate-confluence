@@ -222,22 +222,21 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		$taskListProcessor->process( $dom );
 
 		$this->runMacroProcessors( $dom );
-
-		// Run after macro conversion because macros such as Img can emit raw <img> tags.
-		$imgHtmlProcessor = new ImgHtml( $this->conversionContext );
-		$imgHtmlProcessor->process( $dom );
+		$this->runAcProcessors( $dom );
 
 		// ADF extension generic processor has to run after all macro processing to handle
 		//any remaining ADF-specific transformations.
 		$adfExtensionGeneric = new AdfExtensionGeneric( $this->conversionContext );
 		$adfExtensionGeneric->process( $dom );
 
+		// Run after macro conversion because macros such as Img can emit raw <img> tags.
+		$imgHtmlProcessor = new ImgHtml( $this->conversionContext );
+		$imgHtmlProcessor->process( $dom );
+
 		$this->runHTMLProcessors( $dom );
 
 		$unhandledMacroProcessor = new UnhandledMacroConverter( $this->placeholderManager );
 		$unhandledMacroProcessor->process( $dom );
-
-		$this->runAcProcessors( $dom );
 
 		$xpath = new DOMXPath( $dom );
 		$xpath->registerNamespace( 'ac', 'some' );
@@ -251,7 +250,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 
 		$this->wikiText = $this->convertWithPandocCache( $this->preprocessedFile );
 
-		/* replace placeholders as soon as possible again, so that postprocessors can work on the final wiki text */
+		// Replace placeholders as soon as possible again,
+		// so that postprocessors can work on the final wiki text
 		$this->wikiText = $this->placeholderManager->replacePlaceholders( $this->wikiText );
 
 		$this->runPostProcessors();

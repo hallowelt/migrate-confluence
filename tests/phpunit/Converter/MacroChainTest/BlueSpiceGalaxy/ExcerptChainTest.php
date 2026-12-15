@@ -22,8 +22,14 @@ class ExcerptChainTest extends MacroChainTestBase {
 			. '<ac:structured-macro ac:name="excerpt"><ac:rich-text-body><p>Second</p></ac:rich-text-body>'
 			. '</ac:structured-macro></root>';
 		$output = $this->runChainWithProcessor( $this->createProcessor(), $input );
-		$this->assertStringContainsString( "<excerpt-block name=\"excerpt-0\">\n\nFirst\n\n</excerpt-block>", $output );
-		$this->assertStringContainsString( "<excerpt-block name=\"excerpt-1\">\n\nSecond\n\n</excerpt-block>", $output );
+		$this->assertStringContainsString(
+			"<excerpt-block name=\"excerpt-0\">\n\nFirst\n\n</excerpt-block>",
+			$output
+		);
+		$this->assertStringContainsString(
+			"<excerpt-block name=\"excerpt-1\">\n\nSecond\n\n</excerpt-block>",
+			$output
+		);
 	}
 
 	/**
