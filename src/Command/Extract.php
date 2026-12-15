@@ -9,6 +9,7 @@ use HalloWelt\MediaWiki\Lib\Migration\IExtractor;
 use HalloWelt\MediaWiki\Lib\Migration\IFileProcessorEventHandler;
 use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
+use HalloWelt\MigrateConfluence\Command\Traits\ExecutionTimeTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
@@ -28,6 +29,7 @@ class Extract extends CommandExtract {
 	 */
 	protected $eventhandlers = [];
 
+	use ExecutionTimeTrait;
 	use SetupConfigTrait;
 
 	/**
