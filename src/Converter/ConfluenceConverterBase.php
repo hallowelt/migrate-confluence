@@ -213,6 +213,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			return $unconvertedContent;
 		}
 
+		// Prepare excerpt names before processors run, so cloned excerpt nodes retain their assigned names.
+		$this->conversionContext->prepareExcerptNames( $dom );
+
 		// InlineCommentMarker has to run first to mark inline comments before other processors modify the DOM.
 		$inlineCommentMarkerProcessor = new InlineCommentMarker( $this->conversionContext );
 		$inlineCommentMarkerProcessor->process( $dom );
@@ -517,7 +520,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	/** Runs page-level macro processors and recursively converts macros from their children upward. */
 	protected function runMacroProcessors( DOMDocument $dom ): void {
 		$macroProcessors = $this->getProcessorFactory()->getProcessorsForMacro( $this->conversionContext );
-		$this->conversionContext->prepareExcerptNames( $dom );
 		$this->processMacroNodesRecursively( $dom, $macroProcessors );
 		// Livesearch also rewrites inline markup document-wide, so run it once after recursive conversion.
 		if ( isset( $macroProcessors['livesearch'] ) ) {
@@ -550,7 +552,9 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			}
 		}
 
-		if ( !( $node instanceof DOMElement ) || !in_array( $node->localName, [ 'macro', 'structured-macro' ], true ) ) {
+		if ( !( $node instanceof DOMElement )
+			|| !in_array( $node->localName, [ 'macro', 'structured-macro' ], true )
+		) {
 			return;
 		}
 
@@ -744,7 +748,6 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			throw new Exception( 'Unconvertable' . $errorDetails );
 		}
 
-		$this->conversionContext->prepareExcerptNames( $dom );
 		$this->preprocessDomSource( $dom );
 
 		$preprocessedPathname = str_replace( '.mraw', '.mprep', $this->conversionContext->file->getPathname() );
