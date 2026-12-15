@@ -2,17 +2,17 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Processor;
 
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
+
 /**
  * Generates Blog_Talk pages with cs-comments JSON slot for blog posts that have
  * Confluence blog-post-level comments.
  */
 class BlogPostComments extends PageComments {
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'blog-talk';
+		return OutputPaths::BLOG_TALK_NAME;
 	}
 
 	/**

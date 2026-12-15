@@ -64,7 +64,7 @@ create user accounts _before_ importing data. Otherwise the revision will be ass
 the non-functional user account `imported>[Username]`. There is no re-assignment,
 if the `Username` account is created later.
 
-Check the helper file `users.xml` in the migration result. It lists all user accounts that
+Check the helper file `_config/users.xml` in the migration result. It lists all user accounts that
 were encountered in the export data.
 
 ### Comment Authors

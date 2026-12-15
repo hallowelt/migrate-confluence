@@ -3,18 +3,28 @@
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
 use Exception;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 
 trait NamespaceImportTrait {
 
-	/** First MediaWiki namespace ID assigned in a wiki's namespace_import_config.json. */
+	/** First MediaWiki namespace ID assigned in a wiki's namespace import configuration. */
 	private const NAMESPACE_IMPORT_ID_START = 3000;
 
 	/**
-	 * Step between consecutive namespace IDs in namespace_import_config.json.
+	 * Step between consecutive namespace IDs in the namespace import configuration.
 	 * Cant be < 2, because _talk namespace ids are namespaceId + 1
 	 */
 	private const NAMESPACE_IMPORT_ID_STEP = 2;
+
+	/** Resolves the wiki directory for metadata that is not part of the import payload. */
+	private function getWikiMetadataStorageSubDir( string $wikiName ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName;
+		}
+
+		return OutputPaths::WIKIS_DIRECTORY . '/' . $wikiName;
+	}
 
 	/**
 	 * Writes the per-wiki namespace import configuration for non-main namespaces.
@@ -65,9 +75,11 @@ trait NamespaceImportTrait {
 			$namespaceId += self::NAMESPACE_IMPORT_ID_STEP;
 		}
 
-		$logDir = $this->ensureDeploymentInfoPath( $wikiName );
+		$configDir = $this->ensureDeploymentInfoPath(
+			$this->getWikiMetadataStorageSubDir( $wikiName ) . '/' . OutputPaths::CONFIG_DIRECTORY
+		);
 		file_put_contents(
-			$logDir . '/namespace_import_config.json',
+			$configDir . '/' . OutputPaths::NAMESPACES_FILE,
 			json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
 		);
 	}
