@@ -43,6 +43,10 @@ class AnchorLinkTest extends ProcessorTestCase {
 		$this->assertEquals( $expectedOutput, $actualOutput );
 	}
 
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\AnchorLink::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\LinkResolver::resolvePage
+	 */
 	public function testProcessResolvesPageAndAnchorTogether(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$pageId = $this->findPageId( $workspaceDB, 23, 'Page Title3' );
@@ -104,6 +108,9 @@ class AnchorLinkTest extends ProcessorTestCase {
 
 	/**
 	 * @param WorkspaceDB $workspaceDB
+	 * @param int $spaceId
+	 * @param string $confluenceTitle
+	 * @return int
 	 */
 	private function findPageId( $workspaceDB, int $spaceId, string $confluenceTitle ): int {
 		foreach ( $workspaceDB->getPages() as $page ) {

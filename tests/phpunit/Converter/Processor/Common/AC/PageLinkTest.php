@@ -103,6 +103,10 @@ class PageLinkTest extends ProcessorTestCase {
 		$this->assertSame( '[[wiki-devops:DEVOPS:Page_Title3|Cross wiki link]]', $actual );
 	}
 
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\PageLink::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\LinkResolver::resolvePage
+	 */
 	public function testProcessResolvesContentId(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$pageId = $this->findPageId( $workspaceDB, 23, 'Page Title3' );

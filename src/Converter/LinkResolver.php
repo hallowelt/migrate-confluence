@@ -20,7 +20,7 @@ class LinkResolver {
 			}
 			$parts = parse_url( rtrim( $baseUrl, '/' ) );
 			if (
-				$parts === false || !isset( $parts['scheme'], $parts['host'] )
+				$parts === false || !isset( $parts['scheme'] ) || !isset( $parts['host'] )
 				|| !in_array( strtolower( $parts['scheme'] ), [ 'http', 'https' ], true )
 			) {
 				throw new InvalidArgumentException( "Invalid Confluence self-link base URL: $baseUrl" );
@@ -275,9 +275,10 @@ class LinkResolver {
 	}
 
 	/**
+	 * Resolves a user-profile URL to a wiki user title.
+	 *
 	 * @param array<string, mixed> $query
 	 */
-	/** Resolves a user-profile URL to a wiki user title. */
 	private function resolveUser( array $query ): ?string {
 		$userKey = $query['userKey'] ?? null;
 		if ( is_string( $userKey ) && $userKey !== '' ) {
@@ -290,10 +291,11 @@ class LinkResolver {
 	}
 
 	/**
+	 * Returns the first positive content ID found under the supplied query keys.
+	 *
 	 * @param array<string, mixed> $query
 	 * @param string[] $keys
 	 */
-	/** Returns the first positive content ID found under the supplied query keys. */
 	private function parseQueryPageId( array $query, array $keys ): ?int {
 		foreach ( $keys as $key ) {
 			$value = $query[$key] ?? null;
@@ -308,10 +310,11 @@ class LinkResolver {
 	}
 
 	/**
+	 * Preserves a URL fragment or derives one for a focused comment.
+	 *
 	 * @param array<string, mixed> $urlParts
 	 * @param array<string, mixed> $query
 	 */
-	/** Preserves a URL fragment or derives one for a focused comment. */
 	private function getFragment( array $urlParts, array $query ): string {
 		if ( isset( $urlParts['fragment'] ) && $urlParts['fragment'] !== '' ) {
 			return rawurldecode( $urlParts['fragment'] );

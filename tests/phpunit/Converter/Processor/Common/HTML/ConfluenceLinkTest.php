@@ -4,15 +4,18 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\HTML;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ConfluenceLink;
+use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
-use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use PHPUnit\Framework\TestCase;
 
 class ConfluenceLinkTest extends TestCase {
 
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ConfluenceLink::process
+	 */
 	public function testResolvesPageAttachmentBlogPostAndUserLinks(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$pageId = $this->findPageId( $workspaceDB, 42, 'SomePage' );
@@ -51,6 +54,9 @@ class ConfluenceLinkTest extends TestCase {
 		$this->assertStringContainsString( '[[User:Alice|User]]', $output );
 	}
 
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ConfluenceLink::process
+	 */
 	public function testPreservesAndMarksUnresolvedSelfLinks(): void {
 		$context = ConversionContextTestFactory::fromProcessorArguments(
 			new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat() ),
@@ -70,6 +76,9 @@ class ConfluenceLinkTest extends TestCase {
 		$this->assertStringContainsString( '[[Category:Broken_link]]', $dom->documentElement->textContent );
 	}
 
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\LinkResolver::resolveUrl
+	 */
 	public function testResolvesCommentIdToMigratedCommentTitle(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createEmpty();
 		$workspaceDB->addPage(
