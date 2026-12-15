@@ -4,10 +4,13 @@ namespace HalloWelt\MigrateConfluence\Converter;
 
 use DOMDocument;
 use DOMXPath;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
-class UnhandledMacroConverter extends ConversionHelper implements IProcessor, IUsesPlaceholder {
+class UnhandledMacroConverter implements IProcessor, IUsesPlaceholder {
+
+	use ConversionHelper;
+
 	public function __construct(
 		private readonly PlaceholderManager $placeholderManager
 	) {

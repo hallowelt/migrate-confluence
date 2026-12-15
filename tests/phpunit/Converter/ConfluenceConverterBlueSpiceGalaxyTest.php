@@ -3,17 +3,12 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter;
 
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
-use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBlueSpiceGalaxy;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
-use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
-use HalloWelt\MigrateConfluence\Utility\ConversionDataWriter;
-use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
-use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\Code;
+use HalloWelt\MigrateConfluence\Converter\ProcessorFactory;
+use HalloWelt\MigrateConfluence\Converter\ProcessorFactory\BlueSpiceGalaxyProcessorFactory;
 use PHPUnit\Framework\TestCase;
-use ReflectionClassConstant;
 use ReflectionMethod;
-use ReflectionProperty;
 
 class ConfluenceConverterBlueSpiceGalaxyTest extends TestCase {
 
@@ -33,49 +28,57 @@ class ConfluenceConverterBlueSpiceGalaxyTest extends TestCase {
 	}
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBlueSpiceGalaxy::getProcessors
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBlueSpiceGalaxy::createProcessorFactory
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProcessorsForMacro
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProfileMacroProcessors
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory\BlueSpiceGalaxyProcessorFactory::getProfileMacroProcessorDirectory
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProcessorsForAC
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProfileAcProcessorDirectory
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProcessorsForHTML
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory::getProfileHtmlProcessorDirectory
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory\BlueSpiceGalaxyProcessorFactory::getProfileAcProcessorDirectory
+	 * @covers \HalloWelt\MigrateConfluence\Converter\ProcessorFactory\BlueSpiceGalaxyProcessorFactory::getProfileHtmlProcessorDirectory
 	 */
-	public function testGetProcessorsExtendsDefaultProcessors(): void {
+	public function testProfileFactoryAddsAndOverridesMacroProcessors(): void {
 		$converter = new ConfluenceConverterBlueSpiceGalaxy( [], $this->createMock( Workspace::class ) );
-		$this->initMinimalPropertiesForProcessors( $converter );
+		$factory = ( new ReflectionMethod( $converter, 'createProcessorFactory' ) )->invoke( $converter );
+		$this->assertInstanceOf( BlueSpiceGalaxyProcessorFactory::class, $factory );
+		$context = ConversionContextTestFactory::fromProcessorArguments( 1 );
+		$processors = $factory->getProcessorsForMacro( $context );
 
-		$processors = ( new ReflectionMethod( ConfluenceConverterBlueSpiceGalaxy::class, 'getProcessors' ) )
-			->invoke( $converter );
-		$defaultProcessors = ( new ReflectionMethod(
-			ConfluenceConverterBlueSpiceGalaxy::class, 'getDefaultProcessors'
-		) )
-			->invoke( $converter );
+		$expectedProfileProcessors = [
+			'children' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Children::class,
+			'excerpt' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Excerpt::class,
+			'excerpt-include' =>
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\ExcerptInclude::class,
+			'panel' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Panel::class,
+			'recently-updated' =>
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\RecentlyUpdated::class,
+			'space-details' =>
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\SpaceDetails::class,
+			'status' => \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Status::class,
+			'table-excerpt' =>
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerpt::class,
+			'table-excerpt-include' =>
+				\HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\TableExcerptInclude::class,
+		];
+		$actualProfileProcessors = [];
+		foreach ( $expectedProfileProcessors as $macroName => $expectedClass ) {
+			$this->assertArrayHasKey( $macroName, $processors );
+			$actualProfileProcessors[$macroName] = get_class( $processors[$macroName] );
+		}
 
-		// The profile is expected to add to, not replace, the default processor list.
-		$this->assertGreaterThan( count( $defaultProcessors ), count( $processors ) );
-		$defaultClasses = array_map( 'get_class', $defaultProcessors );
-		$actualClasses = array_map( 'get_class', $processors );
+		$this->assertSame( $expectedProfileProcessors, $actualProfileProcessors );
+		$this->assertInstanceOf( Code::class, $processors['code'] );
 
-		// The profile is expected to insert its own processors at a fixed position, leaving the
-		// remaining default processors in their original relative order.
-		$position = ( new ReflectionClassConstant(
-			ConfluenceConverterBase::class, 'PROFILE_AWARE_PROCESSORS_POSITION'
-		) )
-			->getValue();
-		$insertedCount = count( $processors ) - count( $defaultProcessors );
-		$classesWithoutInserted = $actualClasses;
-		array_splice( $classesWithoutInserted, $position, $insertedCount );
-		$this->assertSame( $defaultClasses, $classesWithoutInserted );
-	}
-
-	private function initMinimalPropertiesForProcessors( ConfluenceConverterBlueSpiceGalaxy $converter ): void {
-		$database = ( new WorkspaceDbMock() )->createEmpty();
-		$this->setProperty( $converter, 'dataLookup', new DBConversionDataLookup( $database ) );
-		$this->setProperty( $converter, 'tocMacroUsage', new TocMacroUsage() );
-		$this->setProperty( $converter, 'wikiPageTitle', 'Page' );
-		$this->setProperty( $converter, 'currentSpace', 0 );
-		$this->setProperty( $converter, 'conversionDataWriter', new ConversionDataWriter( '/tmp' ) );
-		$this->setProperty( $converter, 'confluencePageTitle', 'Page' );
-		$this->setProperty( $converter, 'writer', $this->createMock( IConverterDataWriter::class ) );
-	}
-
-	private function setProperty( object $object, string $name, mixed $value ): void {
-		$property = new ReflectionProperty( $object, $name );
-		$property->setValue( $object, $value );
+		$commonFactory = new ProcessorFactory();
+		$this->assertSame(
+			array_map( 'get_class', $commonFactory->getProcessorsForAC( $context ) ),
+			array_map( 'get_class', $factory->getProcessorsForAC( $context ) )
+		);
+		$this->assertSame(
+			array_map( 'get_class', $commonFactory->getProcessorsForHTML( $context ) ),
+			array_map( 'get_class', $factory->getProcessorsForHTML( $context ) )
+		);
 	}
 }
