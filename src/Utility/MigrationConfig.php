@@ -114,6 +114,15 @@ class MigrationConfig {
 	}
 
 	/**
+	 * Tells whether spaces without a wikis-config row each get their own wiki in NS_MAIN.
+	 *
+	 * @return bool
+	 */
+	public function isWikiPerSpaceByDefault(): bool {
+		return $this->getProfile() === 'bluespice-galaxy';
+	}
+
+	/**
 	 * @return string
 	 */
 	public function getCSVDelimiter(): string {
