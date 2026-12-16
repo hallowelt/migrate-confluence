@@ -33,7 +33,7 @@ class ConversionContext {
 		public readonly string $wikiPageTitle,
 		public readonly string $contentType
 	) {
-		$lang = $this->dataLookup->getTargetWikiLanguage( $spaceId);
+		$lang = $this->dataLookup->getTargetWikiLanguage( $spaceId );
 		$this->translatableString = new TranslatableString( $lang );
 	}
 

@@ -29,7 +29,6 @@ use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 use HalloWelt\MigrateConfluence\Utility\Sanitizer;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
-use HalloWelt\MigrateConfluence\Utility\WikisConfig;
 use SplFileInfo;
 
 abstract class ConfluenceConverterBase extends PandocHTML implements IDestinationPathAware {

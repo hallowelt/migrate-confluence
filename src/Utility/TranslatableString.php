@@ -29,7 +29,7 @@ class TranslatableString {
 		if ( is_string( $msg ) && trim( $msg ) !== '' ) {
 			return new Message( $msg, true, false );
 		}
-		
+
 		// Search english as fallback
 		if ( $this->lang !== 'en' ) {
 			$messages = $this->loadMessages( 'en' );
