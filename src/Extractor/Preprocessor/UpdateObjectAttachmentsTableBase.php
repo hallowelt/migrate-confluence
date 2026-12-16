@@ -182,8 +182,13 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 	/**
 	 * Builds a base wiki filename without resolving collisions.
 	 *
+	 * @param FilenameBuilder $filenameBuilder
+	 * @param integer $attachmentId
+	 * @param integer $attachmentSpaceId
+	 * @param string $attachmentOrigFilename
+	 * @param string $attachmentFileExtension
 	 * @param string $logLevelOnBuildFailure Log level used when FilenameBuilder throws.
-	 * @throws Exception If the filename cannot be built.
+	 * @return string
 	 */
 	protected function buildAttachmentWikiTitle(
 		FilenameBuilder $filenameBuilder,

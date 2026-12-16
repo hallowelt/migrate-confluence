@@ -23,7 +23,6 @@ use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePagesTableWithSpaceIdOfHistoryVersions;
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePagesTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageTemplatesWithWikiTitle;
-use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Processor\BuildAttachmentDescriptions;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractAttachmentsMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsBodyContents;
@@ -34,6 +33,7 @@ use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesBodyContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPageTemplateContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractSpaceDescriptionBodyContents;
+use HalloWelt\MigrateConfluence\Extractor\Processor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Processor\UpdateBlogPostCommentsTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\Extractor\Processor\UpdatePageCommentsTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
@@ -155,8 +155,6 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new UpdatePageAttachmentTable( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new UpdateBlogPostAttachmentTable( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new PopulateAdditionalAttachmentsTable( $this->workspaceDB, $writer, $this->migrationConfig ),
-			// This preprocessor ensures that attachment filenames do not conflict with each other.
-			new UncollideAttachmentFilenames( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new PrepareComments( $this->workspaceDB, $writer ),
 		];
 	}
@@ -176,6 +174,8 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new ExtractPagesMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractBlogPostsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractAttachmentsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
+			// Resolve attachment filename collisions after all attachment tables are populated.
+			new UncollideAttachmentFilenames( $this->workspaceDB, $writer, $this->migrationConfig ),
 		];
 	}
 

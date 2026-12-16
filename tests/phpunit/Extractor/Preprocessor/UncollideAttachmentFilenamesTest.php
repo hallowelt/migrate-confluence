@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Extractor\Preprocessor;
 
-use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UncollideAttachmentFilenames;
+use HalloWelt\MigrateConfluence\Extractor\Processor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use PHPUnit\Framework\TestCase;
 
@@ -82,7 +82,9 @@ class UncollideAttachmentFilenamesTest extends TestCase {
 		$workspaceDB->addWikisConfig( 'THREE', 'shared-wiki', 'NS_ONE', '' );
 		$workspaceDB->addPage( 600, 1000, 'Page', 'page', 'ONE:Page', 'current', '', '', '1', -1, -1, [], [], [], [] );
 		$workspaceDB->addPage( 700, 2000, 'Page', 'page', 'TWO:Page', 'current', '', '', '1', -1, -1, [], [], [], [] );
-		$workspaceDB->addPage( 800, 3000, 'Page', 'page', 'THREE:Page', 'current', '', '', '1', -1, -1, [], [], [], [] );
+		$workspaceDB->addPage(
+			800, 3000, 'Page', 'page', 'THREE:Page', 'current', '', '', '1', -1, -1, [], [], [], []
+		);
 
 		$workspaceDB->addAttachment(
 			601, 1000, 'report.pdf', 'pdf', 600, 'current', '1', '20231218095726', '', -1, '/a', [], [], []

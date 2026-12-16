@@ -1,6 +1,6 @@
 <?php
 
-namespace HalloWelt\MigrateConfluence\Extractor\Preprocessor;
+namespace HalloWelt\MigrateConfluence\Extractor\Processor;
 
 use Exception;
 use HalloWelt\MediaWiki\Lib\Migration\ApplyCompressedTitle;
@@ -174,7 +174,7 @@ class UncollideAttachmentFilenames extends ProcessorBase {
 
 		foreach ( $tableRows as $table => $rows ) {
 			foreach ( $rows as $row ) {
-				if ( !isset( $row['attachment_id'], $row['target_attachment_filename'] ) ) {
+				if ( !isset( $row['attachment_id'] ) || !isset( $row['target_attachment_filename'] ) ) {
 					throw new Exception( "Invalid attachment row in $table table." );
 				}
 
