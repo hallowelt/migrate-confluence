@@ -2,8 +2,8 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Extractor\Preprocessor;
 
-use HalloWelt\MigrateConfluence\Extractor\Processor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable;
+use HalloWelt\MigrateConfluence\Extractor\Processor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use PHPUnit\Framework\TestCase;
 
