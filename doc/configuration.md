@@ -20,7 +20,6 @@ options are optional; omitted options fall back to their default.
 
 ```yaml
 config:
-    mainpage: My Main Page
     categories:
         - My Category 1
         - My Category 2
@@ -40,22 +39,6 @@ config:
     hook-handler: hooks.php
     add-userinfo: false
     add-page-constraints: true
-```
-
-### `mainpage`
-
-* Type: string
-* Default: `Main Page`
-
-Wiki title to use for the main page of the wiki. This option allows import
-into internationalized MediaWiki installations, where the main page is not
-called `Main Page`.
-
-**Example:** To migrate into a German-language wiki set the option like this:
-
-```yaml
-config:
-    mainpage: "Hauptseite"
 ```
 
 ### `categories`
@@ -323,6 +306,6 @@ several spaces into the same wiki and namespace.
 
 ### `mw-lang-code`
 
-Optional. The MediaWiki language code to use for translated content in this
-space's target wiki (for example, `en` or `de`). If omitted or empty,
-the language defaults to `en`.
+Optional. The MediaWiki language code to use for translated content and the
+default main page title in this space's target wiki (for example, `en` or
+`de`). If omitted or empty, the language defaults to `en`.

@@ -4,5 +4,6 @@
 	"common-processor-create-from-template-blueprint-not-available": "Note for the customer when the blueprint is not available",
 	"common-processor-create-from-template-missing-template-id": "Note for the customer when the template ID is missing",
 	"common-processor-create-from-template-not-found": "Note for the customer when the template could not be found",
-	"common-processor-attachments-list-title": "Title of the additional attachments list"
+	"common-processor-attachments-list-title": "Title of the additional attachments list",
+	"utility-title-builder-mainpage": "Localized title used for a space homepage"
 }
