@@ -4243,6 +4243,18 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a page attachment. */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE page_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param int $blogPostId
@@ -4277,6 +4289,20 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a blog post attachment. */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE blog_post_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
@@ -4303,6 +4329,20 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		$transaction->bindValue( ':original_attachment_filename', $originalAttachmentFilename, SQLITE3_TEXT );
 		$transaction->bindValue( ':target_attachment_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/** Updates the target filename of an additional attachment. */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE additional_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 

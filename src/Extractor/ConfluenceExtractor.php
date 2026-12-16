@@ -23,6 +23,7 @@ use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePagesTableWithSpaceIdOfHistoryVersions;
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePagesTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageTemplatesWithWikiTitle;
+use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Processor\BuildAttachmentDescriptions;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractAttachmentsMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsBodyContents;
@@ -154,6 +155,8 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new UpdatePageAttachmentTable( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new UpdateBlogPostAttachmentTable( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new PopulateAdditionalAttachmentsTable( $this->workspaceDB, $writer, $this->migrationConfig ),
+			// This preprocessor ensures that attachment filenames do not conflict with each other.
+			new UncollideAttachmentFilenames( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new PrepareComments( $this->workspaceDB, $writer ),
 		];
 	}
@@ -168,13 +171,11 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new ExtractSpaceDescriptionBodyContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractPagesBodyContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractBlogPostsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
-
 			new ExtractPageTemplateContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractPageConstraints( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractPagesMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractBlogPostsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractAttachmentsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
-			new BuildAttachmentDescriptions( $this->workspaceDB, $writer ),
 		];
 	}
 
@@ -184,6 +185,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	private function getPostProcessors( IExtractorDataWriter $writer ): array {
 		return [
 			new ExtractCommentsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
+			new BuildAttachmentDescriptions( $this->workspaceDB, $writer ),
 		];
 	}
 

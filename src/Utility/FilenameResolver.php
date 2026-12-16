@@ -92,7 +92,7 @@ class FilenameResolver {
 	 * @return string
 	 * @throws Exception
 	 */
-	private function buildFileTitle( int $spaceId, string $confluencePageTitle, string $filename ): string {
+	public function buildFileTitle( int $spaceId, string $confluencePageTitle, string $filename ): string {
 		$filenameBuilder = new FilenameBuilder(
 			$this->dataLookup->getSpaceIdToPrefixMap(),
 			$this->migrationConfig

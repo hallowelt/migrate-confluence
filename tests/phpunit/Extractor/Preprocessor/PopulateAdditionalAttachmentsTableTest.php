@@ -26,7 +26,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 		$workspaceDB->addAttachment(
 			802, 1000, 'extra.pdf', 'pdf', 800, 'current', '1', '', '', -1, '/tmp/d', [], [], []
 		);
-		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'TEST_Page-known.pdf' );
+		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'known.pdf' );
 
 		$processor = new PopulateAdditionalAttachmentsTable( $workspaceDB, $writer, new MigrationConfig( [] ) );
 		$processor->execute();
@@ -38,7 +38,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 			'empty-config: expected exactly one additional attachment entry.'
 		);
 		$actualTargetFilename = (string)$additionalAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'TEST_extra.pdf';
+		$expectedTargetFilename = 'Extra.pdf';
 		$message = "empty-config: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -63,7 +63,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 		$workspaceDB->addAttachment(
 			802, 1000, 'extra.pdf', 'pdf', 800, 'current', '1', '', '', -1, '/tmp/d', [], [], []
 		);
-		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'TEST_Page-known.pdf' );
+		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'known.pdf' );
 
 		$processor = new PopulateAdditionalAttachmentsTable( $workspaceDB, $writer, new MigrationConfig( [
 			'ext-ns-file-repo-compat' => true
@@ -103,7 +103,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 		$workspaceDB->addAttachment(
 			802, 1000, 'extra.pdf', 'pdf', 800, 'current', '1', '', '', -1, '/tmp/d', [], [], []
 		);
-		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'TEST_Page-known.pdf' );
+		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'known.pdf' );
 
 		$processor = new PopulateAdditionalAttachmentsTable( $workspaceDB, $writer, new MigrationConfig( [] ) );
 		$processor->execute();
@@ -115,7 +115,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 			'space-prefix mapping: expected exactly one additional attachment entry.'
 		);
 		$actualTargetFilename = (string)$additionalAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST_extra.pdf';
+		$expectedTargetFilename = 'Extra.pdf';
 		$message = "space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -141,7 +141,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 		$workspaceDB->addAttachment(
 			802, 1000, 'extra.pdf', 'pdf', 800, 'current', '1', '', '', -1, '/tmp/d', [], [], []
 		);
-		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'TEST_Page-known.pdf' );
+		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'known.pdf' );
 
 		$processor = new PopulateAdditionalAttachmentsTable( $workspaceDB, $writer, new MigrationConfig( [
 			'ext-ns-file-repo-compat' => true
@@ -181,7 +181,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 		$workspaceDB->addAttachment(
 			802, 1000, 'extra.pdf', 'pdf', 800, 'current', '1', '', '', -1, '/tmp/d', [], [], []
 		);
-		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'TEST_Page-known.pdf' );
+		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'known.pdf' );
 
 		$processor = new PopulateAdditionalAttachmentsTable( $workspaceDB, $writer, new MigrationConfig( [] ) );
 		$processor->execute();
@@ -193,7 +193,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 			'space-prefix mapping: expected exactly one additional attachment entry.'
 		);
 		$actualTargetFilename = (string)$additionalAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST_extra.pdf';
+		$expectedTargetFilename = 'Extra.pdf';
 		$message = "space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -219,7 +219,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 		$workspaceDB->addAttachment(
 			802, 1000, 'extra.pdf', 'pdf', 800, 'current', '1', '', '', -1, '/tmp/d', [], [], []
 		);
-		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'TEST_Page-known.pdf' );
+		$workspaceDB->addPageAttachment( 801, 800, 'known.pdf', 'known.pdf' );
 
 		$processor = new PopulateAdditionalAttachmentsTable( $workspaceDB, $writer, new MigrationConfig( [
 			'ext-ns-file-repo-compat' => true
@@ -271,7 +271,7 @@ class PopulateAdditionalAttachmentsTableTest extends TestCase {
 			'Orphan attachment without space_id but with a resolvable container must not be dropped.'
 		);
 		$actualTargetFilename = (string)$additionalAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'TEST_orphan.pdf';
+		$expectedTargetFilename = 'Orphan.pdf';
 		$this->assertSame(
 			$expectedTargetFilename,
 			$actualTargetFilename,

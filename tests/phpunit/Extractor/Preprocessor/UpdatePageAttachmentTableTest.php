@@ -2,6 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Extractor\Preprocessor;
 
+use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use PHPUnit\Framework\TestCase;
@@ -29,7 +30,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 		$pageAttachments = $workspaceDB->getPageAttachments();
 		$this->assertCount( 1, $pageAttachments, 'empty-config: expected exactly one page attachment entry.' );
 		$actualTargetFilename = (string)$pageAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'TEST_Page-file.txt';
+		$expectedTargetFilename = 'File.txt';
 		$message = "empty-config: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -41,7 +42,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable::execute
 	 */
-	public function testResolvesDuplicateTitlesWithinSameRun(): void {
+	public function testKeepsBaseFilenamesBeforeCollisionFinalization(): void {
 		$workspaceDB = $this->createWorkspaceDB();
 		$writer = $this->createWriter( $workspaceDB );
 
@@ -61,7 +62,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 
 		$pageAttachments = $workspaceDB->getPageAttachments();
 		$this->assertCount( 2, $pageAttachments );
-		$this->assertNotSame(
+		$this->assertSame(
 			$pageAttachments[0]['target_attachment_filename'],
 			$pageAttachments[1]['target_attachment_filename']
 		);
@@ -88,17 +89,16 @@ class UpdatePageAttachmentTableTest extends TestCase {
 
 		$processor = new UpdatePageAttachmentTable( $workspaceDB, $writer, new MigrationConfig( [] ) );
 		$processor->execute();
-
 		$pageAttachments = $workspaceDB->getPageAttachments();
 		$this->assertCount( 1, $pageAttachments );
 		$this->assertSame( 602, (int)$pageAttachments[0]['attachment_id'] );
-		$this->assertSame( 'TEST_Page-file.txt', $pageAttachments[0]['target_attachment_filename'] );
+		$this->assertSame( 'File.txt', $pageAttachments[0]['target_attachment_filename'] );
 	}
 
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable::execute
 	 */
-	public function testNewestAttachmentGetsPlainNameOnCollision(): void {
+	public function testAllCollidingAttachmentsGetAnAttachmentIdSuffix(): void {
 		$workspaceDB = $this->createWorkspaceDB();
 		$writer = $this->createWriter( $workspaceDB );
 
@@ -118,6 +118,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 
 		$processor = new UpdatePageAttachmentTable( $workspaceDB, $writer, new MigrationConfig( [] ) );
 		$processor->execute();
+		( new UncollideAttachmentFilenames( $workspaceDB, $writer, new MigrationConfig( [] ) ) )->execute();
 
 		$titles = [];
 		foreach ( $workspaceDB->getPageAttachments() as $row ) {
@@ -125,9 +126,9 @@ class UpdatePageAttachmentTableTest extends TestCase {
 		}
 		$this->assertSame(
 			[
-				603 => 'TEST_Page-file.txt',
-				601 => 'TEST_Page-file-(1).txt',
-				602 => 'TEST_Page-file-(2).txt',
+				603 => 'File_(603).txt',
+				601 => 'File_(601).txt',
+				602 => 'File_(602).txt',
 			],
 			$titles
 		);
@@ -136,7 +137,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePageAttachmentTable::execute
 	 */
-	public function testAddsMissingFileExtensionBeforeUncolliding(): void {
+	public function testAddsMissingFileExtensionToBaseFilename(): void {
 		$workspaceDB = $this->createWorkspaceDB();
 		$writer = $this->createWriter( $workspaceDB );
 
@@ -155,8 +156,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 		$processor->execute();
 
 		$targetFilenames = array_column( $workspaceDB->getPageAttachments(), 'target_attachment_filename' );
-		$this->assertContains( 'TEST_Page-file.txt', $targetFilenames );
-		$this->assertContains( 'TEST_Page-file-(1).txt', $targetFilenames );
+		$this->assertSame( [ 'File.txt', 'File.txt' ], $targetFilenames );
 	}
 
 	/**
@@ -186,7 +186,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 			'ext-ns-file-repo-compat: expected exactly one page attachment entry.'
 		);
 		$actualTargetFilename = (string)$pageAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'TEST:Page-file.txt';
+		$expectedTargetFilename = 'TEST:file.txt';
 		$message = "ext-ns-file-repo-compat: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -217,7 +217,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 		$pageAttachments = $workspaceDB->getPageAttachments();
 		$this->assertCount( 1, $pageAttachments, 'space-prefix mapping: expected exactly one page attachment entry.' );
 		$actualTargetFilename = (string)$pageAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST_Page-file.txt';
+		$expectedTargetFilename = 'File.txt';
 		$message = "space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -254,7 +254,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 			'ext-ns-file-repo-compat + space-prefix mapping: expected exactly one page attachment entry.'
 		);
 		$actualTargetFilename = (string)$pageAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST:Page-file.txt';
+		$expectedTargetFilename = 'MYTEST:file.txt';
 		$message = "ext-ns-file-repo-compat + space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -289,7 +289,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 			'space-prefix mapping: expected exactly one page attachment entry.'
 		);
 		$actualTargetFilename = (string)$pageAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST_Page-file.txt';
+		$expectedTargetFilename = 'File.txt';
 		$message = "space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -326,7 +326,7 @@ class UpdatePageAttachmentTableTest extends TestCase {
 			'ext-ns-file-repo-compat + space-prefix mapping: expected exactly one page attachment entry.'
 		);
 		$actualTargetFilename = (string)$pageAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST:Page-file.txt';
+		$expectedTargetFilename = 'MYTEST:file.txt';
 		$message = "ext-ns-file-repo-compat + space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -365,14 +365,15 @@ class UpdatePageAttachmentTableTest extends TestCase {
 
 		$processor = new UpdatePageAttachmentTable( $workspaceDB, $writer, new MigrationConfig( [] ) );
 		$processor->execute();
+		( new UncollideAttachmentFilenames( $workspaceDB, $writer, new MigrationConfig( [] ) ) )->execute();
 
 		$pageAttachments = $workspaceDB->getPageAttachments();
 		$attachmentOne = $this->findRowById( $pageAttachments, 'attachment_id', 601 );
 		$attachmentTwo = $this->findRowById( $pageAttachments, 'attachment_id', 701 );
 
-		$this->assertSame( 'ONE_Page-file.txt', $attachmentOne['target_attachment_filename'] );
+		$this->assertSame( 'File.txt', $attachmentOne['target_attachment_filename'] );
 		$this->assertSame(
-			'TWO_Page-file.txt',
+			'File.txt',
 			$attachmentTwo['target_attachment_filename'],
 			'Expected second wiki attachment to keep its own title instead of being ' .
 			'uncollided against the other wiki.'

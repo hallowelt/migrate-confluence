@@ -30,7 +30,7 @@ class UpdateBlogPostAttachmentTableTest extends TestCase {
 		$blogPostAttachments = $workspaceDB->getBlogPostAttachments();
 		$this->assertCount( 1, $blogPostAttachments, 'empty-config: expected exactly one blog post attachment entry.' );
 		$actualTargetFilename = (string)$blogPostAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'TEST_Blog-image.png';
+		$expectedTargetFilename = 'Image.png';
 		$message = "empty-config: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -66,7 +66,7 @@ class UpdateBlogPostAttachmentTableTest extends TestCase {
 			'ext-ns-file-repo-compat: expected exactly one blog post attachment entry.'
 		);
 		$actualTargetFilename = (string)$blogPostAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'TEST:Blog-image.png';
+		$expectedTargetFilename = 'TEST:image.png';
 		$message = "ext-ns-file-repo-compat: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -101,7 +101,7 @@ class UpdateBlogPostAttachmentTableTest extends TestCase {
 			'space-prefix mapping: expected exactly one blog post attachment entry.'
 		);
 		$actualTargetFilename = (string)$blogPostAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST_Blog-image.png';
+		$expectedTargetFilename = 'Image.png';
 		$message = "space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -138,7 +138,7 @@ class UpdateBlogPostAttachmentTableTest extends TestCase {
 			'ext-ns-file-repo-compat + space-prefix mapping: expected exactly one blog post attachment entry.'
 		);
 		$actualTargetFilename = (string)$blogPostAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST:Blog-image.png';
+		$expectedTargetFilename = 'MYTEST:image.png';
 		$message = "ext-ns-file-repo-compat + space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -173,7 +173,7 @@ class UpdateBlogPostAttachmentTableTest extends TestCase {
 			'space-prefix mapping: expected exactly one blog post attachment entry.'
 		);
 		$actualTargetFilename = (string)$blogPostAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST_Blog-image.png';
+		$expectedTargetFilename = 'Image.png';
 		$message = "space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
@@ -210,7 +210,7 @@ class UpdateBlogPostAttachmentTableTest extends TestCase {
 			'ext-ns-file-repo-compat + space-prefix mapping: expected exactly one blog post attachment entry.'
 		);
 		$actualTargetFilename = (string)$blogPostAttachments[0]['target_attachment_filename'];
-		$expectedTargetFilename = 'MYTEST:Blog-image.png';
+		$expectedTargetFilename = 'MYTEST:image.png';
 		$message = "ext-ns-file-repo-compat + space-prefix mapping: unexpected target_attachment_filename.";
 		$this->assertSame(
 			$expectedTargetFilename,
