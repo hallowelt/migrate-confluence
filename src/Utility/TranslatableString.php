@@ -2,19 +2,63 @@
 
 namespace HalloWelt\MigrateConfluence\Utility;
 
-/**
- * stub class for later implementation
- *
- * Currently we use it only to mark strings for translation.
- *
- * @todo provide translations
- * @todo provide languages (may be different for each wiki!)
- */
 class TranslatableString {
-	public function __construct( private readonly string $string ) {
+
+	private array $qqqMessages;
+
+	/**
+	 * @param string $lang The wiki language code for the translatable string from wikis configuration
+	 */
+	public function __construct( private readonly string $lang ) {
+		$this->qqqMessages = $this->loadMessages( 'qqq' );
 	}
 
-	public function __toString(): string {
-		return $this->string;
+	/**
+	 * Returns a documented message in the requested language, falling back to English.
+	 *
+	 * @param string $key Message key from the i18n files
+	 */
+	public function getMessage( string $key ): Message {
+		if ( !isset( $this->qqqMessages[$key] ) ) {
+			return new Message( $key, false, false );
+		}
+
+		// Search message for the requested language first
+		$messages = $this->loadMessages( $this->lang );
+		$msg = $messages[$key] ?? null;
+		if ( is_string( $msg ) && trim( $msg ) !== '' ) {
+			return new Message( $msg, true, false );
+		}
+		
+		// Search english as fallback
+		if ( $this->lang !== 'en' ) {
+			$messages = $this->loadMessages( 'en' );
+			$msg = $messages[$key] ?? null;
+			if ( is_string( $msg ) && trim( $msg ) !== '' ) {
+				return new Message( $msg, true, true );
+			}
+		}
+
+		return new Message( $key, false, false );
+	}
+
+	/** Loads one language catalogue from the repository's i18n directory. */
+	private function loadMessages( string $language ): array|false {
+		if ( !preg_match( '/^[A-Za-z0-9_-]+$/D', $language ) ) {
+			return false;
+		}
+
+		$path = dirname( __DIR__, 2 ) . '/i18n/' . $language . '.json';
+		if ( !is_file( $path ) ) {
+			return false;
+		}
+
+		$json = file_get_contents( $path );
+		if ( $json === false ) {
+			return false;
+		}
+
+		$messages = json_decode( $json, true );
+		return is_array( $messages ) ? $messages : false;
 	}
 }

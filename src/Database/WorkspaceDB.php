@@ -375,7 +375,8 @@ class WorkspaceDB implements LogEntryWriter {
 				space_key CHAR PRIMARY KEY,
 				wiki_name CHAR,
 				wiki_namespace CHAR,
-				wiki_root_page CHAR
+				wiki_root_page CHAR,
+				mw_lang_code CHAR
 			);'
 		);
 	}
@@ -1009,19 +1010,22 @@ class WorkspaceDB implements LogEntryWriter {
 		string $spaceKey,
 		string $wikiName,
 		string $wikiNamespace,
-		string $wikiRootPage
+		string $wikiRootPage,
+		string $mwLangCode = ''
 	): void {
 		$transaction = $this->cachedPrepare(
 			'INSERT OR REPLACE INTO wikis_config (
 				space_key,
 				wiki_name,
 				wiki_namespace,
-				wiki_root_page
+				wiki_root_page,
+				mw_lang_code
 			) VALUES (
 				:space_key,
 				:wiki_name,
 				:wiki_namespace,
-				:wiki_root_page
+				:wiki_root_page,
+				:mw_lang_code
 			)'
 		);
 
@@ -1029,6 +1033,7 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':wiki_name', $wikiName, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_namespace', $wikiNamespace, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_root_page', $wikiRootPage, SQLITE3_TEXT );
+		$transaction->bindValue( ':mw_lang_code', $mwLangCode, SQLITE3_TEXT );
 		$transaction->execute();
 	}
 
@@ -1153,6 +1158,29 @@ class WorkspaceDB implements LogEntryWriter {
 		$result->finalize();
 
 		return isset( $data['wiki_root_page'] ) ? $data['wiki_root_page'] : null;
+	}
+
+	/** Returns the configured target wiki language for a space, if one is set. */
+	public function getTargetWikiLanguage( int $spaceId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wc.mw_lang_code
+			FROM spaces s
+			LEFT JOIN wikis_config wc ON wc.space_key = s.space_key
+			WHERE s.space_id = :space_id
+			LIMIT 1'
+		);
+		$transaction->bindValue( ':space_id', $spaceId, SQLITE3_INTEGER );
+
+		$result = $transaction->execute();
+		if ( !$result ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
+		return $language !== '' ? $language : null;
 	}
 
 	/**

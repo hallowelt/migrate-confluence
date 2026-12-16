@@ -260,9 +260,10 @@ option if it is not UTC. An invalid value aborts the analysis.
 ## Wikis-config CSV file (`--wikis`)
 
 The wikis-config CSV maps each Confluence space key to the target wiki's
-namespace and root page. It is used to determine, per Confluence
-space, the wiki namespace prefix, the root page other pages get nested under, and
-the interwiki prefix used when a space is split into a separate wiki
+namespace, root page, and optional MediaWiki language code. It is used to
+determine, per Confluence space, the wiki namespace prefix, the root page other
+pages get nested under, the target language for generated content, and the
+interwiki prefix used when a space is split into a separate wiki
 (`wiki-<wiki-name>`).
 
 Format rules:
@@ -273,14 +274,14 @@ Format rules:
 * Lines starting with `#`, and empty lines, are ignored (comments).
 * A trailing `,` at the end of a line is ignored.
 * Columns, in order: `confluence-space-key`, `wiki-name`, `wiki-namespace`,
-  `wiki-root-page`.
+  `wiki-root-page`, `mw-lang-code`.
 
 Example:
 
 ```csv
-confluence-space-key,wiki-name,wiki-namespace,wiki-root-page,
-PROD,production,,,
-MAR,marketing,,Marketing,
+confluence-space-key,wiki-name,wiki-namespace,wiki-root-page,mw-lang-code
+PROD,production,,,en
+MAR,marketing,,Marketing,de
 ADV,marketing,,Advertising,
 EVENT,marketing,Events,,
 ```
@@ -319,3 +320,9 @@ not nested.
 
 Use this option additionally to `wiki-namespace`, if you want to migrate
 several spaces into the same wiki and namespace.
+
+### `mw-lang-code`
+
+Optional. The MediaWiki language code to use for translated content in this
+space's target wiki (for example, `en` or `de`). If omitted or empty,
+the language defaults to `en`.

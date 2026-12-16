@@ -3,6 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro;
 
 use DOMElement;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 
@@ -31,6 +32,9 @@ class DetailsSummary extends StructuredMacroProcessorBase {
 	public const MACRO_NAME = 'detailssummary';
 
 	public const SUPPORT_LEVEL = MacroInfo::SUPPORT_LEVEL_SKETCHY;
+
+	public function __construct( private ConversionContext $context ) {
+	}
 
 	/**
 	 * @inheritDoc
@@ -74,7 +78,8 @@ class DetailsSummary extends StructuredMacroProcessorBase {
 		if ( $cql !== '' ) {
 			$note = $dom->createElement( 'p' );
 			$em = $dom->createElement( 'em' );
-			$em->appendChild( $dom->createTextNode( 'Details Summary - CQL: ' . $cql ) );
+			$message = $this->context->getMessage( 'common-processor-details-summary-cql-note' );
+			$em->appendChild( $dom->createTextNode( $message->text( [ $cql ] ) ) );
 			$note->appendChild( $em );
 			$parentNode->insertBefore( $note, $node );
 		}

@@ -1,0 +1,8 @@
+{
+	"common-processor-details-summary-cql-note": "Details Summary - CQL: $1",
+	"common-processor-roadmap-missing-source-parameter": "Missing parameter \"$1\" in roadmap macro.",
+	"common-processor-create-from-template-blueprint-not-available": "Template is a confluence blueprint or plugin and is not available (blueprintModuleCompleteKey: $1)",
+	"common-processor-create-from-template-missing-template-id": "Missing parameter \"$1\" in create-from-template macro",
+	"common-processor-create-from-template-not-found": "Template could not be found (templateId: $1)",
+	"common-processor-attachments-list-title": "Attachments"
+}
