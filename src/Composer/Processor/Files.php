@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Processor;
 
-use HalloWelt\Mediawiki\Lib\Migration\Logging\Log;
+use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\ComposerSkipHelper;

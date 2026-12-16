@@ -11,7 +11,7 @@ use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterDirectDataWriter;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterPipeDataWriter;
@@ -22,6 +22,7 @@ use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\Version;
 use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
@@ -32,7 +33,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Convert extends CommandConvert {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/** @var string */
 	private string $wikiTextBasePath = '';
@@ -90,11 +91,11 @@ class Convert extends CommandConvert {
 		}
 
 		$workspaceDB = WorkspaceDB::open( $this->dest, $isChildProcess );
-		$this->config['config'] = $workspaceDB->getMigrationConfig();
+		$this->config[MigrationConfig::KEY] = $this->loadMigrationConfig( $workspaceDB );
 		if ( !$isChildProcess ) {
 			Log::setDatabaseHandler( $workspaceDB );
 		}
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 
 		if ( $isChildProcess ) {
 			$channel = new PipeChannel();

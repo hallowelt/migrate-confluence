@@ -82,11 +82,8 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	 * @return void
 	 */
 	private function initMigrationConfig(): void {
-		$advancedConfig = [];
-		if ( isset( $this->config['config'] ) ) {
-			$advancedConfig = $this->config['config'];
-		}
-		$this->migrationConfig = new MigrationConfig( $advancedConfig );
+		$this->migrationConfig = $this->config[MigrationConfig::KEY]
+			?? new MigrationConfig( $this->config['config'] ?? [] );
 	}
 
 	/**
