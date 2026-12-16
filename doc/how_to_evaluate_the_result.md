@@ -24,6 +24,12 @@ a category, so you can manually fix issues after the import:
 * `Broken_link`: a link could not be resolved
 * `Broken_page_link`: a link to a page could not be resolved
 * `Broken_user_link`: a link to a user profile could not be resolved
+* `Broken_adf_extension`: an Atlassian Document Format extension could not be migrated
+* `Broken_banner`: a banner could not be migrated
+* `Broken_chart/<type>` and `Broken_table-chart/<type>`: a chart of this type could not be migrated
+* `Broken_CDATA`: unclosed CDATA content was found and repaired automatically
+* `Overly_long_page`: the page content is too large and was not imported with the normal pages, see
+  [Overly Large Pages](./behavior.md#overly-large-pages)
 
 You can access a list of all categories on the special wiki page `Special:Categories`.
 
@@ -47,8 +53,7 @@ content. You can use them to check the migrated result, too.
 Open the special page `Special:ShortPages`. The list on this page is ordered
 by page size. Identify pages that seem too short.
 
-You can check specifically for contentful Confluence pages that seem too short
-in the wiki.
+Compare them with the corresponding Confluence pages.
 
 ### Cross-Link Problems
 
@@ -56,14 +61,14 @@ Open the special page `Special:WantedPages`. This is a list of page titles
 that are referenced on other pages, but that do not exist.
 
 This view allows you to get a quick overview whether page links were migrated
-succesfully.
+successfully.
 
 ### Missing Attachments
 
 Open the special page `Special:WantedFiles`. This page lists all file names
 that are referenced on wiki pages but are not present in the system.
 
-Check here, if all files were transfered from the export. If an error is
+Check here, if all files were transferred from the export. If an error is
 reported, check also the Confluence source. Sometimes the file really does
 not exist!
 
@@ -77,7 +82,7 @@ files uploaded into the wiki that are not referenced on any page.
 Open the special page `Special:WantedCategories`. On this page you can check not
 only the helper categories that were automatically created, but also any labels
 that were migrated. Every Confluence label attached to a page, blog post or
-attachment is transfered into a MediaWiki category.
+attachment is transferred into a MediaWiki category.
 
 ## Not Migrated at the Moment
 
