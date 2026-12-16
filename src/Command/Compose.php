@@ -10,12 +10,13 @@ use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Composer\DataWriter\ComposerDataWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
+use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -29,7 +30,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Compose extends CommandCompose {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/**
 	 * @var bool Tracks whether we're in the finalize-only pass.
@@ -105,8 +106,8 @@ class Compose extends CommandCompose {
 		}
 
 		$workspaceDB = WorkspaceDB::open( $this->dest, true );
-		$this->config['config'] = $workspaceDB->getMigrationConfig();
-		$this->installCustomerHooks( $this->config, $this->input->getOption( 'config' ) );
+		$this->config[MigrationConfig::KEY] = $this->loadMigrationConfig( $workspaceDB );
+		$this->installCustomerHooks( $this->config[MigrationConfig::KEY] );
 
 		return $this->executeParallel( $input, $output );
 	}
