@@ -227,4 +227,24 @@ class TitleBuilderTest extends TestCase {
 		// spaces become underscores, consecutive underscores collapse
 		$this->assertStringNotContainsString( '__', $result );
 	}
+
+	/**
+	 * With PageHierarchies the parent titles are not part of the wiki title.
+	 *
+	 * @covers \HalloWelt\MigrateConfluence\Utility\TitleBuilder::buildTitle
+	 */
+	public function testFlatTitlesOmitParents(): void {
+		$builder = new TitleBuilder(
+			[ 32973 => 'TestNS:' ],
+			$this->spaceIdHomepages,
+			$this->pageIdParentPageIdMap,
+			$this->pageIdConfluenceTitleMap,
+			'Main_Page',
+			true
+		);
+		foreach ( $this->pageIdParentPageIdMap as $pageId => $parentId ) {
+			$result = $builder->buildTitle( 32973, $pageId, $this->pageIdConfluenceTitleMap[$pageId] );
+			$this->assertStringNotContainsString( '/', $result );
+		}
+	}
 }
