@@ -341,8 +341,9 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	/**
 	 * Checks whether a content version matches one of the requested spaces.
 	 *
+	 * @param array<string, mixed> $content Content version to check.
 	 * @param string[] $spaces Normalized space keys
-	 * @param array<int, string|null> $spaceKeysById
+	 * @param array<int, string|null> &$spaceKeysById Space keys cached by space ID.
 	 */
 	private function matchesSpaces( array $content, array $spaces, array &$spaceKeysById ): bool {
 		if ( $spaces === [] ) {
@@ -444,7 +445,7 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	 *
 	 * Each report row contains a title, wiki title, creator, modified date, timestamp, and source ID.
 	 *
-	 * @param array<int, array<string, mixed> $rows Report rows
+	 * @param array $rows Report rows
 	 */
 	private function renderRows( array $rows ): string {
 		$markup = '';
@@ -462,7 +463,7 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	 *
 	 * Each report row contains a title, wiki title, creator, modified date, timestamp, and source ID.
 	 *
-	 * @param array<int, array<string, mixed> $rows Report rows
+	 * @param array $rows Report rows
 	 */
 	private function renderOverflow( array $rows ): string {
 		if ( $rows === [] ) {
@@ -488,7 +489,7 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	 *
 	 * The row contains a title, wiki title, creator, modified date, timestamp, and source ID.
 	 *
-	 * @param mixed $row Report row
+	 * @param array<string, mixed> $row Report row
 	 * @return string[]
 	 */
 	private function renderCells( array $row ): array {

@@ -412,13 +412,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	 * Collects decisions from matching source page versions.
 	 *
 	 * @param array<int, array<string, mixed>> $pages
-	 * @param array<int, array{
-	 *     joiner: ?string,
-	 *     field: string,
-	 *     operator: string,
-	 *     values: array<int, string>,
-	 *     leadingNot: bool
-	 * }> $clauses Supported CQL clauses to apply to the root pages.
+	 * @param mixed $clauses Parsed CQL clauses to apply to the root pages.
 	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
 	 * @param bool $isHistoricalReport Whether to select source versions at the report timestamp.
 	 * @param string $reportTimestamp The timestamp of the report revision when history is enabled.
@@ -502,11 +496,9 @@ class DecisionReport extends StructuredMacroProcessorBase {
 				(int)$version['page_id']
 			) as $macroDataBlob ) {
 				if (
-					!isset(
-						$macroDataBlob['body_content_id'],
-						$macroDataBlob['macro_name'],
-						$macroDataBlob['macro_xml']
-					)
+				!isset( $macroDataBlob['body_content_id'] )
+				|| !isset( $macroDataBlob['macro_name'] )
+				|| !isset( $macroDataBlob['macro_xml'] )
 					|| !is_string( $macroDataBlob['macro_name'] )
 					|| !is_string( $macroDataBlob['macro_xml'] )
 				) {
@@ -599,13 +591,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	 *
 	 * @param array<string, mixed> $page
 	 * @param string[] $categories Labels assigned to the root page.
-	 * @param array<int, array{
-	 *     joiner: ?string,
-	 *     field: string,
-	 *     operator: string,
-	 *     values: array<int, string>,
-	 *     leadingNot: bool
-	 * }> $clauses Parsed CQL clauses.
+	 * @param mixed $clauses Parsed CQL clauses.
 	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
 	 * @return bool Whether the page matches the complete CQL expression.
 	 */
@@ -644,13 +630,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	 *
 	 * @param array<string, mixed> $page
 	 * @param string[] $categories Labels assigned to the root page.
-	 * @param array{
-	 *     joiner: ?string,
-	 *     field: string,
-	 *     operator: string,
-	 *     values: array<int, string>,
-	 *     leadingNot: bool
-	 * } $clause The parsed clause to evaluate.
+	 * @param mixed $clause Parsed CQL clause to evaluate.
 	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
 	 * @return bool Whether the page satisfies the clause.
 	 */
@@ -690,13 +670,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Checks whether a CQL expression refers to the current space.
 	 *
-	 * @param array<int, array{
-	 *     joiner: ?string,
-	 *     field: string,
-	 *     operator: string,
-	 *     values: array<int, string>,
-	 *     leadingNot: bool
-	 * }> $clauses Parsed CQL clauses.
+	 * @param mixed $clauses Parsed CQL clauses.
 	 * @return bool Whether any space clause uses currentSpace().
 	 */
 	private function usesCurrentSpace( array $clauses ): bool {
@@ -716,13 +690,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Checks whether the CQL expression refers to a given field.
 	 *
-	 * @param array<int, array{
-	 *     joiner: ?string,
-	 *     field: string,
-	 *     operator: string,
-	 *     values: array<int, string>,
-	 *     leadingNot: bool
-	 * }> $clauses Parsed CQL clauses.
+	 * @param mixed $clauses Parsed CQL clauses.
 	 * @param string $field Field name to search for.
 	 * @return bool Whether a clause uses the field.
 	 */
@@ -1020,12 +988,8 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Builds wikitext table rows for the report template.
 	 *
-	 * @param array<int, array{
-	 *  pageTitle:string,
-	 *  wikiTitle:string,
-	 *  fields:array<string,string[]>,
-	 *  description:string
-	 * }> $rows Decision records to render.
+	 * Each row contains the source page title, wiki title, decision fields, and description.
+	 * @param mixed $rows Decision records to render.
 	 * @return string Wikitext rows for the template's table body.
 	 */
 	private function renderRows( array $rows ): string {

@@ -157,7 +157,10 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Replaces the macro with a template call whose body is converted by the normal DOM pipeline.
 	 *
-	 * @param array<string, string> $params
+	 * @param DOMElement $node Report macro to replace.
+	 * @param DOMElement $table Report table to include in the template call.
+	 * @param array<string, string> $params Macro parameters used by the template.
+	 * @param int $spaceId Space where the default template is registered.
 	 */
 	private function replaceWithTemplate(
 		DOMElement $node,
@@ -403,11 +406,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 		$macroXmlByBodyContentId = [];
 		foreach ( $macroDataBlobs as $macroDataBlob ) {
 			if (
-				!isset(
-					$macroDataBlob['body_content_id'],
-					$macroDataBlob['macro_name'],
-					$macroDataBlob['macro_xml']
-				)
+				!isset( $macroDataBlob['body_content_id'] )
+				|| !isset( $macroDataBlob['macro_name'] )
+				|| !isset( $macroDataBlob['macro_xml'] )
 				|| !is_string( $macroDataBlob['macro_name'] )
 				|| !is_string( $macroDataBlob['macro_xml'] )
 			) {
@@ -623,13 +624,10 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Builds a static wiki table from the extracted property sets.
 	 *
+	 * Each row contains a title, wiki title, source ID, and property nodes keyed by property name.
+	 *
 	 * @param DOMDocument $dom Target document for the report table.
-	 * @param array<int, array{
-	 *     title: string,
-	 *     wikiTitle: string,
-	 *     sourceId: int,
-	 *     properties: array<string, DOMNode[]>
-	 * }> $rows Extracted property rows to render.
+	 * @param mixed $rows Extracted property rows to render.
 	 * @param string $firstColumn Heading of the page-title column.
 	 * @param string[] $headings Requested property column headings.
 	 * @param string $sortBy Column used to order the rows.
@@ -717,12 +715,8 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Sorts report rows by the requested property or by page title.
 	 *
-	 * @param array<int, array{
-	 *     title: string,
-	 *     wikiTitle: string,
-	 *     sourceId: int,
-	 *     properties: array<string, DOMNode[]>
-	 * }> &$rows Rows to reorder.
+	 * Each row contains a title, wiki title, source ID, and property nodes keyed by property name.
+	 * @param mixed &$rows Rows to reorder.
 	 * @param string $sortBy Property or title column used for sorting.
 	 * @param string $firstColumn Display name of the page-title column.
 	 * @param bool $reverseSort Whether to reverse the sort order.
@@ -759,12 +753,8 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Checks whether a report row contains the requested property column.
 	 *
-	 * @param array<int, array{
-	 *     title: string,
-	 *     wikiTitle: string,
-	 *     sourceId: int,
-	 *     properties: array<string, DOMNode[]>
-	 * }> $rows Report rows to inspect.
+	 * Each row contains a title, wiki title, source ID, and property nodes keyed by property name.
+	 * @param mixed $rows Report rows to inspect.
 	 * @param string $name Property column name to find.
 	 * @return bool Whether any row contains the requested property.
 	 */
@@ -780,12 +770,8 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Finds a property's original spelling in a row.
 	 *
-	 * @param array{
-	 *     title: string,
-	 *     wikiTitle: string,
-	 *     sourceId: int,
-	 *     properties: array<string, DOMNode[]>
-	 * } $row Report row to inspect.
+	 * The row contains a title, wiki title, source ID, and property nodes keyed by property name.
+	 * @param mixed $row Report row to inspect.
 	 * @param string $name Property name to find.
 	 * @return string|null Original property spelling, or null if the row has no such property.
 	 */
