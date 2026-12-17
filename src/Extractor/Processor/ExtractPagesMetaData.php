@@ -30,17 +30,12 @@ class ExtractPagesMetaData extends ProcessorBase {
 		$configCategories = $this->migrationConfig->getCategories();
 		$labellingIdsByContent = $this->getLabellingIdsByContent();
 
-		foreach ( $this->workspaceDB->getCurrentPages() as $page ) {
-			if ( !isset( $page['page_id'] ) || !isset( $page['original_version_id'] ) ) {
+		foreach ( $this->workspaceDB->getPages() as $page ) {
+			if ( !isset( $page['page_id'] ) ) {
 				continue;
 			}
 
 			$pageId = (int)$page['page_id'];
-			$originalVersionId = (int)$page['original_version_id'];
-
-			if ( $originalVersionId !== -1 ) {
-				continue;
-			}
 
 			$collection = json_decode( $page['collection'] ?? '{}', true ) ?? [];
 			$labellings = $collection['labellings'] ?? [];
@@ -101,7 +96,7 @@ class ExtractPagesMetaData extends ProcessorBase {
 	 *
 	 * @return array<int, array<int>>
 	 */
-	private function getLabellingIdsByContent(): array {
+	protected function getLabellingIdsByContent(): array {
 		$map = [];
 		foreach ( $this->workspaceDB->getLabellings() as $row ) {
 			$props = json_decode( $row['properties'] ?? '{}', true ) ?? [];

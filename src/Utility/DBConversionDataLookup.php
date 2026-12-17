@@ -404,6 +404,11 @@ class DBConversionDataLookup {
 		return $this->workspaceDB->getPages();
 	}
 
+	/** Returns all blog post records, including historical versions. */
+	public function getBlogPosts(): array {
+		return $this->workspaceDB->getBlogPosts();
+	}
+
 	/**
 	 * Returns macro XML indexed for one content version.
 	 *
@@ -416,6 +421,11 @@ class DBConversionDataLookup {
 	/** Returns the extracted metadata for a page. */
 	public function getPageMetaByPageId( int $pageId ): ?array {
 		return $this->workspaceDB->getPageMetaByPageId( $pageId );
+	}
+
+	/** Returns the extracted metadata for a blog post version. */
+	public function getBlogPostMetaByPageId( int $pageId ): ?array {
+		return $this->workspaceDB->getBlogPostMetaByPageId( $pageId );
 	}
 
 	/**

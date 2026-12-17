@@ -3,6 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\Macro;
 
 use DOMDocument;
+use HalloWelt\MigrateConfluence\Converter\DataWriter\ConverterDirectDataWriter;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ContentPropertiesReport;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
@@ -10,6 +11,7 @@ use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
+use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 class ContentPropertiesReportTest extends ProcessorTestCase {
 
@@ -35,7 +37,8 @@ class ContentPropertiesReportTest extends ProcessorTestCase {
 		);
 
 		$dom = $this->createReportDocument();
-		$this->createProcessor( $workspaceDB, 200 )->process( $dom );
+		$placeholderManager = new PlaceholderManager();
+		$this->createProcessor( $workspaceDB, 200, false, $placeholderManager )->process( $dom );
 
 		$table = $dom->getElementsByTagName( 'table' )->item( 0 );
 		$this->assertNotNull( $table );
@@ -43,6 +46,15 @@ class ContentPropertiesReportTest extends ProcessorTestCase {
 		$this->assertStringContainsString( 'Status', $dom->textContent );
 		$this->assertStringContainsString( 'Approved', $dom->textContent );
 		$this->assertStringNotContainsString( 'content-properties-report', $dom->saveXML() );
+		$this->resolvePlaceholders( $dom, $placeholderManager );
+		$output = $dom->saveXML();
+		$this->assertStringContainsString( '{{ContentPropertiesReport', $output );
+		$this->assertStringContainsString( '|body = ###BREAK###', $output );
+		$this->assertStringContainsString( 'class="wikitable"', $output );
+		$this->assertSame(
+			[ 'ContentPropertiesReport' ],
+			$workspaceDB->getRegisteredDefaultPagesForSpaceId( 1, 'Template' )['Template'] ?? []
+		);
 	}
 
 	/**
@@ -160,12 +172,15 @@ class ContentPropertiesReportTest extends ProcessorTestCase {
 	private function createProcessor(
 		WorkspaceDB $workspaceDB,
 		int $reportPageId,
-		bool $includeHistory = false
+		bool $includeHistory = false,
+		?PlaceholderManager $placeholderManager = null
 	): ContentPropertiesReport {
 		return new ContentPropertiesReport(
 			ConversionContextTestFactory::fromProcessorArguments(
 				new DBConversionDataLookup( $workspaceDB ),
 				new MigrationConfig( [ 'include-history' => $includeHistory ] ),
+				new ConverterDirectDataWriter( $workspaceDB ),
+				$placeholderManager ?? new PlaceholderManager(),
 				1,
 				$reportPageId,
 				'Summary',

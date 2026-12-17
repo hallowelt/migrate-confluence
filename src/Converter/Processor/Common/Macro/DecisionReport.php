@@ -166,7 +166,8 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Parses the supported space/label CQL subset.
 	 *
-	 * @return array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}>|null
+	 * @return array<int, array{joiner:?string, field:string, operator:string,
+	 *  values:array<int,string>, leadingNot:bool}>|null
 	 */
 	private function parseCql( string $cql ): ?array {
 		if ( preg_match( '#\border\s+by\b#i', $cql ) ) {
@@ -296,8 +297,10 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param string $operator
-	 * @param string $value
+	 * Parses a scalar or list of CQL values.
+	 *
+	 * @param string $operator Membership operator to apply.
+	 * @param string $value Raw CQL value expression.
 	 * @return string[]|null
 	 */
 	private function parseCqlValues( string $operator, string $value ): ?array {
@@ -313,6 +316,8 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
+	 * Splits a parenthesized CQL value list.
+	 *
 	 * @return string[]|null
 	 */
 	private function splitCqlValueList( string $valueList ): ?array {
@@ -378,8 +383,13 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Collects decisions from matching source page versions.
 	 *
-	 * @param array<int, array<string, mixed>> $pages
-	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
+	 * @param array<int, array<string, mixed>> $pages All page revisions in the workspace.
+	 * @param array<int, array{joiner:?string, field:string, operator:string,
+	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed report filters.
+	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
+	 * @param bool $isHistoricalReport Whether the report page is a historical revision.
+	 * @param string $reportTimestamp Timestamp of the report revision.
+	 * @param int $max Maximum number of decision rows to collect.
 	 * @return array<int, array<string, mixed>>|null
 	 */
 	private function collectDecisions(
@@ -504,7 +514,9 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Selects the page version visible to the report revision.
 	 *
-	 * @param array<int, array<string, mixed>> $versions
+	 * @param array<int, array<string, mixed>> $versions Versions belonging to one source page.
+	 * @param bool $isHistoricalReport Whether the report page is a historical revision.
+	 * @param string $reportTimestamp Timestamp of the report revision.
 	 * @return array<string, mixed>|false|null
 	 */
 	private function selectPageVersion(
@@ -550,9 +562,13 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<string, mixed> $page
-	 * @param string[] $categories
-	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
+	 * Evaluates the supported CQL expression against a page.
+	 *
+	 * @param array<string, mixed> $page Page record being evaluated.
+	 * @param string[] $categories Labels assigned to the page.
+	 * @param array<int, array{joiner:?string, field:string, operator:string,
+	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed CQL clauses.
+	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
 	 */
 	private function matchesCql(
 		array $page,
@@ -585,9 +601,13 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<string, mixed> $page
-	 * @param string[] $categories
-	 * @param array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool} $clause
+	 * Evaluates one CQL clause against a page.
+	 *
+	 * @param array<string, mixed> $page Page record being evaluated.
+	 * @param string[] $categories Labels assigned to the page.
+	 * @param array{joiner:?string, field:string, operator:string,
+	 *  values:array<int,string>, leadingNot:bool} $clause CQL clause to evaluate.
+	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
 	 */
 	private function matchesCqlClause(
 		array $page,
@@ -623,7 +643,10 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
+	 * Checks whether any CQL clause uses the currentSpace() function.
+	 *
+	 * @param array<int, array{joiner:?string, field:string, operator:string,
+	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed CQL clauses.
 	 */
 	private function usesCurrentSpace( array $clauses ): bool {
 		foreach ( $clauses as $clause ) {
@@ -640,7 +663,11 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
+	 * Checks whether any CQL clause uses the requested field.
+	 *
+	 * @param array<int, array{joiner:?string, field:string, operator:string,
+	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed CQL clauses.
+	 * @param string $field Field name to search for.
 	 */
 	private function clausesUseField( array $clauses, string $field ): bool {
 		foreach ( $clauses as $clause ) {
@@ -652,6 +679,9 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
+	 * Returns the categories assigned to a page.
+	 *
+	 * @param int $pageId ID of the page to inspect.
 	 * @return string[]|null
 	 */
 	private function getPageCategories( int $pageId ): ?array {
@@ -673,7 +703,9 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param mixed $bodyContentIds
+	 * Decodes the body-content IDs stored for a page revision.
+	 *
+	 * @param mixed $bodyContentIds JSON-encoded or decoded body-content ID list.
 	 * @return int[]|null
 	 */
 	private function decodeBodyContentIds( mixed $bodyContentIds ): ?array {
@@ -697,7 +729,8 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Finds the report page revision currently being converted.
 	 *
-	 * @param array<int, array<string, mixed>> $pages
+	 * @param array<int, array<string, mixed>> $pages All page revisions in the workspace.
+	 * @param int|null $pageId ID of the report page revision.
 	 * @return array<string, mixed>|null
 	 */
 	private function findPageVersion( array $pages, ?int $pageId ): ?array {
@@ -715,6 +748,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Extracts decision fields from their indexed XML.
 	 *
+	 * @param string $macroXml Indexed XML for one decision macro.
 	 * @return array{fields:array<string,string[]>, description:string}|null
 	 */
 	private function parseDecisionMacro( string $macroXml ): ?array {
@@ -784,7 +818,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		];
 	}
 
-	/** Reads plain parameter text or resolves an owner reference. */
+	/**
+	 * Reads plain parameter text or resolves an owner reference.
+	 *
+	 * @param DOMElement $parameter Confluence parameter element.
+	 * @param string $name Name of the parameter.
+	 */
 	private function getParameterValue( DOMElement $parameter, string $name ): string {
 		$value = trim( $parameter->textContent );
 		if ( $value !== '' || $name !== 'owner' ) {
@@ -900,7 +939,14 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<int, array<string, mixed>> $rows
+	 * Builds wikitext table rows for the report template.
+	 *
+	 * @param array<int, array{
+	 *  pageTitle:string,
+	 *  wikiTitle:string,
+	 *  fields:array<string,string[]>,
+	 *  description:string
+	 * }> $rows Decision records to render.
 	 */
 	private function renderRows( array $rows ): string {
 		$markup = '';
@@ -931,7 +977,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return $markup;
 	}
 
-	/** Escapes text for inclusion in the generated HTML table. */
+	/** Escapes text for inclusion in static HTML fragments. */
 	private function escapeHtml( string $value ): string {
 		return htmlspecialchars( $value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8' );
 	}

@@ -20,7 +20,7 @@ class ExtractBlogPostsMetaDataTest extends TestCase {
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsMetaData::execute
 	 */
-	public function testAddsBlogPostMetaFromLabellingCategories(): void {
+	public function testAddsBlogPostMetaForCurrentAndHistoricalVersions(): void {
 		$workspaceDB = $this->createMock( WorkspaceDB::class );
 		Log::setDatabaseHandler( $workspaceDB );
 		Log::setStep( 'extract' );
@@ -28,22 +28,47 @@ class ExtractBlogPostsMetaDataTest extends TestCase {
 		$writer = $this->createMock( ExtractorDirectDataWriter::class );
 
 		$migrationConfig->method( 'getCategories' )->willReturn( [] );
-		$workspaceDB->method( 'getCurrentBlogPosts' )->willReturn( [
+		$workspaceDB->method( 'getBlogPosts' )->willReturn( [
 			[
 				'page_id' => 40,
 				'wiki_title' => 'Blog:TEST/Entry',
 				'original_version_id' => -1,
-				'collection' => [ 'labellings' => [ 201 ] ],
+				'collection' => json_encode( [ 'labellings' => [ 201 ] ] ),
+			],
+			[
+				'page_id' => 41,
+				'wiki_title' => 'Blog:TEST/Entry',
+				'original_version_id' => 40,
+				'collection' => json_encode( [ 'labellings' => [] ] ),
 			],
 		] );
-		$workspaceDB->method( 'getLabellingById' )->with( 201 )->willReturn( [ 'label_id' => 301 ] );
-		$workspaceDB->method( 'getLabelById' )->with( 301 )->willReturn( [ 'name' => 'BlogLabel' ] );
+		$workspaceDB->method( 'getLabellings' )->willReturn( [
+			[
+				'labelling_id' => 202,
+				'properties' => json_encode( [ 'content' => 41 ] ),
+			],
+		] );
+		$workspaceDB->method( 'getLabellingById' )->willReturnMap( [
+			[ 201, [ 'label_id' => 301 ] ],
+			[ 202, [ 'label_id' => 302 ] ],
+		] );
+		$workspaceDB->method( 'getLabelById' )->willReturnMap( [
+			[ 301, [ 'name' => 'BlogLabel' ] ],
+			[ 302, [ 'name' => 'HistoricalBlogLabel' ] ],
+		] );
 
-		$writer->expects( $this->once() )
+		$writer->expects( $this->exactly( 2 ) )
 			->method( 'addBlogPostMeta' )
-			->with( 40, [ 'categories' => [ 'BlogLabel' ] ] );
+			->willReturnCallback( function ( int $pageId, array $meta ): bool {
+				$expected = [
+					40 => [ 'BlogLabel' ],
+					41 => [ 'HistoricalBlogLabel' ],
+				];
+				$this->assertSame( $expected[$pageId], $meta['categories'] );
+				return true;
+			} );
 
-		$workspaceDB->expects( $this->once() )->method( 'addLogEntry' );
+		$workspaceDB->expects( $this->exactly( 2 ) )->method( 'addLogEntry' );
 
 		$processor = new ExtractBlogPostsMetaData( $workspaceDB, $writer, $migrationConfig );
 		$processor->execute();

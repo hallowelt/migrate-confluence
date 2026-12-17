@@ -1,0 +1,68 @@
+<noinclude>Template added by Confluence migration to render a static content report table.
+
+<templatedata>
+{
+    "description": {
+        "en": "Render a static report of labeled pages and blog posts"
+    },
+    "params": {
+        "labels": {
+            "label": {
+                "en": "Labels"
+            },
+            "type": "string",
+            "required": true,
+            "description": {
+                "en": "The original labels parameter from the Confluence macro"
+            }
+        },
+        "spaces": {
+            "label": {
+                "en": "Spaces"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "The original space keys parameter from the Confluence macro"
+            }
+        },
+        "maxResults": {
+            "label": {
+                "en": "Maximum visible results"
+            },
+            "type": "number",
+            "required": false,
+            "description": {
+                "en": "The number of results shown before the remaining rows are collapsed"
+            }
+        },
+        "rows": {
+            "label": {
+                "en": "Visible rows"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "Static wikitext rows for the visible results"
+            }
+        },
+        "more": {
+            "label": {
+                "en": "Collapsed results"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "Static collapsed markup for results beyond the visible maximum"
+            }
+        }
+    }
+}
+</templatedata></noinclude>
+<includeonly>
+{| class="wikitable confluence-content-report-table"
+! Page !! Creator !! Modified
+{{{rows|}}}
+|}
+{{{more|}}}
+</includeonly>

@@ -33,6 +33,8 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 
 	private const SOURCE_MACRO_NAMES = [ 'content-properties', 'details' ];
 
+	private const TEMPLATE_NAME = 'ContentPropertiesReport';
+
 	private const SUPPORTED_PARAMS = [
 		'labels',
 		'id',
@@ -44,6 +46,7 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	];
 
 	private const TIMESTAMP_PATTERN = '/^\d{14}$/';
+
 
 	public function __construct( private ConversionContext $context ) {
 	}
@@ -131,9 +134,58 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 			$sortBy,
 			$reverseSort === 'true'
 		);
-		if ( $node->parentNode !== null ) {
-			$node->parentNode->replaceChild( $table, $node );
+		$spaceId = $this->context->spaceId;
+		if ( $spaceId === null && isset( $reportPage['space_id'] ) ) {
+			$spaceId = (int)$reportPage['space_id'];
 		}
+		if ( $spaceId === null ) {
+			$this->replaceWithBrokenMacro( $node );
+			return;
+		}
+
+		$this->replaceWithTemplate( $node, $table, $params, $spaceId );
+	}
+
+	/**
+	 * Replaces the macro with a template call whose body is converted by the normal DOM pipeline.
+	 *
+	 * @param array<string, string> $params
+	 */
+	private function replaceWithTemplate(
+		DOMElement $node,
+		DOMElement $table,
+		array $params,
+		int $spaceId
+	): void {
+		if ( $node->parentNode === null ) {
+			return;
+		}
+
+		$prefix = '{{' . self::TEMPLATE_NAME;
+		foreach ( [ 'labels', 'id', 'firstcolumn', 'headings', 'sortBy', 'reverseSort', 'cql' ] as $name ) {
+			if ( isset( $params[$name] ) ) {
+				$prefix .= "\n|$name=" . $this->escapeTemplateArgument( $params[$name] );
+			}
+		}
+		$prefix .= "\n|body = ###BREAK###\n";
+		$document = $node->ownerDocument;
+		$fragment = $document->createDocumentFragment();
+		$fragment->appendChild( $document->createTextNode(
+			$this->context->placeholderManager->getPlaceholder( $prefix )
+		) );
+		$fragment->appendChild( $table );
+		$fragment->appendChild( $document->createTextNode(
+			$this->context->placeholderManager->getPlaceholder( "\n}}" )
+		) );
+
+		$node->parentNode->replaceChild( $fragment, $node );
+		$this->context->writer->registerDefaultPage( $spaceId, self::TEMPLATE_NAME );
+	}
+
+	/** Escapes template argument delimiters while preserving the rendered text. */
+	private function escapeTemplateArgument( string $value ): string {
+		$value = str_replace( [ '{', '}' ], [ '&#123;', '&#125;' ], $value );
+		return str_replace( '|', '{{!}}', $value );
 	}
 
 	/**
@@ -165,7 +217,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	 *
 	 * @param array<int, array<string, mixed>> $pages
 	 * @param string[] $labels
-	 * @return array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}>|null
+	 * @return array<int, array{
+	 *  title: string,
+	 *  wikiTitle: string,
+	 *  sourceId: int,
+	 *  properties: array<string, DOMNode[]>
+	 * }>|null
 	 */
 	private function collectRows(
 		array $pages,
@@ -531,9 +588,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Builds a static wiki table from the extracted property sets.
 	 *
-	 * @param DOMDocument $dom Target document for the report table
-	 * @param array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}> $rows
-	 * @param string $firstColumn Heading of the page-title column
+	 * @param array<int, array{
+	 *  title: string,
+	 *  wikiTitle: string,
+	 *  sourceId: int,
+	 *  properties: array<string, DOMNode[]>
+	 * }> $rows
 	 * @param string[] $headings
 	 */
 	private function createReportTable(
@@ -617,7 +677,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Sorts report rows by the requested property or by page title.
 	 *
-	 * @param array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}> &$rows
+	 * @param array<int, array{
+	 *  title: string,
+	 *  wikiTitle: string,
+	 *  sourceId: int,
+	 *  properties: array<string, DOMNode[]>
+	 * }> $rows
 	 */
 	private function sortRows( array &$rows, string $sortBy, string $firstColumn, bool $reverseSort ): void {
 		usort(
@@ -650,7 +715,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Checks whether a report row contains the requested property column.
 	 *
-	 * @param array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}> $rows
+	 * @param array<int, array{
+	 *  title: string,
+	 *  wikiTitle: string,
+	 *  sourceId: int,
+	 *  properties: array<string, DOMNode[]>
+	 * }> $rows
 	 */
 	private function hasPropertyColumn( array $rows, string $name ): bool {
 		foreach ( $rows as $row ) {
