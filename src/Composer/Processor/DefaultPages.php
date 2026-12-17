@@ -10,6 +10,8 @@ use SplFileInfo;
 use Symfony\Component\Console\Output\Output;
 
 class DefaultPages extends ProcessorBase {
+	protected bool $guessModelFromTitle = true;
+
 	/**
 	 * @param Builder $builder
 	 * @param Output $output
