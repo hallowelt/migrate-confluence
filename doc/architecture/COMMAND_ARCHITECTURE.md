@@ -25,8 +25,6 @@ The [`ParallelCommandTrait`](./Traits/ParallelCommandTrait.php) provides common 
 
 - **Configuration**: `configureParallelOptions()` - Adds `--workers` and `--worker` CLI options
 - **Worker detection**: `isWorkerProcess()` - Checks if running as a spawned worker
-- **Execution time**: `preserveExecutionTime()` - Maintains timer across multiple execution phases
-- **Logging control**: `shouldSkipExecutionTimeLogging()` - Prevents workers from logging incomplete metrics
 
 ### How It Works
 
@@ -41,7 +39,7 @@ The [`ParallelCommandTrait`](./Traits/ParallelCommandTrait.php) provides common 
 **Workers and orchestrator features:**
 
 - Only orchestrator writes to the shared SQLite log
-- Execution time metrics are aggregated across all workers + orchestrator
+- The orchestrator logs the total run time (workers + finalize pass) once at `info` level; workers do not
 - Worker output is aggregated during finalization
 
 ## Compose-Specific Features
@@ -90,8 +88,7 @@ To add a new command with parallel processing support:
 2. Add `use ParallelCommandTrait;` to your class
 3. Call `$this->configureParallelOptions()` in your `configure()` method
 4. Implement parallel worker orchestration in your `execute()` method
-5. Override `logExecutionTime()` to use `$this->shouldSkipExecutionTimeLogging()`
-6. Override `initExecutionTime()` to use `$this->preserveExecutionTime()` if needed
+5. Add `use ExecutionTimeTrait;` to log the run time (workers skip it)
 
 Example:
 
@@ -102,13 +99,6 @@ class MyCommand extends CommandBase {
     protected function configure(): void {
         parent::configure();
         $this->configureParallelOptions(); // Adds --workers and --worker options
-    }
-    
-    protected function logExecutionTime(): void {
-        if ( $this->shouldSkipExecutionTimeLogging() ) {
-            return;
-        }
-        parent::logExecutionTime();
     }
 }
 ```
