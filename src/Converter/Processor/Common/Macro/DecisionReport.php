@@ -166,8 +166,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Parses the supported space/label CQL subset.
 	 *
-	 * @return array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}>|null
+	 * @return array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}>|null
 	 */
 	private function parseCql( string $cql ): ?array {
 		if ( preg_match( '#\border\s+by\b#i', $cql ) ) {
@@ -380,8 +379,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	 * Collects decisions from matching source page versions.
 	 *
 	 * @param array<int, array<string, mixed>> $pages
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses
+	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
 	 * @return array<int, array<string, mixed>>|null
 	 */
 	private function collectDecisions(
@@ -554,8 +552,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * @param array<string, mixed> $page
 	 * @param string[] $categories
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses
+	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
 	 */
 	private function matchesCql(
 		array $page,
@@ -590,8 +587,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * @param array<string, mixed> $page
 	 * @param string[] $categories
-	 * @param array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool} $clause
+	 * @param array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool} $clause
 	 */
 	private function matchesCqlClause(
 		array $page,
@@ -627,8 +623,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses
+	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
 	 */
 	private function usesCurrentSpace( array $clauses ): bool {
 		foreach ( $clauses as $clause ) {
@@ -645,8 +640,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses
+	 * @param array<int,array{joiner:?string,field:string,operator:string,values:array<int,string>,leadingNot:bool}> $clauses
 	 */
 	private function clausesUseField( array $clauses, string $field ): bool {
 		foreach ( $clauses as $clause ) {

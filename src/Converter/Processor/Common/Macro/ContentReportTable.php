@@ -20,7 +20,6 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 
 	public const SUPPORT_LEVEL = MacroInfo::SUPPORT_LEVEL_PARTIALLY;
 
-
 	public function __construct( private ConversionContext $context ) {
 	}
 

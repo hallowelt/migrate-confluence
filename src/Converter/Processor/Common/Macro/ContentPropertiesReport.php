@@ -45,7 +45,6 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 
 	private const TIMESTAMP_PATTERN = '/^\d{14}$/';
 
-
 	public function __construct( private ConversionContext $context ) {
 	}
 
@@ -532,7 +531,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Builds a static wiki table from the extracted property sets.
 	 *
+	 * @param DOMDocument $dom Target document for the report table
 	 * @param array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}> $rows
+	 * @param string $firstColumn Heading of the page-title column
 	 * @param string[] $headings
 	 */
 	private function createReportTable(
@@ -616,7 +617,7 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Sorts report rows by the requested property or by page title.
 	 *
-	 * @param array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}> $rows
+	 * @param array<int, array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>}> &$rows
 	 */
 	private function sortRows( array &$rows, string $sortBy, string $firstColumn, bool $reverseSort ): void {
 		usort(
