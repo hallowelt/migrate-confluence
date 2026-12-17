@@ -8,6 +8,8 @@ use HalloWelt\MigrateConfluence\Converter\Processor\StructuredMacroProcessorBase
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 
 /**
+ * Renders the Confluence Content Report Table as a static wiki template.
+ *
  * <ac:structured-macro ac:name="content-report-table" ac:schema-version="1" ac:macro-id="example-id">
  *   <ac:parameter ac:name="labels">ops-runbook</ac:parameter>
  *   <ac:parameter ac:name="spaces">OPS</ac:parameter>
@@ -30,7 +32,10 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @inheritDoc
+	 * Converts one content-report-table macro.
+	 *
+	 * @param DOMElement $node The structured content-report-table macro.
+	 * @return void No value is returned.
 	 */
 	protected function doProcessMacro( DOMElement $node ): void {
 		$params = $this->extractParams( $node );

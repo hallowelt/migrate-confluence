@@ -44,11 +44,20 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		'td', 'th', 'thead', 'tr', 'u', 'ul'
 	];
 
+	/**
+	 * Creates a decision report processor for the current conversion.
+	 *
+	 * @param ConversionContext $context Dependencies and page-version data for the conversion.
+	 * @return void No value is returned.
+	 */
 	public function __construct( private ConversionContext $context ) {
 	}
 
 	/**
-	 * @inheritDoc
+	 * Converts one decision-report macro into its static template invocation.
+	 *
+	 * @param DOMElement $node The structured decision-report macro.
+	 * @return void No value is returned.
 	 */
 	protected function doProcessMacro( DOMElement $node ): void {
 		$params = $this->extractParams( $node );
@@ -133,7 +142,8 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Reads unique parameters from the report macro.
 	 *
-	 * @return array<string, string>|null
+	 * @param DOMElement $node The structured decision-report macro.
+	 * @return array<string, string>|null Parameter names mapped to values, or null for missing or duplicate names.
 	 */
 	private function extractParams( DOMElement $node ): ?array {
 		$params = [];
@@ -152,7 +162,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return $params;
 	}
 
-	/** Parses the maximum number of decision rows. */
+	/**
+	 * Parses the maximum number of decision rows.
+	 *
+	 * @param string $value The raw max parameter value.
+	 * @return int|null The requested maximum, the default, or null if the value is invalid.
+	 */
 	private function parseMax( string $value ): ?int {
 		if ( $value === '' ) {
 			return self::DEFAULT_MAX;
@@ -166,8 +181,14 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Parses the supported space/label CQL subset.
 	 *
-	 * @return array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}>|null
+	 * @param string $cql The CQL expression from the macro.
+	 * @return array<int, array{
+	 *     joiner: ?string,
+	 *     field: string,
+	 *     operator: string,
+	 *     values: array<int, string>,
+	 *     leadingNot: bool
+	 * }>|null Parsed clauses, or null when the expression is unsupported or invalid.
 	 */
 	private function parseCql( string $cql ): ?array {
 		if ( preg_match( '#\border\s+by\b#i', $cql ) ) {
@@ -222,7 +243,8 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Splits CQL into top-level clauses while preserving values in quotes and lists.
 	 *
-	 * @return array<int, array{joiner:?string, clause:string}>|null
+	 * @param string $cql The CQL expression to split.
+	 * @return array<int, array{joiner: ?string, clause: string}>|null Parsed clauses, or null for invalid syntax.
 	 */
 	private function splitCql( string $cql ): ?array {
 		$parts = [];
@@ -297,11 +319,11 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Parses a scalar or list of CQL values.
+	 * Parses the values following a CQL operator.
 	 *
-	 * @param string $operator Membership operator to apply.
-	 * @param string $value Raw CQL value expression.
-	 * @return string[]|null
+	 * @param string $operator The CQL comparison operator.
+	 * @param string $value The raw value or parenthesized value list.
+	 * @return string[]|null Normalized values, or null when the syntax is invalid.
 	 */
 	private function parseCqlValues( string $operator, string $value ): ?array {
 		if ( $operator === 'in' || $operator === 'not in' ) {
@@ -316,9 +338,10 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Splits a parenthesized CQL value list.
+	 * Splits and normalizes a comma-separated CQL value list.
 	 *
-	 * @return string[]|null
+	 * @param string $valueList The parenthesized list contents.
+	 * @return string[]|null Normalized values, or null when a value is invalid.
 	 */
 	private function splitCqlValueList( string $valueList ): ?array {
 		$values = [];
@@ -361,7 +384,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return $values;
 	}
 
-	/** Normalizes one quoted or unquoted CQL value. */
+	/**
+	 * Normalizes one quoted or unquoted CQL value.
+	 *
+	 * @param string $value The raw CQL value.
+	 * @return string|null The normalized value, or null when it is empty or malformed.
+	 */
 	private function normalizeCqlValue( string $value ): ?string {
 		$value = trim( $value );
 		if ( $value === '' ) {
@@ -383,14 +411,19 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Collects decisions from matching source page versions.
 	 *
-	 * @param array<int, array<string, mixed>> $pages All page revisions in the workspace.
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed report filters.
+	 * @param array<int, array<string, mixed>> $pages
+	 * @param array<int, array{
+	 *     joiner: ?string,
+	 *     field: string,
+	 *     operator: string,
+	 *     values: array<int, string>,
+	 *     leadingNot: bool
+	 * }> $clauses Supported CQL clauses to apply to the root pages.
 	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
-	 * @param bool $isHistoricalReport Whether the report page is a historical revision.
-	 * @param string $reportTimestamp Timestamp of the report revision.
-	 * @param int $max Maximum number of decision rows to collect.
-	 * @return array<int, array<string, mixed>>|null
+	 * @param bool $isHistoricalReport Whether to select source versions at the report timestamp.
+	 * @param string $reportTimestamp The timestamp of the report revision when history is enabled.
+	 * @param int $max Maximum number of decision records to collect.
+	 * @return array<int, array<string, mixed>>|null Matching decision records, or null if source data is invalid.
 	 */
 	private function collectDecisions(
 		array $pages,
@@ -514,10 +547,10 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Selects the page version visible to the report revision.
 	 *
-	 * @param array<int, array<string, mixed>> $versions Versions belonging to one source page.
-	 * @param bool $isHistoricalReport Whether the report page is a historical revision.
-	 * @param string $reportTimestamp Timestamp of the report revision.
-	 * @return array<string, mixed>|false|null
+	 * @param array<int, array<string, mixed>> $versions
+	 * @param bool $isHistoricalReport Whether to select a version as of the report revision.
+	 * @param string $reportTimestamp The report revision timestamp used for historical selection.
+	 * @return array<string, mixed>|false|null The selected version, false if none qualifies, or null if invalid.
 	 */
 	private function selectPageVersion(
 		array $versions,
@@ -562,13 +595,19 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Evaluates the supported CQL expression against a page.
+	 * Evaluates the supported CQL filter against one root page.
 	 *
-	 * @param array<string, mixed> $page Page record being evaluated.
-	 * @param string[] $categories Labels assigned to the page.
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed CQL clauses.
+	 * @param array<string, mixed> $page
+	 * @param string[] $categories Labels assigned to the root page.
+	 * @param array<int, array{
+	 *     joiner: ?string,
+	 *     field: string,
+	 *     operator: string,
+	 *     values: array<int, string>,
+	 *     leadingNot: bool
+	 * }> $clauses Parsed CQL clauses.
 	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
+	 * @return bool Whether the page matches the complete CQL expression.
 	 */
 	private function matchesCql(
 		array $page,
@@ -603,11 +642,17 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Evaluates one CQL clause against a page.
 	 *
-	 * @param array<string, mixed> $page Page record being evaluated.
-	 * @param string[] $categories Labels assigned to the page.
-	 * @param array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool} $clause CQL clause to evaluate.
+	 * @param array<string, mixed> $page
+	 * @param string[] $categories Labels assigned to the root page.
+	 * @param array{
+	 *     joiner: ?string,
+	 *     field: string,
+	 *     operator: string,
+	 *     values: array<int, string>,
+	 *     leadingNot: bool
+	 * } $clause The parsed clause to evaluate.
 	 * @param int|null $currentSpaceId Space ID used to resolve currentSpace().
+	 * @return bool Whether the page satisfies the clause.
 	 */
 	private function matchesCqlClause(
 		array $page,
@@ -643,10 +688,16 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Checks whether any CQL clause uses the currentSpace() function.
+	 * Checks whether a CQL expression refers to the current space.
 	 *
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed CQL clauses.
+	 * @param array<int, array{
+	 *     joiner: ?string,
+	 *     field: string,
+	 *     operator: string,
+	 *     values: array<int, string>,
+	 *     leadingNot: bool
+	 * }> $clauses Parsed CQL clauses.
+	 * @return bool Whether any space clause uses currentSpace().
 	 */
 	private function usesCurrentSpace( array $clauses ): bool {
 		foreach ( $clauses as $clause ) {
@@ -663,11 +714,17 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Checks whether any CQL clause uses the requested field.
+	 * Checks whether the CQL expression refers to a given field.
 	 *
-	 * @param array<int, array{joiner:?string, field:string, operator:string,
-	 *  values:array<int,string>, leadingNot:bool}> $clauses Parsed CQL clauses.
+	 * @param array<int, array{
+	 *     joiner: ?string,
+	 *     field: string,
+	 *     operator: string,
+	 *     values: array<int, string>,
+	 *     leadingNot: bool
+	 * }> $clauses Parsed CQL clauses.
 	 * @param string $field Field name to search for.
+	 * @return bool Whether a clause uses the field.
 	 */
 	private function clausesUseField( array $clauses, string $field ): bool {
 		foreach ( $clauses as $clause ) {
@@ -679,10 +736,10 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Returns the categories assigned to a page.
+	 * Reads the category labels stored for a page.
 	 *
-	 * @param int $pageId ID of the page to inspect.
-	 * @return string[]|null
+	 * @param int $pageId ID of the root page.
+	 * @return string[]|null Page categories, or null if the stored metadata is invalid.
 	 */
 	private function getPageCategories( int $pageId ): ?array {
 		$metaRow = $this->context->dataLookup->getPageMetaByPageId( $pageId );
@@ -703,10 +760,10 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * Decodes the body-content IDs stored for a page revision.
+	 * Decodes the indexed body-content IDs for a page version.
 	 *
-	 * @param mixed $bodyContentIds JSON-encoded or decoded body-content ID list.
-	 * @return int[]|null
+	 * @param mixed $bodyContentIds Raw database value containing the IDs.
+	 * @return int[]|null Decoded IDs, or null if the value is malformed.
 	 */
 	private function decodeBodyContentIds( mixed $bodyContentIds ): ?array {
 		$decoded = is_array( $bodyContentIds )
@@ -729,9 +786,9 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Finds the report page revision currently being converted.
 	 *
-	 * @param array<int, array<string, mixed>> $pages All page revisions in the workspace.
-	 * @param int|null $pageId ID of the report page revision.
-	 * @return array<string, mixed>|null
+	 * @param array<int, array<string, mixed>> $pages
+	 * @param int|null $pageId ID of the report-page revision being converted.
+	 * @return array<string, mixed>|null The matching page revision, or null if it is unavailable.
 	 */
 	private function findPageVersion( array $pages, ?int $pageId ): ?array {
 		if ( $pageId === null ) {
@@ -750,6 +807,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	 *
 	 * @param string $macroXml Indexed XML for one decision macro.
 	 * @return array{fields:array<string,string[]>, description:string}|null
+	 *  Extracted fields and description, or null if the XML is malformed or unsupported.
 	 */
 	private function parseDecisionMacro( string $macroXml ): ?array {
 		$document = new \DOMDocument( '1.0', 'UTF-8' );
@@ -821,8 +879,9 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	/**
 	 * Reads plain parameter text or resolves an owner reference.
 	 *
-	 * @param DOMElement $parameter Confluence parameter element.
-	 * @param string $name Name of the parameter.
+	 * @param DOMElement $parameter Decision macro parameter element.
+	 * @param string $name Parameter name used to detect owner references.
+	 * @return string Parameter text or the resolved user identifier.
 	 */
 	private function getParameterValue( DOMElement $parameter, string $name ): string {
 		$value = trim( $parameter->textContent );
@@ -849,7 +908,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return '';
 	}
 
-	/** Renders rich decision description markup as safe static HTML. */
+	/**
+	 * Renders the child nodes of a decision description as safe static HTML.
+	 *
+	 * @param DOMNode $node Description body whose children are rendered.
+	 * @return string Safe HTML for the node's child content.
+	 */
 	private function renderDescriptionChildren( DOMNode $node ): string {
 		$html = '';
 		foreach ( $node->childNodes as $child ) {
@@ -858,7 +922,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return $html;
 	}
 
-	/** Renders one rich-text node without leaving Confluence namespace tags. */
+	/**
+	 * Renders one rich-text node without leaving Confluence namespace tags.
+	 *
+	 * @param DOMNode $node Source node to render.
+	 * @return string Safe static HTML or text for the node.
+	 */
 	private function renderDescriptionNode( DOMNode $node ): string {
 		if ( $node->nodeType === XML_TEXT_NODE || $node->nodeType === XML_CDATA_SECTION_NODE ) {
 			return $this->escapeHtml( $node->nodeValue ?? '' );
@@ -909,7 +978,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 			. '</' . $name . '>';
 	}
 
-	/** Returns a displayable value for Confluence resource references. */
+	/**
+	 * Returns a displayable value for Confluence resource references.
+	 *
+	 * @param DOMElement $node Confluence resource-reference element.
+	 * @return string Display value for the reference.
+	 */
 	private function getReferenceValue( DOMElement $node ): string {
 		if ( $node->localName === 'user' ) {
 			return $this->getParameterValueForUser( $node );
@@ -923,7 +997,12 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return trim( $node->textContent );
 	}
 
-	/** Resolves a Confluence user reference to a display value. */
+	/**
+	 * Resolves a Confluence user reference to a display value.
+	 *
+	 * @param DOMElement $user Confluence user-reference element.
+	 * @return string Resolved username or fallback identifier.
+	 */
 	private function getParameterValueForUser( DOMElement $user ): string {
 		$userKey = $user->getAttribute( 'ri:userkey' );
 		if ( $userKey !== '' ) {
@@ -947,6 +1026,7 @@ class DecisionReport extends StructuredMacroProcessorBase {
 	 *  fields:array<string,string[]>,
 	 *  description:string
 	 * }> $rows Decision records to render.
+	 * @return string Wikitext rows for the template's table body.
 	 */
 	private function renderRows( array $rows ): string {
 		$markup = '';
@@ -977,18 +1057,33 @@ class DecisionReport extends StructuredMacroProcessorBase {
 		return $markup;
 	}
 
-	/** Escapes text for inclusion in static HTML fragments. */
+	/**
+	 * Escapes text for inclusion in the generated HTML table.
+	 *
+	 * @param string $value Raw decision text.
+	 * @return string HTML-escaped text.
+	 */
 	private function escapeHtml( string $value ): string {
 		return htmlspecialchars( $value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8' );
 	}
 
-	/** Escapes template argument delimiters while preserving their rendered text. */
+	/**
+	 * Escapes template argument delimiters while preserving their rendered text.
+	 *
+	 * @param string $value Raw template argument value.
+	 * @return string Value safe to place in the template invocation.
+	 */
 	private function escapeTemplateArgument( string $value ): string {
 		$value = str_replace( [ '{', '}' ], [ '&#123;', '&#125;' ], $value );
 		return str_replace( '|', '{{!}}', $value );
 	}
 
-	/** Replaces an unmaterializable report with its broken-macro marker. */
+	/**
+	 * Replaces an unmaterializable report with its broken-macro marker.
+	 *
+	 * @param DOMElement $node Report macro to replace.
+	 * @return void No value is returned.
+	 */
 	private function replaceWithBrokenMacro( DOMElement $node ): void {
 		if ( $node->parentNode !== null ) {
 			$node->parentNode->replaceChild(

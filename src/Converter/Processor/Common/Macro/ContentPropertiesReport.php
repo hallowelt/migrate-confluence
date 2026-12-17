@@ -47,12 +47,20 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 
 	private const TIMESTAMP_PATTERN = '/^\d{14}$/';
 
-
+	/**
+	 * Creates a content properties report processor for the current conversion.
+	 *
+	 * @param ConversionContext $context Dependencies and page-version data for the conversion.
+	 * @return void No value is returned.
+	 */
 	public function __construct( private ConversionContext $context ) {
 	}
 
 	/**
-	 * @inheritDoc
+	 * Converts one content-properties-report macro into its static report table.
+	 *
+	 * @param DOMElement $node The structured content-properties-report macro.
+	 * @return void No value is returned.
 	 */
 	protected function doProcessMacro( DOMElement $node ): void {
 		$params = $this->extractParams( $node );
@@ -191,7 +199,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Reads unique report parameters from the macro.
 	 *
+	 * @param DOMElement $node The structured content-properties-report macro.
 	 * @return array<string, string>|null
+	 *  Parameter names mapped to values, or null when a name is duplicated.
 	 */
 	private function extractParams( DOMElement $node ): ?array {
 		$params = [];
@@ -215,14 +225,17 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Collects matching property sets from the source page versions.
 	 *
-	 * @param array<int, array<string, mixed>> $pages
-	 * @param string[] $labels
+	 * @param array<int, array<string, mixed>> $pages All page versions available to the report.
+	 * @param string[] $labels Labels used to select source pages.
+	 * @param string $macroId ID used to select source property macros.
+	 * @param bool $isHistoricalReport Whether to select source versions at the report timestamp.
+	 * @param string $reportTimestamp Timestamp of the report revision for historical selection.
 	 * @return array<int, array{
-	 *  title: string,
-	 *  wikiTitle: string,
-	 *  sourceId: int,
-	 *  properties: array<string, DOMNode[]>
-	 * }>|null
+	 *     title: string,
+	 *     wikiTitle: string,
+	 *     sourceId: int,
+	 *     properties: array<string, DOMNode[]>
+	 * }>|null Matching property rows, or null when source data is invalid.
 	 */
 	private function collectRows(
 		array $pages,
@@ -325,8 +338,10 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Selects the page version visible to the report revision.
 	 *
-	 * @param array<int, array<string, mixed>> $versions
-	 * @return array<string, mixed>|false|null
+	 * @param array<int, array<string, mixed>> $versions Versions belonging to one source page.
+	 * @param bool $isHistoricalReport Whether to select a version as of the report revision.
+	 * @param string $reportTimestamp Timestamp of the report revision for historical selection.
+	 * @return array<string, mixed>|false|null Selected version, false if none qualifies, or null if invalid.
 	 */
 	private function selectPageVersion(
 		array $versions,
@@ -374,7 +389,11 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Extracts property sets from the indexed macro XML for a page version.
 	 *
+	 * @param array<int, array<string, mixed>> $macroDataBlobs Indexed macro records for the page version.
+	 * @param int[] $bodyContentIds Body-content IDs belonging to the page version.
+	 * @param string $macroId ID used to select source property macros.
 	 * @return array<int, array<string, DOMNode[]>>|null
+	 *  Extracted property sets, or null when indexed macro data is invalid.
 	 */
 	private function extractPropertiesFromMacroData(
 		array $macroDataBlobs,
@@ -410,9 +429,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	}
 
 	/**
-	 * @param string $macroXml
-	 * @param string $macroId
+	 * Extracts property sets from serialized source macro XML.
+	 *
+	 * @param string $macroXml Serialized XML containing source macros.
+	 * @param string $macroId ID used to select source property macros.
 	 * @return array<int, array<string, DOMNode[]>>|null
+	 *  Extracted property sets, or null when the XML is malformed.
 	 */
 	private function extractPropertiesFromMacroXml( string $macroXml, string $macroId ): ?array {
 		$sourceDom = new DOMDocument( '1.0', 'UTF-8' );
@@ -464,7 +486,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Reads vertical or horizontal property tables.
 	 *
+	 * @param DOMElement $table Source property table.
 	 * @return array<int, array<string, DOMNode[]>>|null
+	 *  Property sets, or null when the table contains duplicate property names.
 	 */
 	private function extractPropertySets( DOMElement $table ): ?array {
 		$rows = $this->getTableRows( $table );
@@ -523,7 +547,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 		return $properties === [] ? [] : [ $properties ];
 	}
 
-	/** Finds the first property table inside a macro. */
+	/**
+	 * Finds the first property table inside a macro.
+	 *
+	 * @param DOMElement $macro Source content-properties or details macro.
+	 * @return DOMElement|null The first table, or null if none exists.
+	 */
 	private function findFirstTable( DOMElement $macro ): ?DOMElement {
 		foreach ( $macro->getElementsByTagName( 'table' ) as $table ) {
 			if ( $table instanceof DOMElement ) {
@@ -536,7 +565,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Returns rows belonging to the outer table, excluding nested tables.
 	 *
+	 * @param DOMElement $table Source property table.
 	 * @return DOMElement[]
+	 *  Rows belonging directly to the outer table.
 	 */
 	private function getTableRows( DOMElement $table ): array {
 		$rows = [];
@@ -560,7 +591,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Returns the cells directly contained by a table row.
 	 *
+	 * @param DOMElement $row Source table row.
 	 * @return DOMElement[]
+	 *  Cells directly contained by the row.
 	 */
 	private function getRowCells( DOMElement $row ): array {
 		$cells = [];
@@ -575,7 +608,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Returns the value markup contained by a property cell.
 	 *
+	 * @param DOMElement $cell Source property cell.
 	 * @return DOMNode[]
+	 *  Direct child nodes carrying the cell value.
 	 */
 	private function getCellContents( DOMElement $cell ): array {
 		$nodes = [];
@@ -588,13 +623,18 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Builds a static wiki table from the extracted property sets.
 	 *
+	 * @param DOMDocument $dom Target document for the report table.
 	 * @param array<int, array{
-	 *  title: string,
-	 *  wikiTitle: string,
-	 *  sourceId: int,
-	 *  properties: array<string, DOMNode[]>
-	 * }> $rows
-	 * @param string[] $headings
+	 *     title: string,
+	 *     wikiTitle: string,
+	 *     sourceId: int,
+	 *     properties: array<string, DOMNode[]>
+	 * }> $rows Extracted property rows to render.
+	 * @param string $firstColumn Heading of the page-title column.
+	 * @param string[] $headings Requested property column headings.
+	 * @param string $sortBy Column used to order the rows.
+	 * @param bool $reverseSort Whether to reverse the selected sort order.
+	 * @return DOMElement The generated report table.
 	 */
 	private function createReportTable(
 		DOMDocument $dom,
@@ -678,11 +718,15 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	 * Sorts report rows by the requested property or by page title.
 	 *
 	 * @param array<int, array{
-	 *  title: string,
-	 *  wikiTitle: string,
-	 *  sourceId: int,
-	 *  properties: array<string, DOMNode[]>
-	 * }> $rows
+	 *     title: string,
+	 *     wikiTitle: string,
+	 *     sourceId: int,
+	 *     properties: array<string, DOMNode[]>
+	 * }> &$rows Rows to reorder.
+	 * @param string $sortBy Property or title column used for sorting.
+	 * @param string $firstColumn Display name of the page-title column.
+	 * @param bool $reverseSort Whether to reverse the sort order.
+	 * @return void No value is returned.
 	 */
 	private function sortRows( array &$rows, string $sortBy, string $firstColumn, bool $reverseSort ): void {
 		usort(
@@ -716,11 +760,13 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	 * Checks whether a report row contains the requested property column.
 	 *
 	 * @param array<int, array{
-	 *  title: string,
-	 *  wikiTitle: string,
-	 *  sourceId: int,
-	 *  properties: array<string, DOMNode[]>
-	 * }> $rows
+	 *     title: string,
+	 *     wikiTitle: string,
+	 *     sourceId: int,
+	 *     properties: array<string, DOMNode[]>
+	 * }> $rows Report rows to inspect.
+	 * @param string $name Property column name to find.
+	 * @return bool Whether any row contains the requested property.
 	 */
 	private function hasPropertyColumn( array $rows, string $name ): bool {
 		foreach ( $rows as $row ) {
@@ -734,7 +780,14 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Finds a property's original spelling in a row.
 	 *
-	 * @param array{title: string, wikiTitle: string, sourceId: int, properties: array<string, DOMNode[]>} $row
+	 * @param array{
+	 *     title: string,
+	 *     wikiTitle: string,
+	 *     sourceId: int,
+	 *     properties: array<string, DOMNode[]>
+	 * } $row Report row to inspect.
+	 * @param string $name Property name to find.
+	 * @return string|null Original property spelling, or null if the row has no such property.
 	 */
 	private function findPropertyName( array $row, string $name ): ?string {
 		foreach ( array_keys( $row['properties'] ) as $propertyName ) {
@@ -748,7 +801,8 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Returns the text content of a property's markup.
 	 *
-	 * @param DOMNode[] $nodes
+	 * @param DOMNode[] $nodes Markup nodes whose text content is combined.
+	 * @return string Combined and trimmed text content.
 	 */
 	private function getPropertyText( array $nodes ): string {
 		$text = '';
@@ -761,8 +815,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Finds the revision currently being converted.
 	 *
-	 * @param array<int, array<string, mixed>> $pages
-	 * @return array<string, mixed>|null
+	 * @param array<int, array<string, mixed>> $pages Page versions to search.
+	 * @param int|null $pageId ID of the report-page revision being converted.
+	 * @return array<string, mixed>|null Matching page revision, or null if it is unavailable.
 	 */
 	private function findPageVersion( array $pages, ?int $pageId ): ?array {
 		if ( $pageId === null ) {
@@ -779,7 +834,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Decodes a database JSON array.
 	 *
+	 * @param mixed $value Raw JSON value from the database.
 	 * @return array<int, mixed>|null
+	 *  Decoded array, or null when the value contains invalid JSON.
 	 */
 	private function decodeArray( mixed $value ): ?array {
 		if ( is_array( $value ) ) {
@@ -796,8 +853,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Checks whether a page has any report label.
 	 *
-	 * @param string[] $categories
-	 * @param string[] $labels
+	 * @param string[] $categories Labels assigned to a source page.
+	 * @param string[] $labels Labels requested by the report.
+	 * @return bool Whether any page category matches a requested label.
 	 */
 	private function hasMatchingLabel( array $categories, array $labels ): bool {
 		$normalizedLabels = array_map( 'mb_strtolower', $labels );
@@ -812,7 +870,9 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 	/**
 	 * Splits a comma-separated macro parameter.
 	 *
+	 * @param string $value Raw comma-separated parameter value.
 	 * @return string[]
+	 *  Non-empty trimmed parameter values.
 	 */
 	private function splitList( string $value ): array {
 		return array_values( array_filter(
@@ -821,7 +881,13 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 		) );
 	}
 
-	/** Reads one parameter from a source macro. */
+	/**
+	 * Reads one parameter from a source macro.
+	 *
+	 * @param DOMElement $macro Source macro element.
+	 * @param string $name Name of the parameter to read.
+	 * @return string Trimmed parameter value, or an empty string if it is absent.
+	 */
 	private function getMacroParameter( DOMElement $macro, string $name ): string {
 		foreach ( $macro->childNodes as $child ) {
 			if (
@@ -835,7 +901,12 @@ class ContentPropertiesReport extends StructuredMacroProcessorBase {
 		return '';
 	}
 
-	/** Replaces an unmaterializable report with the broken-macro marker. */
+	/**
+	 * Replaces an unmaterializable report with the broken-macro marker.
+	 *
+	 * @param DOMElement $node Report macro to replace.
+	 * @return void No value is returned.
+	 */
 	private function replaceWithBrokenMacro( DOMElement $node ): void {
 		if ( $node->parentNode !== null ) {
 			$node->parentNode->replaceChild(
