@@ -182,8 +182,10 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	/**
 	 * Collects matching current or historical page and blog post versions.
 	 *
-	 * @param array<int, array<string, mixed>> $pages
-	 * @param array<int, array<string, mixed>> $blogPosts
+	 * The page and blog post arrays contain source content records.
+	 *
+	 * @param array<int, array<string, mixed>> $pages Page records
+	 * @param array<int, array<string, mixed>> $blogPosts Blog post records
 	 * @param string[] $labels
 	 * @param string[] $spaces
 	 * @return array<int, array{
@@ -440,14 +442,9 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	/**
 	 * Builds wikitext rows for the visible results table.
 	 *
-	 * @param array<int, array{
-	 *  title:string,
-	 *  wikiTitle:string,
-	 *  creator:string,
-	 *  modified:string,
-	 *  timestamp:string,
-	 *  sourceId:int
-	 * }> $rows
+	 * Each report row contains a title, wiki title, creator, modified date, timestamp, and source ID.
+	 *
+	 * @param array<int, array<string, mixed> $rows Report rows
 	 */
 	private function renderRows( array $rows ): string {
 		$markup = '';
@@ -463,14 +460,9 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	/**
 	 * Builds the collapsed overflow table.
 	 *
-	 * @param array<int, array{
-	 *  title:string,
-	 *  wikiTitle:string,
-	 *  creator:string,
-	 *  modified:string,
-	 *  timestamp:string,
-	 *  sourceId:int
-	 * }> $rows
+	 * Each report row contains a title, wiki title, creator, modified date, timestamp, and source ID.
+	 *
+	 * @param array<int, array<string, mixed> $rows Report rows
 	 */
 	private function renderOverflow( array $rows ): string {
 		if ( $rows === [] ) {
@@ -494,14 +486,9 @@ class ContentReportTable extends StructuredMacroProcessorBase {
 	/**
 	 * Creates the three displayed values for a report row.
 	 *
-	 * @param array{
-	 *  title:string,
-	 *  wikiTitle:string,
-	 *  creator:string,
-	 *  modified:string,
-	 *  timestamp:string,
-	 *  sourceId:int
-	 * } $row
+	 * The row contains a title, wiki title, creator, modified date, timestamp, and source ID.
+	 *
+	 * @param mixed $row Report row
 	 * @return string[]
 	 */
 	private function renderCells( array $row ): array {
