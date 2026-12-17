@@ -234,4 +234,11 @@ interface IExtractorDataWriter extends IDataWriter {
 	 * @return bool
 	 */
 	public function addBlogPostComment( int $commentId, int $blogPostId, string $wikiTitle ): bool;
+
+	/** Store one macro extracted from a body fragment. */
+	public function addMacroDataBlob(
+		int $bodyContentId,
+		string $macroName,
+		string $macroXml
+	): bool;
 }

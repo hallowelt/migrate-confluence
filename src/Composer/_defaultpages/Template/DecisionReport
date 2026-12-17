@@ -1,0 +1,48 @@
+<noinclude>Template added by Confluence migration to render a static decision report. The CQL and max
+parameters are retained in the invocation for traceability; rows contains the materialized results.
+
+<templatedata>
+{
+    "description": {
+        "en": "Render a static report of Confluence decisions"
+    },
+    "params": {
+        "cql": {
+            "label": {
+                "en": "Original CQL"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "The original CQL query from the Confluence macro"
+            }
+        },
+        "max": {
+            "label": {
+                "en": "Maximum rows"
+            },
+            "type": "number",
+            "required": false,
+            "description": {
+                "en": "The maximum number of decision rows included in the report"
+            }
+        },
+        "rows": {
+            "label": {
+                "en": "Materialized rows"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "Static wikitext table rows generated during conversion"
+            }
+        }
+    }
+}
+</templatedata></noinclude>
+<includeonly>
+{| class="wikitable confluence-decision-report"
+! Page !! Title !! Status !! Owner !! Date !! Due date !! Outcome !! Description
+{{{rows|}}}
+|}
+</includeonly>

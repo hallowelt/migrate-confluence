@@ -396,6 +396,29 @@ class DBConversionDataLookup {
 	}
 
 	/**
+	 * Returns all page records, including historical versions.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getPages(): array {
+		return $this->workspaceDB->getPages();
+	}
+
+	/**
+	 * Returns macro XML indexed for one content version.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getMacroDataBlobsForContentId( int $contentId ): array {
+		return $this->workspaceDB->getMacroDataBlobsForContentId( $contentId );
+	}
+
+	/** Returns the extracted metadata for a page. */
+	public function getPageMetaByPageId( int $pageId ): ?array {
+		return $this->workspaceDB->getPageMetaByPageId( $pageId );
+	}
+
+	/**
 	 * @param int $pageId
 	 * @return string|null
 	 */
@@ -426,5 +449,23 @@ class DBConversionDataLookup {
 		}
 
 		return $bodyContent;
+	}
+
+	/**
+	 * Returns all body fragments for a page revision, or null if a fragment is missing.
+	 *
+	 * @param int[] $bodyContentIds
+	 * @return string[]|null
+	 */
+	public function getConfluencePageBodyContents( array $bodyContentIds ): ?array {
+		$bodies = [];
+		foreach ( $bodyContentIds as $bodyContentId ) {
+			$body = $this->workspaceDB->getBodyContentBodyByBodyContentId( $bodyContentId );
+			if ( $body === null ) {
+				return null;
+			}
+			$bodies[] = $body;
+		}
+		return $bodies;
 	}
 }
