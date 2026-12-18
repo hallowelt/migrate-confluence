@@ -55,6 +55,8 @@ class UncollideAttachmentFilenames extends ProcessorBase {
 			$baseTitleCounts[$baseTitleKey] = ( $baseTitleCounts[$baseTitleKey] ?? 0 ) + 1;
 		}
 
+		// Simulate legacy naming: legacyUsedTitles detects collisions with earlier derived names, while
+		// legacyCollisionTitles reserves renamed titles in the new pass; baseTitleCounts only sees originals.
 		$legacyCollisionTitles = [];
 		$legacyUsedTitles = [];
 		foreach ( $attachmentIdsInOrder as $attachmentId ) {
