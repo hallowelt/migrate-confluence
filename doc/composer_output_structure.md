@@ -82,7 +82,7 @@ BlueSpice content-import layout. This is an alternative to the default
 per-wiki/per-namespace layout above; it does not change the default.
 
 The package is written to `workspace/result/wikis/<wiki-name>/`. Each target wiki
-has its own import directory, including a single target wiki named `w`.
+has its own import directory, including the main wiki named `w` or legacy `wiki`.
 
 Each wiki import directory contains XML files directly, not namespace subdirectories.
 Namespace-specific filenames keep parallel workers' output distinct. For example:
@@ -96,6 +96,9 @@ workspace/result/
 		w/
 			_config/
 				file_extensions.json
+			SITENAME
+			DESC
+			LANG
 			pages-NS_MAIN.xml
 			files-NS_MAIN.xml
 			images-NS_MAIN/<uploaded-file>
@@ -109,6 +112,9 @@ workspace/result/
 			_config/
 				file_extensions.json
 				namespaces.json
+			SITENAME
+			DESC
+			LANG
 			pages-Marketing.xml
 			templates-Marketing.xml
 			files-Marketing.xml
@@ -128,20 +134,29 @@ case the split files receive ordered numeric suffixes.
 
 Namespace configuration (`_config/namespaces.json`) is stored under
 `workspace/result/wikis/<wiki-name>/`; deployment information (`deployment.txt`)
-is stored directly in that wiki directory. One `_config/file_extensions.json`
-is written per target wiki. It contains the `file_extensions` array also listed in
-the manifest and is JSON metadata, not an XML import file. Per-namespace
-skipped-page logs are stored below `_log/<namespace>/`, and invalid content reports and
-`invalid-contents-<namespace>.xml` are stored below `_invalid/<namespace>/`.
+is stored directly in that wiki directory.
 
-The content importer (`import-contents`) imports each top-level `files*.xml` as files and
-every other top-level `*.xml` as pages. It does not recurse, so `_config/`, `_log/` and
-`_invalid/` are never imported.
+One `_config/file_extensions.json` is written per target wiki. It contains the
+`file_extensions` array also listed in the manifest and is JSON metadata, not an XML
+import file. One `users.xml` containing all migrated users is written at
+`workspace/result/_config/users.xml` for the whole migration, outside the per-wiki directories.
+Each package wiki directory also contains `SITENAME`, `DESC`, and `LANG` files for
+the content importer to use when creating farm instances. Currently, `SITENAME` is
+the target wiki name, `DESC` is empty, and `LANG` is `en`.
+Per-namespace skipped-page logs are stored below `_log/<namespace>/`, and invalid
+content reports and `invalid-contents-<namespace>.xml` are stored below
+`_invalid/<namespace>/`. These metadata files and directories do not use the
+importer's `page`, `image`, or `file` prefixes. The regular `wikiimport.sh` helper is
+not generated in this mode.
 
-`manifest.json` provides the single `package_import_script` entry, pointing to
-`workspace/result/import-content-install-package.sh`. The regular `wikiimport.sh`
-helper is not generated in this mode. How to run the script, and when it needs a wiki
+To import the package, copy the complete `workspace/result` directory into the
+BlueSpice container, then run `install-contents` there with the copied directory
+as its argument, for example `install-contents /path/to/result`.
+The regular `wikiimport.sh` helper is not generated in this mode.
+
+How to run the script, and when it needs a wiki
 farm, is described in [Importing the result](./how_to_import_the_result.md#import-a-content-install-package).
+
 
 ## Categories
 
@@ -298,12 +313,6 @@ only present if the wiki has namespaces besides `NS_MAIN`, see below):
 }
 ```
 
-When `use-content-install-package` is enabled, the per-wiki `scripts` lists are
-replaced by one top-level `package_import_script` pointing to
-`./result/import-content-install-package.sh`. The script creates any missing farm
-instances, applies namespace configuration, imports the package once, then rebuilds
-all target wikis.
-
 ## Namespace Import Config
 
 The namespace import configuration is written once per wiki and lists the MediaWiki
@@ -364,11 +373,9 @@ that wiki.
 
 ## Import Helpers
 
-The composer also writes a shell helper script for importing generated output.
+The composer writes a shell helper script for importing generated output in the default layout.
 
 - In the default layout, `wikiimport.sh` is written into wiki directories.
-- In content-install package mode, `import-content-install-package.sh` is written
-  into the result root and referenced from the manifest.
 - `deployment.txt` lists the namespaces and file extensions a wiki needs before the import.
 
 Run the wiki import helper from a wiki directory; it knows about the wiki-local `_shared`

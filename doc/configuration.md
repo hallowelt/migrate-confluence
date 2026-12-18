@@ -137,11 +137,8 @@ Skipped-page logs are kept below
 `_log/<namespace>/` and invalid content reports below `_invalid/<namespace>/`;
 the content importer ignores these metadata paths.
 
-The composer also writes `workspace/result/import-content-install-package.sh`
-to set up target namespaces, import the package once, and rebuild the target
-wikis. Run it with `--wiki-root=/path/to/wiki-root` to specify the target
-MediaWiki installation directory. The package is not generated unless this option
-is enabled.
+The package is not generated unless this option is enabled. No import helper
+script is generated for this layout.
 
 ### `composer-skip-namespace`
 

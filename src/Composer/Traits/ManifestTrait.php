@@ -50,11 +50,6 @@ trait ManifestTrait {
 			],
 		];
 
-		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
-			$manifest['package_import_script'] = './' . OutputPaths::RESULT_DIRECTORY . '/'
-				. OutputPaths::PACKAGE_IMPORT_SCRIPT;
-		}
-
 		file_put_contents(
 			$this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/' . OutputPaths::MANIFEST_FILE,
 			json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
@@ -64,7 +59,7 @@ trait ManifestTrait {
 	/**
 	 * @param bool $hasNamespaceImportConfig Whether the namespace configuration was
 	 *   written for this wiki. It is only written when the wiki has namespaces besides
-	 *   NS_MAIN, so wikis with only the main namespace must skip the import script.
+	 *   NS_MAIN, so wikis with only the main namespace must skip namespace import.
 	 * @return string[]
 	 */
 	private function getManifestScriptTemplates( bool $hasNamespaceImportConfig ): array {
