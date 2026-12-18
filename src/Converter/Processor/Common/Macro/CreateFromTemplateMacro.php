@@ -150,15 +150,18 @@ class CreateFromTemplateMacro implements IProcessor, IUsesPlaceholder {
 		if ( isset( $params['blueprintModuleCompleteKey'] ) && !isset( $params['templateId'] )
 		) {
 			$key = $params['blueprintModuleCompleteKey'];
-			return "Template is a confluence blueprint or plugin and is not available (blueprintModuleCompleteKey: $key)";
+			$msg = $this->context->getMessage( 'common-processor-create-from-template-blueprint-not-available' );
+			return $msg->text( [ $key ] );
 		}
 
 		if ( !isset( $params['templateId'] ) ) {
-			return 'Template Id is missing';
+			$msg = $this->context->getMessage( 'common-processor-create-from-template-missing-template-id' );
+			return $msg->text( [ 'templateId' ] );
 		}
 
 		$templateId = $params['templateId'];
-		return "Template could not be found (templateId: $templateId)";
+		$msg = $this->context->getMessage( 'common-processor-create-from-template-not-found' );
+		return $msg->text( [ $templateId ] );
 	}
 
 	/**

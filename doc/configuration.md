@@ -20,7 +20,6 @@ options are optional; omitted options fall back to their default.
 
 ```yaml
 config:
-    mainpage: My Main Page
     categories:
         - My Category 1
         - My Category 2
@@ -40,22 +39,6 @@ config:
     hook-handler: hooks.php
     add-userinfo: false
     add-page-constraints: true
-```
-
-### `mainpage`
-
-* Type: string
-* Default: `Main Page`
-
-Wiki title to use for the main page of the wiki. This option allows import
-into internationalized MediaWiki installations, where the main page is not
-called `Main Page`.
-
-**Example:** To migrate into a German-language wiki set the option like this:
-
-```yaml
-config:
-    mainpage: "Hauptseite"
 ```
 
 ### `categories`
@@ -259,10 +242,11 @@ option if it is not UTC. An invalid value aborts the analysis.
 
 ## Wikis-config CSV file (`--wikis`)
 
-The wikis-config CSV maps each Confluence space key to a wiki,
-namespace and root page. It is used to determine, per Confluence
-space, the namespace, the root page other pages get nested under, and
-the interwiki prefix used when a space is split into a separate wiki
+The wikis-config CSV maps each Confluence space key to the target wiki's
+namespace, root page, and optional MediaWiki language code. It is used to
+determine, per Confluence space, the wiki namespace prefix, the root page other
+pages get nested under, the target language for generated content, and the
+interwiki prefix used when a space is split into a separate wiki
 (`wiki-<wiki-name>`).
 
 Format rules:
@@ -273,14 +257,14 @@ Format rules:
 * Lines starting with `#`, and empty lines, are ignored (comments).
 * A trailing `,` at the end of a line is ignored.
 * Columns, in order: `confluence-space-key`, `wiki-name`, `wiki-namespace`,
-  `wiki-root-page`.
+  `wiki-root-page`, `mw-lang-code`.
 
 Example:
 
 ```csv
-confluence-space-key,wiki-name,wiki-namespace,wiki-root-page,
-PROD,production,,,
-MAR,marketing,,Marketing,
+confluence-space-key,wiki-name,wiki-namespace,wiki-root-page,mw-lang-code
+PROD,production,,,en
+MAR,marketing,,Marketing,de
 ADV,marketing,,Advertising,
 EVENT,marketing,Events,,
 ```
@@ -319,3 +303,9 @@ not nested.
 
 Use this option additionally to `wiki-namespace`, if you want to migrate
 several spaces into the same wiki and namespace.
+
+### `mw-lang-code`
+
+Optional. The MediaWiki language code to use for translated content and the
+default main page title in this space's target wiki (for example, `en` or
+`de`). If omitted or empty, the language defaults to `en`.

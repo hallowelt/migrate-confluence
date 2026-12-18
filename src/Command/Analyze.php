@@ -320,6 +320,7 @@ class Analyze extends CommandAnalyze {
 					'wiki-name' => Sanitizer::sanitizeWikiName( $data[1] ?? '' ),
 					'wiki-namespace' => Sanitizer::sanitizeNamespace( $data[2] ?? '' ),
 					'wiki-root-page' => trim( $data[3] ?? '' ),
+					'mw-lang-code' => trim( $data[4] ?? '' ),
 				];
 				if ( $record['space-key'] === '' ) {
 					throw new \Exception( "Space key must not be empty (row $rowNumber)" );
@@ -351,7 +352,8 @@ class Analyze extends CommandAnalyze {
 					$wikiConfig['space-key'],
 					$wikiConfig['wiki-name'],
 					$wikiConfig['wiki-namespace'],
-					$wikiConfig['wiki-root-page']
+					$wikiConfig['wiki-root-page'],
+					$wikiConfig['mw-lang-code']
 				);
 			}
 		}

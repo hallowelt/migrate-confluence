@@ -31,13 +31,6 @@ class MigrationConfig {
 	}
 
 	/**
-	 * @return string
-	 */
-	public function getMainPageName(): string {
-		return $this->get( 'mainpage', 'Main Page' );
-	}
-
-	/**
 	 * @return array
 	 */
 	public function getCategories(): array {

@@ -142,7 +142,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new UpdateBodyContentIdsFallback( $this->workspaceDB, $writer ),
 			new UpdatePagesTableWithSpaceIdOfHistoryVersions( $this->workspaceDB, $writer ),
 			new UpdatePagesTableWithWikiTitle(
-				$this->workspaceDB, $writer, $this->migrationConfig, $this->wikisConfig ),
+				$this->workspaceDB, $writer, $this->wikisConfig ),
 			new UpdateBlogPostsTableWithSpaceIdOfHistoryVersions( $this->workspaceDB, $writer ),
 			new UpdateBlogPostsTableWithWikiTitle( $this->workspaceDB, $writer ),
 			new UpdatePageTemplatesWithWikiTitle( $this->workspaceDB, $writer ),

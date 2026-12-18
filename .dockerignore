@@ -5,6 +5,7 @@
 !src
 !composer.json
 !composer.lock
+!i18n
 !LICENSE
 !README.md
 !VERSION

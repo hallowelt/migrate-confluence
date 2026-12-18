@@ -17,14 +17,14 @@ class TitleBuilder {
 	 * @param array $spaceIdHomepages
 	 * @param array $pageIdParentPageIdMap
 	 * @param array $pageIdConfluenceTitleMap
-	 * @param string $mainpage
+	 * @param array<int,string> $spaceIdMainpageTitleMap Localized main page titles by space ID.
 	 */
 	public function __construct(
 		private array $spaceIdPrefixMap,
 		private array $spaceIdHomepages,
 		private array $pageIdParentPageIdMap,
 		private array $pageIdConfluenceTitleMap,
-		private string $mainpage = 'Main_Page'
+		private array $spaceIdMainpageTitleMap = []
 	) {
 	}
 
@@ -40,6 +40,7 @@ class TitleBuilder {
 		$simpleSpaceIdPrefixMap = $this->simplifySpaceIdPrefixMap( $this->spaceIdPrefixMap );
 		$builder = new GenericTitleBuilder( $simpleSpaceIdPrefixMap );
 		$builder->setNamespace( $spaceId );
+		$mainpage = $this->spaceIdMainpageTitleMap[$spaceId] ?? 'Main_Page';
 
 		$prefixRoot = '';
 		if ( !str_ends_with( $this->spaceIdPrefixMap[$spaceId], ':' ) ) {
@@ -60,7 +61,7 @@ class TitleBuilder {
 		// If two or more spaces are moved into one namespace withot a root page the main page will
 		// be created but only one of the spaces main page content will be the main page content in the wiki.
 		if ( $pageId === $this->currentTitlesSpaceHomePageId && empty( $prefixRoot ) ) {
-			$builder->appendTitleSegment( $this->mainpage );
+			$builder->appendTitleSegment( $mainpage );
 			return $builder->build();
 		} elseif ( $pageId === $this->currentTitlesSpaceHomePageId ) {
 			$prefixRootParts = explode( '/', $prefixRoot );
@@ -71,7 +72,7 @@ class TitleBuilder {
 			return $builder->build();
 		}
 
-		$titleParts = $this->addParentTitles( $pageId, $title );
+		$titleParts = $this->addParentTitles( $pageId, $title, $mainpage );
 
 		foreach ( $titleParts as $titlePart ) {
 			$builder->appendTitleSegment( $titlePart );
@@ -106,12 +107,13 @@ class TitleBuilder {
 	/**
 	 * @param int $pageId
 	 * @param string $title
+	 * @param string $mainpage Localized main page title for the current space.
 	 * @return array
 	 */
-	private function addParentTitles( int $pageId, string $title ): array {
+	private function addParentTitles( int $pageId, string $title, string $mainpage ): array {
 		$titles = [];
 		if ( $pageId === $this->currentTitlesSpaceHomePageId ) {
-				$titles[] = $this->mainpage;
+				$titles[] = $mainpage;
 		} else {
 			$titles[] = $title;
 		}

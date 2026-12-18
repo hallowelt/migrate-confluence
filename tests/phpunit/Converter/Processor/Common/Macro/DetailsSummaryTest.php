@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor\Common\Macro;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\DetailsSummary;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\Processor\ProcessorTestCase;
 
 class DetailsSummaryTest extends ProcessorTestCase {
@@ -25,7 +26,7 @@ class DetailsSummaryTest extends ProcessorTestCase {
 		$dom = new DOMDocument();
 		$dom->loadXML( $input );
 
-		$processor = new DetailsSummary();
+		$processor = new DetailsSummary( ConversionContextTestFactory::fromProcessorArguments() );
 		$processor->process( $dom );
 
 		$actualOutput = $dom->saveXML( $dom->documentElement );

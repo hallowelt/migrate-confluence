@@ -6,14 +6,18 @@ use DOMDocument;
 use DOMElement;
 use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
+use HalloWelt\MigrateConfluence\Utility\Message;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
+use HalloWelt\MigrateConfluence\Utility\TranslatableString;
 use SplFileInfo;
 
 class ConversionContext {
 
 	private ?ExcerptNames $excerptNames = null;
+
+	private TranslatableString $translatableString;
 
 	/** Provides the shared state required to convert one Confluence page. */
 	public function __construct(
@@ -29,6 +33,8 @@ class ConversionContext {
 		public readonly string $wikiPageTitle,
 		public readonly string $contentType
 	) {
+		$lang = $this->dataLookup->getTargetWikiLanguage( $spaceId );
+		$this->translatableString = new TranslatableString( $lang );
 	}
 
 	/** Reserves excerpt names before recursive conversion changes the document. */
@@ -44,5 +50,9 @@ class ConversionContext {
 			$this->prepareExcerptNames( $macro->ownerDocument );
 		}
 		return $this->excerptNames->getName( $macro );
+	}
+
+	public function getMessage( string $key ): Message {
+		return $this->translatableString->getMessage( $key );
 	}
 }
