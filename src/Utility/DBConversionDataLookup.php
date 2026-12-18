@@ -21,6 +21,11 @@ class DBConversionDataLookup {
 		return $this->workspaceDB->getUsernameFromUserKey( $userKey );
 	}
 
+	/** Resolves a MediaWiki username from a Confluence username. */
+	public function getUsernameFromConfluenceUsername( string $confluenceUsername ): ?string {
+		return $this->workspaceDB->getUsernameFromConfluenceUsername( $confluenceUsername );
+	}
+
 	/**
 	 * @param int $pageId
 	 * @return array|null The properties of the given page or null, if an error occurred

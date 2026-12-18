@@ -23,7 +23,7 @@ class LinkResolverTest extends TestCase {
 			42,
 			'SomePage',
 			new MigrationConfig( [
-				'confluence-self-link-base-urls' => [ 'https://confluence.example.test/wiki' ],
+				'confluence-base-urls' => [ 'https://confluence.example.test/wiki' ],
 			] )
 		);
 
@@ -36,6 +36,41 @@ class LinkResolverTest extends TestCase {
 		);
 		$externalUrl = 'https://external.example.test/pages/viewpage.action?pageId=' . $pageId;
 		$this->assertNull( $context->linkResolver->resolveUrl( $externalUrl ) );
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\LinkResolver::resolveUrl
+	 */
+	public function testResolvesConfluenceUsernameUrlsThroughAnalyzerUsermap(): void {
+		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
+		$workspaceDB->addUser( 'confluence-user-key', 'WikiAccount', '', [], 'confluence-name' );
+		$workspaceDB->addUser( 'ambiguous-key-1', 'WikiAccountA', '', [], 'ambiguous-name' );
+		$workspaceDB->addUser( 'ambiguous-key-2', 'WikiAccountB', '', [], 'ambiguous-name' );
+		$context = ConversionContextTestFactory::fromProcessorArguments(
+			new DBConversionDataLookup( $workspaceDB ),
+			42,
+			'SomePage',
+			new MigrationConfig( [
+				'confluence-base-urls' => [ 'https://confluence.example.test' ],
+			] )
+		);
+
+		$this->assertSame(
+			'User:WikiAccount',
+			$context->linkResolver->resolveUrl( 'https://confluence.example.test/display/~CONFLUENCE-NAME' )
+		);
+		$this->assertSame(
+			'User:WikiAccount',
+			$context->linkResolver->resolveUrl(
+				'https://confluence.example.test/users/viewuserprofile.action?username=Confluence-Name'
+			)
+		);
+		$this->assertSame(
+			'User:ambiguous-name',
+			$context->linkResolver->resolveUrl(
+				'https://confluence.example.test/display/~ambiguous-name'
+			)
+		);
 	}
 
 	/**

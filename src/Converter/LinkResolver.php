@@ -15,9 +15,6 @@ class LinkResolver {
 
 	public function __construct( private readonly ConversionContext $context ) {
 		foreach ( $context->migrationConfig->getConfluenceSelfLinkBaseUrls() as $baseUrl ) {
-			if ( !is_string( $baseUrl ) || trim( $baseUrl ) === '' ) {
-				throw new InvalidArgumentException( 'Confluence self-link base URLs must be non-empty URLs.' );
-			}
 			$parts = parse_url( rtrim( $baseUrl, '/' ) );
 			if (
 				$parts === false || !isset( $parts['scheme'] ) || !isset( $parts['host'] )
@@ -132,7 +129,7 @@ class LinkResolver {
 				$target = $this->context->dataLookup->getSpaceMainPageWikiTitleForSpaceId( $spaceId );
 			}
 		} elseif ( preg_match( '#^/display/~([^/]+)(?:/|$)#i', $path, $matches ) === 1 ) {
-			$target = 'User:' . rawurldecode( $matches[1] );
+			$target = 'User:' . $this->resolveConfluenceUsername( rawurldecode( $matches[1] ) );
 		} elseif ( preg_match( '#^/display/([^/]+)/(.+)$#i', $path, $matches ) === 1 ) {
 			$spaceKey = rawurldecode( $matches[1] );
 			$title = urldecode( $matches[2] );
@@ -287,7 +284,15 @@ class LinkResolver {
 		}
 
 		$username = $query['username'] ?? null;
-		return is_string( $username ) && $username !== '' ? 'User:' . rawurldecode( $username ) : null;
+		return is_string( $username ) && $username !== ''
+			? 'User:' . $this->resolveConfluenceUsername( $username )
+			: null;
+	}
+
+	/** Resolves an analyzed Confluence username while preserving unknown names. */
+	private function resolveConfluenceUsername( string $confluenceUsername ): string {
+		return $this->context->dataLookup->getUsernameFromConfluenceUsername( $confluenceUsername )
+			?? $confluenceUsername;
 	}
 
 	/**

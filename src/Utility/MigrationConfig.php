@@ -141,6 +141,6 @@ class MigrationConfig {
 	 * @return array
 	 */
 	public function getConfluenceSelfLinkBaseUrls(): array {
-		return $this->get( 'confluence-self-link-base-urls', [] );
+		return $this->get( 'confluence-base-urls', [] );
 	}
 }

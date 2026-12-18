@@ -25,7 +25,7 @@ class ConfluenceLinkTest extends TestCase {
 			42,
 			'SomePage',
 			new MigrationConfig( [
-				'confluence-self-link-base-urls' => [ 'https://confluence.example.test/wiki' ],
+				'confluence-base-urls' => [ 'https://confluence.example.test/wiki' ],
 			] )
 		);
 		$dom = new DOMDocument();
@@ -63,7 +63,7 @@ class ConfluenceLinkTest extends TestCase {
 			42,
 			'SomePage',
 			new MigrationConfig( [
-				'confluence-self-link-base-urls' => [ 'https://confluence.example.test/wiki' ],
+				'confluence-base-urls' => [ 'https://confluence.example.test/wiki' ],
 			] )
 		);
 		$href = 'https://confluence.example.test/wiki/pages/viewpage.action?pageId=999999999';
@@ -116,7 +116,7 @@ class ConfluenceLinkTest extends TestCase {
 			1,
 			'My Page',
 			new MigrationConfig( [
-				'confluence-self-link-base-urls' => [ 'https://confluence.example.test' ],
+				'confluence-base-urls' => [ 'https://confluence.example.test' ],
 			] )
 		);
 

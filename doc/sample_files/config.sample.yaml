@@ -23,4 +23,4 @@ config:
     source-timezone: ""
     # file name relative to the config file
     hook-handler: hooks.php,
-    confluence-self-link-base-urls: []
+    confluence-base-urls: []

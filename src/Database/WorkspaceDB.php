@@ -4795,6 +4795,35 @@ class WorkspaceDB implements LogEntryWriter {
 		return $data['wiki_user_name'];
 	}
 
+	/** Resolves a unique MediaWiki username from a Confluence username. */
+	public function getUsernameFromConfluenceUsername( string $confluenceUsername ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT DISTINCT wiki_user_name
+			FROM users
+			WHERE lower(confluence_username) = lower(:confluence_username)
+				AND confluence_username != \'\'
+				AND wiki_user_name IS NOT NULL
+				AND wiki_user_name != \'\'
+			LIMIT 2'
+		);
+		$transaction->bindValue( ':confluence_username', trim( $confluenceUsername ), SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$usernames = [];
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		while ( $data !== false ) {
+			$usernames[] = $data['wiki_user_name'];
+			$data = $result->fetchArray( SQLITE3_ASSOC );
+		}
+		$result->finalize();
+
+		return count( $usernames ) === 1 ? $usernames[0] : null;
+	}
+
 	/**
 	 * @param int $propertyId
 	 * @param string $propertyName
