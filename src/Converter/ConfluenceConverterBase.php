@@ -29,7 +29,6 @@ use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 use HalloWelt\MigrateConfluence\Utility\Sanitizer;
 use HalloWelt\MigrateConfluence\Utility\TocMacroUsage;
-use HalloWelt\MigrateConfluence\Utility\TranslatableString;
 use SplFileInfo;
 
 abstract class ConfluenceConverterBase extends PandocHTML implements IDestinationPathAware {
@@ -96,11 +95,8 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 	public function __construct( $config, Workspace $workspace ) {
 		parent::__construct( $config, $workspace );
 		$this->placeholderManager = new PlaceholderManager();
-		if ( isset( $this->config['config'] ) ) {
-			$this->migrationConfig = new MigrationConfig( $this->config['config'] );
-		} else {
-			$this->migrationConfig = new MigrationConfig( [] );
-		}
+		$this->migrationConfig = $this->config[MigrationConfig::KEY]
+			?? new MigrationConfig( $this->config['config'] ?? [] );
 	}
 
 	/**
@@ -1012,9 +1008,11 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 			// Avoid duplicates in attachment list
 			$attachmentList = array_unique( $attachmentList );
 			if ( !empty( $attachmentList ) ) {
+				$attachmentsTitle = $this->conversionContext
+					->getMessage( 'common-processor-attachments-list-title' )->plain();
 				$wikiText .= sprintf(
 					"\n<attachments hideversion=\"1\" hideeditor=\"1\" title=\"%s\">\n",
-					new TranslatableString( 'Attachments' )
+					htmlspecialchars( $attachmentsTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' )
 				);
 				foreach ( $attachmentList as $attachment ) {
 					$wikiText .= "* $attachment\n";

@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Command;
 
-use HalloWelt\MediaWiki\Lib\CommandLineTools\Commands\BatchFileProcessorBase;
+use HalloWelt\MediaWiki\Lib\Migration\Command\Analyze as CommandAnalyze;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
 use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
@@ -31,10 +31,10 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
-class Analyze extends BatchFileProcessorBase {
+class Analyze extends CommandAnalyze {
 
 	use ParallelCommandTrait;
-	use SetupHooks;
+	use SetupConfigTrait;
 
 	/** @var IAnalyzeDataWriter|null */
 	private ?IAnalyzeDataWriter $dataWriter;
@@ -49,13 +49,6 @@ class Analyze extends BatchFileProcessorBase {
 	private ?WorkspaceDB $workspaceDB = null;
 
 	private bool $migrationConfigStored = false;
-
-	/**
-	 * @param array $config
-	 */
-	public function __construct( private readonly array $config ) {
-		parent::__construct();
-	}
 
 	/**
 	 * @return void
@@ -128,10 +121,7 @@ class Analyze extends BatchFileProcessorBase {
 
 		if ( $isChildProcess ) {
 			$this->workspaceDB = WorkspaceDB::open( $this->dest );
-			$this->installCustomerHooks(
-				$this->getMigrationConfig(),
-				$this->input->getOption( 'config' )
-			);
+			$this->installCustomerHooks( $this->getMigrationConfig() );
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
 			$this->dataWriter = new AnalyzerPipeDataWriter( $channel );
@@ -150,10 +140,7 @@ class Analyze extends BatchFileProcessorBase {
 		$this->persistWikiConfig( $this->workspaceDB, $wikiConfigData );
 		Log::setDatabaseHandler( $this->workspaceDB );
 
-		$this->installCustomerHooks(
-			$this->getMigrationConfig(),
-			$this->input->getOption( 'config' )
-		);
+		$this->installCustomerHooks( $this->getMigrationConfig() );
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
 			$this->readUsermapFile( $this->workspaceDB );
 		}
@@ -166,17 +153,15 @@ class Analyze extends BatchFileProcessorBase {
 
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
-			$this->logExecutionTime( $output, $this->dest );
+			$this->logExecutionTime();
 
 			return $result === Command::SUCCESS ? $this->validateTargetNames( $this->workspaceDB ) : $result;
 		}
 
 		$this->dataWriter = new AnalyzerDirectDataWriter( $this->workspaceDB );
 
-		$this->executionTime = new ExecutionTime();
 		try {
 			$result = parent::execute( $input, $output );
-			$this->logExecutionTime( $output, $this->dest );
 			return $result === Command::SUCCESS ? $this->validateTargetNames( $this->workspaceDB ) : $result;
 		} finally {
 			$this->dataWriter = null;
@@ -218,12 +203,10 @@ class Analyze extends BatchFileProcessorBase {
 	}
 
 	/**
-	 * @param SplFileInfo $file
-	 *
-	 * @return bool
 	 * @throws Throwable
 	 */
-	protected function processFile( SplFileInfo $file ): bool {
+	protected function doProcessFile(): bool {
+		$file = $this->currentFile;
 		Log::to( 'console' )->debug( "Analyzing file '{$this->currentFile->getFilename()}'" );
 
 		$analyzer = new ConfluenceAnalyzer(
@@ -238,22 +221,21 @@ class Analyze extends BatchFileProcessorBase {
 		return true;
 	}
 
-	/**
-	 * @param OutputInterface $output
-	 * @param string|null $dest
-	 *
-	 * @return void
-	 */
-	private function logExecutionTime( OutputInterface $output, ?string $dest = null ): void {
-		$time = $this->executionTime->getHumanReadableTime();
-		Log::to( 'console' )->info( "Execution time: {$time}" );
+	protected function logExecutionTime(): void {
+		if ( $this->shouldSkipExecutionTimeLogging() ) {
+			return;
+		}
+		if ( $this->workspace === null ) {
+			$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
+			$this->executionTimeBuckets = new DataBuckets( [ 'execution-time' ] );
+			$this->executionTimeBuckets->loadFromWorkspace( $this->workspace );
+		}
+		parent::logExecutionTime();
+	}
 
-		$dest = $dest ?? $this->dest;
-		$workspace = new Workspace( new SplFileInfo( $dest ) );
-		$buckets = new DataBuckets( [ 'execution-time' ] );
-		$buckets->loadFromWorkspace( $workspace );
-		$buckets->addData( 'execution-time', $this->getName(), $time, false, true );
-		$buckets->saveToWorkspace( $workspace );
+	/** Analysis results go to the DB, so no file buckets are needed. */
+	protected function getBucketKeys(): array {
+		return [];
 	}
 
 	/**
@@ -264,9 +246,7 @@ class Analyze extends BatchFileProcessorBase {
 			if ( $this->workspaceDB === null ) {
 				throw new \LogicException( 'Workspace database is not initialized' );
 			}
-			$this->migrationConfig = new MigrationConfig(
-				$this->workspaceDB->getMigrationConfig()
-			);
+			$this->migrationConfig = $this->loadMigrationConfig( $this->workspaceDB );
 		}
 
 		return $this->migrationConfig;
@@ -340,6 +320,7 @@ class Analyze extends BatchFileProcessorBase {
 					'wiki-name' => Sanitizer::sanitizeWikiName( $data[1] ?? '' ),
 					'wiki-namespace' => Sanitizer::sanitizeNamespace( $data[2] ?? '' ),
 					'wiki-root-page' => trim( $data[3] ?? '' ),
+					'mw-lang-code' => trim( $data[4] ?? '' ),
 				];
 				if ( $record['space-key'] === '' ) {
 					throw new \Exception( "Space key must not be empty (row $rowNumber)" );
@@ -371,7 +352,8 @@ class Analyze extends BatchFileProcessorBase {
 					$wikiConfig['space-key'],
 					$wikiConfig['wiki-name'],
 					$wikiConfig['wiki-namespace'],
-					$wikiConfig['wiki-root-page']
+					$wikiConfig['wiki-root-page'],
+					$wikiConfig['mw-lang-code']
 				);
 			}
 		}

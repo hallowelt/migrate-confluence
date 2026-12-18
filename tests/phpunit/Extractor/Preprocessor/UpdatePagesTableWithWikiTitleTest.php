@@ -3,7 +3,6 @@
 namespace HalloWelt\MigrateConfluence\Tests\Extractor\Preprocessor;
 
 use HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePagesTableWithWikiTitle;
-use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\WikisConfig;
 use PHPUnit\Framework\TestCase;
 
@@ -26,7 +25,6 @@ class UpdatePagesTableWithWikiTitleTest extends TestCase {
 		$processor = new UpdatePagesTableWithWikiTitle(
 			$workspaceDB,
 			$writer,
-			new MigrationConfig( [] ),
 			new WikisConfig( $workspaceDB )
 		);
 		$processor->execute();
@@ -69,7 +67,6 @@ class UpdatePagesTableWithWikiTitleTest extends TestCase {
 		$processor = new UpdatePagesTableWithWikiTitle(
 			$workspaceDB,
 			$writer,
-			new MigrationConfig( [] ),
 			new WikisConfig( $workspaceDB )
 		);
 		$processor->execute();
@@ -88,6 +85,31 @@ class UpdatePagesTableWithWikiTitleTest extends TestCase {
 			'Expected second wiki homepage to keep the plain main page title ' .
 			'instead of being uncollided against the other wiki.'
 		);
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Extractor\Preprocessor\UpdatePagesTableWithWikiTitle::execute
+	 */
+	public function testUsesTargetWikiLanguageForMainPageTitle(): void {
+		$workspaceDB = $this->createWorkspaceDB();
+		$writer = $this->createWriter( $workspaceDB );
+
+		$workspaceDB->addSpace( 42, 'DE', 'German Space', '', '', '', 100, -1 );
+		$workspaceDB->addWikisConfig( 'DE', 'german-wiki', '', '', 'de' );
+		$workspaceDB->addPage(
+			100, 42, 'Home', 'home', '', 'current', '', '', '1', -1, -1, [], [], [], []
+		);
+
+		$processor = new UpdatePagesTableWithWikiTitle(
+			$workspaceDB,
+			$writer,
+			new WikisConfig( $workspaceDB )
+		);
+		$processor->execute();
+
+		$page = $this->findRowById( $workspaceDB->getPages(), 'page_id', 100 );
+		$this->assertNotNull( $page );
+		$this->assertSame( 'Hauptseite', $page['wiki_title'] );
 	}
 
 	/**
@@ -116,7 +138,6 @@ class UpdatePagesTableWithWikiTitleTest extends TestCase {
 		$processor = new UpdatePagesTableWithWikiTitle(
 			$workspaceDB,
 			$writer,
-			new MigrationConfig( [] ),
 			new WikisConfig( $workspaceDB )
 		);
 		$processor->execute();

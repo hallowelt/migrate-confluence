@@ -52,7 +52,8 @@ class Roadmap extends StructuredMacroProcessorBase {
 
 		if ( !isset( $params['source'] ) || $params['source'] === '' ) {
 			$append = $this->getCategoryBrokenMacro( 'roadmap' );
-			$templateParams['warning'] = 'Missing parameter "source" in roadmap macro.';
+			$msg = $this->context->getMessage( 'common-processor-roadmap-missing-source-parameter' );
+			$templateParams['warning'] = $msg->text( [ 'source' ] );
 		} else {
 			try {
 				$source = $this->decodeSource( $params['source'] );

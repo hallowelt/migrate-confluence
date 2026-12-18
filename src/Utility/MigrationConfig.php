@@ -4,10 +4,18 @@ namespace HalloWelt\MigrateConfluence\Utility;
 
 class MigrationConfig {
 
+	/** Key under which the commands pass the instance to the pipeline stages. */
+	public const KEY = 'migration-config';
+
 	/**
 	 * @param array $config
+	 * @param string|null $file Path of the config file the settings were read from
 	 */
-	public function __construct( private readonly array $config ) {
+	public function __construct( private readonly array $config, private readonly ?string $file = null ) {
+	}
+
+	public function getFile(): ?string {
+		return $this->file;
 	}
 
 	/**
@@ -20,13 +28,6 @@ class MigrationConfig {
 			return $default;
 		}
 		return $this->config[$key];
-	}
-
-	/**
-	 * @return string
-	 */
-	public function getMainPageName(): string {
-		return $this->get( 'mainpage', 'Main Page' );
 	}
 
 	/**

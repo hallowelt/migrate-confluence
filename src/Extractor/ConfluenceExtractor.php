@@ -82,11 +82,8 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	 * @return void
 	 */
 	private function initMigrationConfig(): void {
-		$advancedConfig = [];
-		if ( isset( $this->config['config'] ) ) {
-			$advancedConfig = $this->config['config'];
-		}
-		$this->migrationConfig = new MigrationConfig( $advancedConfig );
+		$this->migrationConfig = $this->config[MigrationConfig::KEY]
+			?? new MigrationConfig( $this->config['config'] ?? [] );
 	}
 
 	/**
@@ -145,7 +142,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new UpdateBodyContentIdsFallback( $this->workspaceDB, $writer ),
 			new UpdatePagesTableWithSpaceIdOfHistoryVersions( $this->workspaceDB, $writer ),
 			new UpdatePagesTableWithWikiTitle(
-				$this->workspaceDB, $writer, $this->migrationConfig, $this->wikisConfig ),
+				$this->workspaceDB, $writer, $this->wikisConfig ),
 			new UpdateBlogPostsTableWithSpaceIdOfHistoryVersions( $this->workspaceDB, $writer ),
 			new UpdateBlogPostsTableWithWikiTitle( $this->workspaceDB, $writer ),
 			new UpdatePageTemplatesWithWikiTitle( $this->workspaceDB, $writer ),

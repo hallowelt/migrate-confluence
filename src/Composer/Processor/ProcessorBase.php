@@ -25,6 +25,9 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	/** @var int */
 	protected int $limit = 0;
 
+	/** Let the builder derive model/format from the title extension (.css, .js, .json). */
+	protected bool $guessModelFromTitle = false;
+
 	/** @var int */
 	protected int $numOfRevisions = 0;
 
@@ -118,6 +121,12 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 			$this->numOfRevisions = 0;
 		}
 
+		if ( !$this->guessModelFromTitle ) {
+			// model/format: Builder guesses model/format from the title's extension (e.g. "Page.json"),
+			// but most callers of this method want to write wikitext.
+			$model = $model ?: 'wikitext';
+			$format = $format ?: 'text/x-wiki';
+		}
 		$this->builder->addRevision(
 			$wikiPageName, $wikiText, $timestamp, $username, $model, $format, $slotData
 		);

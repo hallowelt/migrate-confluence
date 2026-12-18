@@ -1,4 +1,4 @@
-# Composer Output Structure
+# Structure of the Result
 
 The compose step turns converted workspace data into MediaWiki import XML files. By
 default, `ConfluenceComposer` creates one output directory per target wiki below
@@ -34,6 +34,8 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
+			enhanced-sidebar.xml
+			invalid-contents.xml
 			log/
 				invalid_attachments.log
 				invalid_blog_posts.log
@@ -48,6 +50,8 @@ workspace/result/
 			blog-talk.xml
 			blogs.xml
 			files.xml
+			enhanced-sidebar.xml
+			invalid-contents.xml
 			log/
 				invalid_attachments.log
 				invalid_blog_posts.log
@@ -59,10 +63,11 @@ workspace/result/
 			templates.xml
 		categories.xml
 		deployment.txt
+		enhanced-sidebar.xml
 		wikiimport.sh
 ```
 
-The first-level directory is the target wiki name from the wiki mapping configuration.
+The first-level directory is the wiki name from the wikis CSV file.
 Inside it, each namespace used by that wiki gets its own namespace directory.
 
 Composer output names are defined in [OutputPaths.php](../src/Composer/OutputPaths.php).
@@ -124,22 +129,19 @@ case the split files receive ordered numeric suffixes.
 Namespace configuration (`_config/namespaces.json`) is stored under
 `workspace/result/wikis/<wiki-name>/`; deployment information (`deployment.txt`)
 is stored directly in that wiki directory. One `_config/file_extensions.json`
-is written per target wiki. It contains the
-`file_extensions` array also listed in the manifest and is JSON metadata, not an XML
-import file. One `users.xml` containing all migrated users is written at
-`workspace/result/_config/users.xml` for the whole migration, outside the per-wiki directories.
-Per-namespace skipped-page logs are stored below `_log/<namespace>/`, and invalid
-content reports and `invalid-contents-<namespace>.xml` are stored below
-`_invalid/<namespace>/`. These metadata files and directories do not use the
-importer's `page`, `image`, or `file` prefixes. `manifest.json` provides the single
-`package_import_script` entry, pointing to
-`workspace/result/import-content-install-package.sh`. Run that script from the
-BlueSpice container with `--wiki-root=/path/to/wiki-root`; the path must contain
-`maintenance/rebuildall.php`. It locates package files relative to itself, creates
-missing farm instances, configures target namespaces, imports the package once, then
-rebuilds each target wiki. The
-regular `wikiimport.sh` helper is not generated
-in this mode.
+is written per target wiki. It contains the `file_extensions` array also listed in
+the manifest and is JSON metadata, not an XML import file. Per-namespace
+skipped-page logs are stored below `_log/<namespace>/`, and invalid content reports and
+`invalid-contents-<namespace>.xml` are stored below `_invalid/<namespace>/`.
+
+The content importer (`import-contents`) imports each top-level `files*.xml` as files and
+every other top-level `*.xml` as pages. It does not recurse, so `_config/`, `_log/` and
+`_invalid/` are never imported.
+
+`manifest.json` provides the single `package_import_script` entry, pointing to
+`workspace/result/import-content-install-package.sh`. The regular `wikiimport.sh`
+helper is not generated in this mode. How to run the script, and when it needs a wiki
+farm, is described in [Importing the result](./how_to_import_the_result.md#import-a-content-install-package).
 
 ## Categories
 
@@ -175,7 +177,9 @@ wiki from the relevant space IDs.
 ## Namespace Content Inside a Wiki
 
 In the default layout, each namespace directory below the wiki contains only
-namespace-local migration output:
+namespace-local migration output. `invalid-contents.xml` holds pages that are too large
+(see [Behavior](./behavior.md#overly-large-pages)) and `log/` holds the logs of the
+compose step:
 
 ```text
 workspace/result/<wiki-name>/<namespace>/pages.xml
@@ -183,6 +187,9 @@ workspace/result/<wiki-name>/<namespace>/files.xml
 workspace/result/<wiki-name>/<namespace>/images/
 workspace/result/<wiki-name>/<namespace>/blogs.xml
 workspace/result/<wiki-name>/<namespace>/templates.xml
+workspace/result/<wiki-name>/<namespace>/enhanced-sidebar.xml
+workspace/result/<wiki-name>/<namespace>/invalid-contents.xml
+workspace/result/<wiki-name>/<namespace>/log/
 workspace/result/<wiki-name>/<namespace>/page-talk.xml
 workspace/result/<wiki-name>/<namespace>/blog-talk.xml
 ```
@@ -267,8 +274,9 @@ workspace/result/<wiki-name>/_shared/default-images/<filename>
 ## Manifest
 
 `workspace/result/manifest.json` is written once per migration (not once per wiki). It
-lists every target wiki produced by the migration, the file extensions encountered in it,
-and the deployment scripts to run for that wiki, for example:
+lists every wiki produced by the migration, the file extensions encountered in it,
+and the deployment scripts to run for that wiki, for example (the namespace import script is
+only present if the wiki has namespaces besides `NS_MAIN`, see below):
 
 ```json
 {
@@ -280,6 +288,7 @@ and the deployment scripts to run for that wiki, for example:
                 "sfr": "full-migration-wiki",
                 "file_extensions": ["pdf", "png"],
                 "scripts": [
+                    "php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/ImportNamespaces.php --json ./result/full-migration-wiki/_config/namespaces.json",
                     "./result/full-migration-wiki/wikiimport.sh --sfr=full-migration-wiki --add-default",
                     "php /app/bluespice/w/maintenance/rebuildall.php --sfr=full-migration-wiki"
                 ]
@@ -301,7 +310,9 @@ The namespace import configuration is written once per wiki and lists the MediaW
 namespace IDs to create for that wiki's import. It is stored at
 `workspace/result/<wiki-name>/_config/namespaces.json` in the default layout and
 `workspace/result/wikis/<wiki-name>/_config/namespaces.json` in package mode.
-Namespace IDs start at `3000` and increase in steps of `2` (`3000`, `3002`, `3004`, ...),
+Every namespace gets two entries: the namespace itself and its talk namespace
+(`<name>_talk`) with the next ID. IDs start at `3000` and increase in steps of `2`
+(`3000`/`3001`, `3002`/`3003`, ...),
 assigned in the order namespaces were first encountered for that wiki.
 
 ```json
@@ -315,6 +326,15 @@ assigned in the order namespaces were first encountered for that wiki.
         "smw": true,
         "commentstreams": true
     },
+    "3001": {
+        "name": "CON_talk",
+        "subpages": true,
+        "content": false,
+        "pagetemplates": false,
+        "visualeditor": false,
+        "smw": false,
+        "commentstreams": false
+    },
     "3002": {
         "name": "DEVOPS",
         "subpages": true,
@@ -323,6 +343,15 @@ assigned in the order namespaces were first encountered for that wiki.
         "visualeditor": true,
         "smw": true,
         "commentstreams": true
+    },
+    "3003": {
+        "name": "DEVOPS_talk",
+        "subpages": true,
+        "content": false,
+        "pagetemplates": false,
+        "visualeditor": false,
+        "smw": false,
+        "commentstreams": false
     }
 }
 ```
@@ -340,6 +369,7 @@ The composer also writes a shell helper script for importing generated output.
 - In the default layout, `wikiimport.sh` is written into wiki directories.
 - In content-install package mode, `import-content-install-package.sh` is written
   into the result root and referenced from the manifest.
+- `deployment.txt` lists the namespaces and file extensions a wiki needs before the import.
 
 Run the wiki import helper from a wiki directory; it knows about the wiki-local `_shared`
 directory and can import default pages and files before namespace-local content when
