@@ -4271,6 +4271,18 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a page attachment. */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE page_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param int $blogPostId
@@ -4305,6 +4317,20 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a blog post attachment. */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE blog_post_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
@@ -4331,6 +4357,20 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		$transaction->bindValue( ':original_attachment_filename', $originalAttachmentFilename, SQLITE3_TEXT );
 		$transaction->bindValue( ':target_attachment_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/** Updates the target filename of an additional attachment. */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE additional_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
@@ -4546,69 +4586,6 @@ class WorkspaceDB implements LogEntryWriter {
 		$result->finalize();
 
 		return array_values( array_unique( $fileTitles ) );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkPageAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'page_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkBlogPostAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'blog_post_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkAdditionalAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'additional_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * Shared existence check for the three attachment tables. Scoping by $spaceIds joins
-	 * in the source `attachments` table (which all three are populated from and which
-	 * carries `space_id`), so title collisions are only reported within the same wiki group.
-	 *
-	 * @param string $table One of page_attachments, blog_post_attachments, additional_attachments.
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds
-	 * @return bool
-	 */
-	private function checkAttachmentWikiTitleExistsInTable(
-		string $table, string $wikiTitle, array $spaceIds
-	): bool {
-		if ( $spaceIds === [] ) {
-			$transaction = $this->cachedPrepare(
-				"SELECT 1 FROM $table WHERE target_attachment_filename = :wiki_title LIMIT 1"
-			);
-			$transaction->bindValue( ':wiki_title', $wikiTitle, SQLITE3_TEXT );
-		} else {
-			$placeholders = implode( ',', array_fill( 0, count( $spaceIds ), '?' ) );
-			$transaction = $this->cachedPrepare(
-				"SELECT 1 FROM $table t
-				INNER JOIN attachments a ON a.attachment_id = t.attachment_id
-				WHERE t.target_attachment_filename = ? AND a.space_id IN ($placeholders)
-				LIMIT 1"
-			);
-			$transaction->bindValue( 1, $wikiTitle, SQLITE3_TEXT );
-			foreach ( array_values( $spaceIds ) as $index => $spaceId ) {
-				$transaction->bindValue( $index + 2, (int)$spaceId, SQLITE3_INTEGER );
-			}
-		}
-
-		$result = $transaction->execute();
-		return $result->fetchArray() !== false;
 	}
 
 	/**

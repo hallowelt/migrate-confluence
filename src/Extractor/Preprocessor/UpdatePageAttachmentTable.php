@@ -18,11 +18,6 @@ class UpdatePageAttachmentTable extends UpdateObjectAttachmentsTableBase {
 	}
 
 	/** @inheritDoc */
-	protected function checkWikiTitleExists( string $wikiTitle, array $spaceIds ): bool {
-		return $this->workspaceDB->checkPageAttachmentWikiTitleExists( $wikiTitle, $spaceIds );
-	}
-
-	/** @inheritDoc */
 	protected function storeAttachment(
 		int $attachmentId, int $containerId, string $originalFilename, string $targetFilename
 	): void {
@@ -31,8 +26,4 @@ class UpdatePageAttachmentTable extends UpdateObjectAttachmentsTableBase {
 		);
 	}
 
-	/** @inheritDoc */
-	protected function getStoredAttachments(): array {
-		return $this->workspaceDB->getPageAttachments();
-	}
 }

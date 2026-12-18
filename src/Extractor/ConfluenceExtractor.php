@@ -33,6 +33,7 @@ use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesBodyContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPageTemplateContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractSpaceDescriptionBodyContents;
+use HalloWelt\MigrateConfluence\Extractor\Processor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Processor\UpdateBlogPostCommentsTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\Extractor\Processor\UpdatePageCommentsTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
@@ -165,13 +166,13 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new ExtractSpaceDescriptionBodyContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractPagesBodyContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractBlogPostsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
-
 			new ExtractPageTemplateContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractPageConstraints( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractPagesMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractBlogPostsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractAttachmentsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
-			new BuildAttachmentDescriptions( $this->workspaceDB, $writer ),
+			// Resolve attachment filename collisions after all attachment tables are populated.
+			new UncollideAttachmentFilenames( $this->workspaceDB, $writer, $this->migrationConfig ),
 		];
 	}
 
@@ -181,6 +182,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	private function getPostProcessors( IExtractorDataWriter $writer ): array {
 		return [
 			new ExtractCommentsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
+			new BuildAttachmentDescriptions( $this->workspaceDB, $writer ),
 		];
 	}
 
