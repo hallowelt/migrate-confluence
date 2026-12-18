@@ -1,0 +1,5 @@
+{{#widget:HTML|html=<div>plain body</div>}}
+
+{{#widget:HTML|html=<strong>rich body</strong>}}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

@@ -1,0 +1,9 @@
+{| class="wikitable"
+! File !! Content
+|-
+| [[Media:MKT_MyPage-report.pdf|report.pdf]]
+| [[MKT:MyPage]]
+|-
+|}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

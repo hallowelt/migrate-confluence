@@ -12,6 +12,7 @@ use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 
 class HTMLTest extends ProcessorTestCase {
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\HTML::process */
 	public function testRendersPlainAndRichTextBodiesThroughWidget(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:SomePage' );
@@ -47,6 +48,7 @@ class HTMLTest extends ProcessorTestCase {
 		);
 	}
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\HTML::process */
 	public function testMarksMacroWithoutBodyAsBroken(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:SomePage' );

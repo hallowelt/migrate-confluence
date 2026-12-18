@@ -12,6 +12,7 @@ use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 
 class SpaceAttachmentsTest extends ProcessorTestCase {
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SpaceAttachments::process */
 	public function testRendersSpaceAndCurrentSpaceAttachments(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$targetPage = $workspaceDB->getPageByWikiTitle( 'MKT:MyPage' );
@@ -68,6 +69,7 @@ class SpaceAttachmentsTest extends ProcessorTestCase {
 		);
 	}
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SpaceAttachments::process */
 	public function testMarksUnsupportedParametersAndInvalidSpacesAsBrokenMacro(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:Main Page' );
@@ -102,6 +104,7 @@ class SpaceAttachmentsTest extends ProcessorTestCase {
 		);
 	}
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\SpaceAttachments::process */
 	public function testDoesNotConvertMacroOnHistoricalHomepageVersion(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:Main Page' );

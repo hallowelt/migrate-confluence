@@ -1,0 +1,8 @@
+<xml xmlns:ac="sample_namespace">
+	<ac:structured-macro ac:name="html">
+		<ac:plain-text-body><![CDATA[<div>plain body</div>]]></ac:plain-text-body>
+	</ac:structured-macro>
+	<ac:macro ac:name="html">
+		<ac:rich-text-body><strong>rich body</strong></ac:rich-text-body>
+	</ac:macro>
+</xml>

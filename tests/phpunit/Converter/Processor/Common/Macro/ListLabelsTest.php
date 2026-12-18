@@ -11,6 +11,7 @@ use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 
 class ListLabelsTest extends ProcessorTestCase {
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ListLabels::process */
 	public function testRendersStructuredMacroWithCountAndExcludedLabels(): void {
 		$dom = $this->processMarkup(
 			'<xml xmlns:ac="some" xmlns:ri="thing"><p><ac:structured-macro ac:name="listlabels">'
@@ -26,6 +27,7 @@ class ListLabelsTest extends ProcessorTestCase {
 		);
 	}
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ListLabels::process */
 	public function testRendersInlineAndLegacyMacroForms(): void {
 		$dom = $this->processMarkup(
 			'<xml xmlns:ac="some"><p>{listlabels:spaceKey=MKT|count=1}</p>'
@@ -42,6 +44,7 @@ class ListLabelsTest extends ProcessorTestCase {
 		);
 	}
 
+	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\ListLabels::process */
 	public function testMarksUnsupportedParametersAsBrokenMacro(): void {
 		$dom = $this->processMarkup(
 			'<xml xmlns:ac="some"><p><ac:structured-macro ac:name="listlabels">'

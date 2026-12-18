@@ -151,7 +151,7 @@ class SpaceAttachments implements IProcessor {
 	/**
 	 * Adds one supported parameter, rejecting unknown and duplicate names.
 	 *
-	 * @param array<string, string> $params
+	 * @param array<string, string> &$params
 	 */
 	private function addParam( array &$params, string $name, string $value ): bool {
 		if ( !in_array( $name, self::PARAMETER_NAMES, true ) || array_key_exists( $name, $params ) ) {
