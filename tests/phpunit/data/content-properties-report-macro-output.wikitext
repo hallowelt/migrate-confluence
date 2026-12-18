@@ -1,0 +1,19 @@
+{{ContentPropertiesReport
+|labels=architecture-decision
+|id=decision
+|body = 
+
+
+{{{!}} class="wikitable wikitable"
+{{!}}-
+! Page
+! Status
+{{!}}-
+{{!}} Decision A
+{{!}} Approved
+{{!}}}
+
+
+}}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

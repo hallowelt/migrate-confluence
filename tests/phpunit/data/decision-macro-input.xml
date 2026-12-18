@@ -1,0 +1,11 @@
+<xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">
+	<ac:structured-macro ac:name="decision">
+		<ac:parameter ac:name="title">Adopt Rust</ac:parameter>
+		<ac:parameter ac:name="status">decided</ac:parameter>
+		<ac:parameter ac:name="owner"><ri:user ri:account-id="12345" /></ac:parameter>
+		<ac:parameter ac:name="date">2024-01-10</ac:parameter>
+		<ac:parameter ac:name="due-date">2024-02-01</ac:parameter>
+		<ac:parameter ac:name="outcome">Approved</ac:parameter>
+		<ac:rich-text-body><p>Approved for the CLI.</p></ac:rich-text-body>
+	</ac:structured-macro>
+</xml>

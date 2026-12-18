@@ -1,0 +1,7 @@
+<xml xmlns:ac="sample_namespace">
+	<ac:structured-macro ac:name="content-report-table">
+		<ac:parameter ac:name="labels">ops-runbook</ac:parameter>
+		<ac:parameter ac:name="spaces">OPS</ac:parameter>
+		<ac:parameter ac:name="maxResults">1</ac:parameter>
+	</ac:structured-macro>
+</xml>
