@@ -17,6 +17,8 @@ class ConversionContext {
 
 	private ?ExcerptNames $excerptNames = null;
 
+	public readonly LinkResolver $linkResolver;
+
 	private TranslatableString $translatableString;
 
 	/** Provides the shared state required to convert one Confluence page. */
@@ -33,6 +35,7 @@ class ConversionContext {
 		public readonly string $wikiPageTitle,
 		public readonly string $contentType
 	) {
+		$this->linkResolver = new LinkResolver( $this );
 		$lang = $this->dataLookup->getTargetWikiLanguage( $spaceId );
 		$this->translatableString = new TranslatableString( $lang );
 	}

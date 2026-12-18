@@ -4800,6 +4800,35 @@ class WorkspaceDB implements LogEntryWriter {
 		return $data['wiki_user_name'];
 	}
 
+	/** Resolves a unique MediaWiki username from a Confluence username. */
+	public function getUsernameFromConfluenceUsername( string $confluenceUsername ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT DISTINCT wiki_user_name
+			FROM users
+			WHERE lower(confluence_username) = lower(:confluence_username)
+				AND confluence_username != \'\'
+				AND wiki_user_name IS NOT NULL
+				AND wiki_user_name != \'\'
+			LIMIT 2'
+		);
+		$transaction->bindValue( ':confluence_username', trim( $confluenceUsername ), SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$usernames = [];
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		while ( $data !== false ) {
+			$usernames[] = $data['wiki_user_name'];
+			$data = $result->fetchArray( SQLITE3_ASSOC );
+		}
+		$result->finalize();
+
+		return count( $usernames ) === 1 ? $usernames[0] : null;
+	}
+
 	/**
 	 * @param int $propertyId
 	 * @param string $propertyName
@@ -4972,6 +5001,25 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns the migrated wiki title for a page comment.
+	 */
+	public function getPageCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM page_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
+	}
+
+	/**
 	 * @param int $commentId
 	 * @param string $wikiTitle
 	 * @return bool True on success, false on error.
@@ -5034,6 +5082,25 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $this->fetchDbArray( $result );
+	}
+
+	/**
+	 * Returns the migrated wiki title for a blog post comment.
+	 */
+	public function getBlogPostCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM blog_post_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
 	}
 
 	/**
