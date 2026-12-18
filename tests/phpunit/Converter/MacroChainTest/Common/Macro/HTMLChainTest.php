@@ -39,7 +39,7 @@ class HTMLChainTest extends MacroChainTestBase {
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:SomePage' );
 		$this->assertNotNull( $currentPage );
 		$writer = $this->createMock( IConverterDataWriter::class );
-		$writer->expects( $this->exactly( 2 ) )
+		$writer->expects( $this->exactly( 3 ) )
 			->method( 'registerDefaultPage' )
 			->with( (int)$currentPage['space_id'], 'HTML', 'Widget' );
 

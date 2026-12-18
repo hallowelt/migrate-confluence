@@ -5,4 +5,11 @@
 	<ac:macro ac:name="html">
 		<ac:rich-text-body><strong>rich body</strong></ac:rich-text-body>
 	</ac:macro>
+	<ac:macro ac:name="html">
+		<ac:rich-text-body><div>
+			<div>
+				<strong>rich body</strong>
+			</div>
+		</div></ac:rich-text-body>
+	</ac:macro>
 </xml>

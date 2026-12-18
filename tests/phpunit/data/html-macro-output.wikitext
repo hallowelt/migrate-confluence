@@ -2,4 +2,10 @@
 
 {{#widget:HTML|html=<strong>rich body</strong>}}
 
+{{#widget:HTML|html=<div>
+			<div>
+				<strong>rich body</strong>
+			</div>
+		</div>}}
+
 {{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

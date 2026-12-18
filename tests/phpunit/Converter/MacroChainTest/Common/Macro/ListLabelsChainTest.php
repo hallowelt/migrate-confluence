@@ -21,8 +21,6 @@ class ListLabelsChainTest extends MacroChainTestBase {
 		$dir = dirname( __DIR__, 4 ) . '/data';
 		$inputPath = "$dir/listlabels-macro-input.xml";
 		$expectedPath = "$dir/listlabels-macro-output.wikitext";
-		$this->assertFileExists( $inputPath );
-		$this->assertFileExists( $expectedPath );
 
 		$actual = $this->runChainWithProcessor(
 			$this->createProcessor(),

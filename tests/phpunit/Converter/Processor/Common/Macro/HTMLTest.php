@@ -43,6 +43,7 @@ class HTMLTest extends ProcessorTestCase {
 
 		$this->assertSame(
 			'{{#widget:HTML|html=<div>left{{!}}right{{=}}value { {template} }</div>}}'
+				. "\n\n"
 				. '{{#widget:HTML|html=<strong>rich{{!}}body</strong>}}',
 			$context->placeholderManager->replacePlaceholders( $dom->documentElement->textContent )
 		);

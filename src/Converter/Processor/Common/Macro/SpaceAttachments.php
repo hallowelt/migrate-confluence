@@ -55,10 +55,13 @@ class SpaceAttachments implements IProcessor {
 			}
 			$params = $this->extractMacroParams( $macro );
 			$wikitext = $params === null ? null : $this->renderAttachments( $params );
+			$replacement = $wikitext === null
+				? $this->getCategoryBrokenMacro( self::MACRO_NAME )
+				: $this->context->placeholderManager->getPlaceholder( $wikitext );
 			$macro->parentNode->replaceChild(
 				$this->createTextNode(
 					$dom,
-					$wikitext ?? $this->getCategoryBrokenMacro( self::MACRO_NAME ),
+					$replacement,
 					__METHOD__
 				),
 				$macro
@@ -76,10 +79,10 @@ class SpaceAttachments implements IProcessor {
 				'/\{space-attachments(?::([^}]*))?\}/',
 				function ( array $matches ): string {
 					$params = $this->parseInlineParams( $matches[1] ?? '' );
-					return $params === null
+					$wikitext = $params === null ? null : $this->renderAttachments( $params );
+					return $wikitext === null
 						? $this->getCategoryBrokenMacro( self::MACRO_NAME )
-						: $this->renderAttachments( $params )
-							?? $this->getCategoryBrokenMacro( self::MACRO_NAME );
+						: $this->context->placeholderManager->getPlaceholder( $wikitext );
 				},
 				$original
 			);

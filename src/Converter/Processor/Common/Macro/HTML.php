@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro;
 
 use DOMDocument;
 use DOMElement;
+use DOMText;
 use DOMXPath;
 use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
@@ -52,8 +53,20 @@ class HTML implements IProcessor, IUsesPlaceholder {
 					'HTML',
 					'Widget'
 				);
+				$widget = '{{#widget:HTML|html=' . $this->maskTemplateSyntax( $html ) . '}}';
+				$nextSibling = $macro->nextSibling;
+				while ( $nextSibling instanceof DOMText && trim( $nextSibling->textContent ) === '' ) {
+					$nextSibling = $nextSibling->nextSibling;
+				}
+				if (
+					$nextSibling instanceof DOMElement
+					&& in_array( $nextSibling->localName, [ 'macro', 'structured-macro' ], true )
+					&& $nextSibling->getAttribute( 'ac:name' ) === self::MACRO_NAME
+				) {
+					$widget .= "\n\n";
+				}
 				$replacement = $this->context->placeholderManager->getPlaceholder(
-					'{{#widget:HTML|html=' . $this->maskTemplateSyntax( $html ) . '}}'
+					$widget
 				);
 			}
 

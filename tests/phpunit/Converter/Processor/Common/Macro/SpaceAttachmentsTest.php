@@ -50,22 +50,28 @@ class SpaceAttachmentsTest extends ProcessorTestCase {
 		( new SpaceAttachments( $context ) )->process( $dom );
 
 		$paragraphs = $dom->getElementsByTagName( 'p' );
-		$this->assertStringContainsString(
-			'[[Media:MKT_MyPage-report.pdf|report.pdf]]',
+		$spaceAttachmentsText = $context->placeholderManager->replacePlaceholders(
 			$paragraphs->item( 0 )?->textContent ?? ''
 		);
-		$this->assertStringContainsString( '[[MKT:MyPage]]', $paragraphs->item( 0 )?->textContent ?? '' );
+		$inlineSpaceAttachmentsText = $context->placeholderManager->replacePlaceholders(
+			$paragraphs->item( 1 )?->textContent ?? ''
+		);
+		$this->assertStringContainsString(
+			'[[Media:MKT_MyPage-report.pdf|report.pdf]]',
+			$spaceAttachmentsText
+		);
+		$this->assertStringContainsString( '[[MKT:MyPage]]', $spaceAttachmentsText );
 		$this->assertStringNotContainsString(
 			'ABC_SomePage-diagram.png',
-			$paragraphs->item( 0 )?->textContent ?? ''
+			$spaceAttachmentsText
 		);
 		$this->assertStringContainsString(
 			'[[Media:ABC_SomePage-diagram.png|diagram.png]]',
-			$paragraphs->item( 1 )?->textContent ?? ''
+			$inlineSpaceAttachmentsText
 		);
 		$this->assertStringNotContainsString(
 			'MKT_MyPage-report.pdf',
-			$paragraphs->item( 1 )?->textContent ?? ''
+			$inlineSpaceAttachmentsText
 		);
 	}
 

@@ -60,7 +60,7 @@ class ListLabels implements IProcessor {
 		$macro->parentNode->replaceChild(
 			$this->createTextNode(
 				$macro->ownerDocument,
-				$wikitext ?? $this->getBrokenMacroCategory( self::MACRO_NAME ),
+				$wikitext ?? $this->getCategoryBrokenMacro( self::MACRO_NAME ),
 				__METHOD__
 			),
 			$macro
@@ -76,7 +76,7 @@ class ListLabels implements IProcessor {
 				function ( array $matches ): string {
 					$params = $this->parseInlineParams( $matches[1] ?? '' );
 					$wikitext = $params === null ? null : $this->renderLabelList( $params );
-					return $wikitext ?? $this->getBrokenMacroCategory( self::MACRO_NAME );
+					return $wikitext ?? $this->getCategoryBrokenMacro( self::MACRO_NAME );
 				},
 				$original
 			);

@@ -22,8 +22,6 @@ class SpaceAttachmentsChainTest extends MacroChainTestBase {
 		$dir = dirname( __DIR__, 4 ) . '/data';
 		$inputPath = "$dir/space-attachments-macro-input.xml";
 		$expectedPath = "$dir/space-attachments-macro-output.wikitext";
-		$this->assertFileExists( $inputPath );
-		$this->assertFileExists( $expectedPath );
 
 		$actual = $this->runChainWithProcessor(
 			$this->createProcessor(),
@@ -35,7 +33,43 @@ class SpaceAttachmentsChainTest extends MacroChainTestBase {
 	}
 
 	private function createProcessor(): IProcessor {
-		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
+		$workspaceDB = ( new WorkspaceDbMock() )->createEmpty();
+		$this->assertTrue( $workspaceDB->addSpace( 1, 'MKT', 'Marketing', 'MKT', '', '', -1, -1 ) );
+		$this->assertTrue( $workspaceDB->addSpace( 42, 'ABC', 'Some space', 'ABC', '', '', 200, -1 ) );
+		$this->assertTrue( $workspaceDB->addPage(
+			100,
+			1,
+			'MyPage',
+			'mypage',
+			'MKT:MyPage',
+			'current',
+			'20240101000000',
+			'User',
+			'1',
+			-1,
+			-1,
+			[],
+			[],
+			[],
+			[]
+		) );
+		$this->assertTrue( $workspaceDB->addPage(
+			200,
+			42,
+			'Main Page',
+			'main page',
+			'ABC:Main Page',
+			'current',
+			'20240101000000',
+			'User',
+			'1',
+			-1,
+			-1,
+			[],
+			[],
+			[],
+			[]
+		) );
 		$targetPage = $workspaceDB->getPageByWikiTitle( 'MKT:MyPage' );
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:Main Page' );
 		$this->assertNotNull( $targetPage );
