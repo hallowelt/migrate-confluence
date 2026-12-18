@@ -1,0 +1,3 @@
+{{DecisionReport |cql=space = currentSpace() and label = &quot;adr&quot; |max=1 |rows= {{!}}- {{!}} [[Architecture_Decision{{!}}Architecture decision]] {{!}} Adopt Rust {{!}} decided {{!}} 12345 {{!}} 2024-01-10 {{!}} 2024-02-01 {{!}} Approved {{!}} &lt;p&gt;Approved for the CLI.&lt;/p&gt; }}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

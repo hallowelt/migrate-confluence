@@ -270,4 +270,19 @@ class ExtractorDirectDataWriter extends AbstractDirectDataWriter implements IExt
 	public function addBlogPostComment( int $commentId, int $blogPostId, string $wikiTitle ): bool {
 		return $this->db->addBlogPostComment( $commentId, $blogPostId, $wikiTitle );
 	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function addMacroDataBlob(
+		int $bodyContentId,
+		string $macroName,
+		string $macroXml
+	): bool {
+		return $this->db->addMacroDataBlob(
+			$bodyContentId,
+			$macroName,
+			$macroXml
+		);
+	}
 }

@@ -1,0 +1,3 @@
+{{ContentReportTable |labels=ops-runbook |spaces=OPS |maxResults=1 |rows= {{!}}- {{!}} [[OPS:Procedure_Page{{!}}Procedure Page]] {{!}} Alice {{!}} 2024-01-01 |more= }}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

@@ -405,6 +405,39 @@ class DBConversionDataLookup {
 	}
 
 	/**
+	 * Returns all page records, including historical versions.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getPages(): array {
+		return $this->workspaceDB->getPages();
+	}
+
+	/** Returns all blog post records, including historical versions. */
+	public function getBlogPosts(): array {
+		return $this->workspaceDB->getBlogPosts();
+	}
+
+	/**
+	 * Returns macro XML indexed for one content version.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	public function getMacroDataBlobsForContentId( int $contentId ): array {
+		return $this->workspaceDB->getMacroDataBlobsForContentId( $contentId );
+	}
+
+	/** Returns the extracted metadata for a page. */
+	public function getPageMetaByPageId( int $pageId ): ?array {
+		return $this->workspaceDB->getPageMetaByPageId( $pageId );
+	}
+
+	/** Returns the extracted metadata for a blog post version. */
+	public function getBlogPostMetaByPageId( int $pageId ): ?array {
+		return $this->workspaceDB->getBlogPostMetaByPageId( $pageId );
+	}
+
+	/**
 	 * @param int $pageId
 	 * @return string|null
 	 */
@@ -435,5 +468,23 @@ class DBConversionDataLookup {
 		}
 
 		return $bodyContent;
+	}
+
+	/**
+	 * Returns all body fragments for a page revision, or null if a fragment is missing.
+	 *
+	 * @param int[] $bodyContentIds
+	 * @return string[]|null
+	 */
+	public function getConfluencePageBodyContents( array $bodyContentIds ): ?array {
+		$bodies = [];
+		foreach ( $bodyContentIds as $bodyContentId ) {
+			$body = $this->workspaceDB->getBodyContentBodyByBodyContentId( $bodyContentId );
+			if ( $body === null ) {
+				return null;
+			}
+			$bodies[] = $body;
+		}
+		return $bodies;
 	}
 }

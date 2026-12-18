@@ -28,6 +28,7 @@ use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractAttachmentsMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsBodyContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractCommentsBodyContents;
+use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractMacroXml;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPageConstraints;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesBodyContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesMetaData;
@@ -181,6 +182,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	private function getPostProcessors( IExtractorDataWriter $writer ): array {
 		return [
 			new ExtractCommentsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
+			new ExtractMacroXml( $this->workspaceDB, $writer )
 		];
 	}
 

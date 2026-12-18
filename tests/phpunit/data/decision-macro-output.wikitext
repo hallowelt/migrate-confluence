@@ -1,0 +1,25 @@
+{| class="wikitable confluence-decision"
+|-
+! scope="row"| Title
+| Adopt Rust
+|-
+! scope="row"| Status
+| decided
+|- xmlns:ri="sample_second_namespace"
+! scope="row"| Owner
+| xmlns:ri="sample_second_namespace"|
+|-
+! scope="row"| Date
+| 2024-01-10
+|-
+! scope="row"| Due date
+| 2024-02-01
+|-
+! scope="row"| Outcome
+| Approved
+|-
+! scope="row"| Description
+| Approved for the CLI.
+|}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

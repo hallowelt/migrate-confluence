@@ -164,6 +164,7 @@ class WorkspaceDB implements LogEntryWriter {
 			'blog_posts_meta',
 			'body_contents',
 			'body_content_invalids',
+			'macro_data_blobs',
 			'attachments',
 			'attachment_invalid_titles',
 			'attachments_meta',
@@ -334,6 +335,7 @@ class WorkspaceDB implements LogEntryWriter {
 		$this->createTableBlogPosts();
 		$this->createTableBodyContents();
 		$this->createTableBodyContentBodies();
+		$this->createTableMacroDataBlobs();
 		$this->createTableAttachments();
 		$this->createTablePageAttachments();
 		$this->createTableBlogPostAttachments();
@@ -594,6 +596,24 @@ class WorkspaceDB implements LogEntryWriter {
 				body_content_id INT PRIMARY KEY,
 				body CHAR
 			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTableMacroDataBlobs(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS macro_data_blobs (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				body_content_id INT NOT NULL,
+				macro_name TEXT NOT NULL,
+				macro_xml TEXT NOT NULL
+			);'
+		);
+		$this->db->exec(
+			'CREATE INDEX IF NOT EXISTS macro_data_blobs_macro_name_idx
+			ON macro_data_blobs (macro_name);'
 		);
 	}
 
@@ -4029,6 +4049,50 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $data['body'];
+	}
+
+	/** Store one extracted macro XML row. */
+	public function addMacroDataBlob(
+		int $bodyContentId,
+		string $macroName,
+		string $macroXml
+	): bool {
+		$insert = $this->cachedPrepare(
+			'INSERT INTO macro_data_blobs (
+			body_content_id,
+			macro_name,
+			macro_xml
+		) VALUES (
+			:body_content_id,
+			:macro_name,
+			:macro_xml
+		)'
+		);
+		$insert->bindValue( ':body_content_id', $bodyContentId, SQLITE3_INTEGER );
+		$insert->bindValue( ':macro_name', $macroName, SQLITE3_TEXT );
+		$insert->bindValue( ':macro_xml', $macroXml, SQLITE3_TEXT );
+
+		return $this->executeTransactionWithStatus( $insert );
+	}
+
+	/**
+	 * @return array
+	 */
+	public function getMacroDataBlobsForContentId( int $contentId ): array {
+		$statement = $this->cachedPrepare(
+			'SELECT macro_data_blobs.id, body_contents.content_id,
+				macro_data_blobs.body_content_id,
+				macro_data_blobs.macro_name, macro_data_blobs.macro_xml
+			FROM macro_data_blobs
+			INNER JOIN body_contents
+				ON body_contents.body_content_id = macro_data_blobs.body_content_id
+			WHERE body_contents.content_id = :content_id
+			ORDER BY macro_data_blobs.body_content_id, macro_data_blobs.id'
+		);
+		$statement->bindValue( ':content_id', $contentId, SQLITE3_INTEGER );
+		$result = $statement->execute();
+
+		return $result ? $this->fetchDbArray( $result ) : [];
 	}
 
 	/**

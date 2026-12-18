@@ -1,0 +1,80 @@
+<noinclude>Template added by Confluence migration to render a static Content Properties Report.
+
+<templatedata>
+{
+    "description": {
+        "en": "Render a static report of content properties"
+    },
+    "params": {
+        "labels": {
+            "label": {
+                "en": "Labels"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "The original labels parameter from the Confluence macro"
+            }
+        },
+        "id": {
+            "label": {
+                "en": "Content Properties ID"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "The ID used to select source Content Properties macros"
+            }
+        },
+        "firstcolumn": {
+            "label": {
+                "en": "First column heading"
+            },
+            "type": "string",
+            "required": false
+        },
+        "headings": {
+            "label": {
+                "en": "Property headings"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "The requested property columns"
+            }
+        },
+        "sortBy": {
+            "label": {
+                "en": "Sort by"
+            },
+            "type": "string",
+            "required": false
+        },
+        "reverseSort": {
+            "label": {
+                "en": "Reverse sort"
+            },
+            "type": "boolean",
+            "required": false
+        },
+        "cql": {
+            "label": {
+                "en": "Original CQL"
+            },
+            "type": "string",
+            "required": false
+        },
+        "body": {
+            "label": {
+                "en": "Rendered report table"
+            },
+            "type": "string",
+            "required": false,
+            "description": {
+                "en": "Static wikitext for the report table"
+            }
+        }
+    }
+}
+</templatedata></noinclude>
+<includeonly><div class="confluence-content-properties-report">{{{body|}}}</div></includeonly>

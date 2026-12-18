@@ -1,0 +1,6 @@
+<xml xmlns:ac="sample_namespace">
+	<ac:structured-macro ac:name="content-properties-report">
+		<ac:parameter ac:name="labels">architecture-decision</ac:parameter>
+		<ac:parameter ac:name="id">decision</ac:parameter>
+	</ac:structured-macro>
+</xml>

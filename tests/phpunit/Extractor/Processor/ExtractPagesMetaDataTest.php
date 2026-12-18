@@ -20,7 +20,7 @@ class ExtractPagesMetaDataTest extends TestCase {
 	/**
 	 * @covers \HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesMetaData::execute
 	 */
-	public function testAddsPageMetaWithConfiguredAndLabelCategories(): void {
+	public function testAddsPageMetaForCurrentAndHistoricalVersions(): void {
 		$workspaceDB = $this->createMock( WorkspaceDB::class );
 		Log::setDatabaseHandler( $workspaceDB );
 		Log::setStep( 'extract' );
@@ -28,25 +28,47 @@ class ExtractPagesMetaDataTest extends TestCase {
 		$writer = $this->createMock( ExtractorDirectDataWriter::class );
 
 		$migrationConfig->method( 'getCategories' )->willReturn( [ 'ConfiguredCategory' ] );
-		$workspaceDB->method( 'getCurrentPages' )->willReturn( [
+		$workspaceDB->method( 'getPages' )->willReturn( [
 			[
 				'page_id' => 30,
 				'wiki_title' => 'TEST:Page',
 				'original_version_id' => -1,
 				'collection' => json_encode( [ 'labellings' => [ 200 ] ] ),
 			],
+			[
+				'page_id' => 31,
+				'wiki_title' => 'TEST:Page',
+				'original_version_id' => 30,
+				'collection' => json_encode( [ 'labellings' => [] ] ),
+			],
 		] );
-		$workspaceDB->method( 'getLabellingById' )->with( 200 )->willReturn( [ 'label_id' => 300 ] );
-		$workspaceDB->method( 'getLabelById' )->with( 300 )->willReturn( [ 'name' => 'LabelCategory' ] );
+		$workspaceDB->method( 'getLabellings' )->willReturn( [
+			[
+				'labelling_id' => 201,
+				'properties' => json_encode( [ 'content' => 31 ] ),
+			],
+		] );
+		$workspaceDB->method( 'getLabellingById' )->willReturnMap( [
+			[ 200, [ 'label_id' => 300 ] ],
+			[ 201, [ 'label_id' => 301 ] ],
+		] );
+		$workspaceDB->method( 'getLabelById' )->willReturnMap( [
+			[ 300, [ 'name' => 'LabelCategory' ] ],
+			[ 301, [ 'name' => 'HistoricalLabel' ] ],
+		] );
 
-		$writer->expects( $this->once() )
+		$writer->expects( $this->exactly( 2 ) )
 			->method( 'addPageMeta' )
-			->with(
-				30,
-				[ 'categories' => [ 'ConfiguredCategory', 'LabelCategory' ] ]
-			);
+			->willReturnCallback( function ( int $pageId, array $meta ): bool {
+				$expected = [
+					30 => [ 'ConfiguredCategory', 'LabelCategory' ],
+					31 => [ 'ConfiguredCategory', 'HistoricalLabel' ],
+				];
+				$this->assertSame( $expected[$pageId], $meta['categories'] );
+				return true;
+			} );
 
-		$workspaceDB->expects( $this->once() )->method( 'addLogEntry' );
+		$workspaceDB->expects( $this->exactly( 2 ) )->method( 'addLogEntry' );
 
 		$processor = new ExtractPagesMetaData( $workspaceDB, $writer, $migrationConfig );
 		$processor->execute();
@@ -63,7 +85,7 @@ class ExtractPagesMetaDataTest extends TestCase {
 		$writer = $this->createMock( ExtractorDirectDataWriter::class );
 
 		$migrationConfig->method( 'getCategories' )->willReturn( [] );
-		$workspaceDB->method( 'getCurrentPages' )->willReturn( [
+		$workspaceDB->method( 'getPages' )->willReturn( [
 			[
 				'page_id' => 10,
 				'wiki_title' => 'TEST:PageWithLabel',
@@ -76,7 +98,14 @@ class ExtractPagesMetaDataTest extends TestCase {
 				'original_version_id' => -1,
 				'collection' => json_encode( [ 'labellings' => [] ] ),
 			],
+			[
+				'page_id' => 30,
+				'wiki_title' => 'TEST:PageWithoutInheritedLabel',
+				'original_version_id' => 10,
+				'collection' => json_encode( [ 'labellings' => [] ] ),
+			],
 		] );
+		$workspaceDB->method( 'getLabellings' )->willReturn( [] );
 		$workspaceDB->method( 'getLabellingById' )->with( 200 )->willReturn( [ 'label_id' => 300 ] );
 		$workspaceDB->method( 'getLabelById' )->with( 300 )->willReturn( [ 'name' => 'LabelCategory' ] );
 
