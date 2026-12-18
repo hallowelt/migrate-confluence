@@ -1,0 +1,7 @@
+<xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">
+	<p><ac:structured-macro ac:name="listlabels">
+		<ac:parameter ac:name="spaceKey"><ri:space ri:space-key="MKT" /></ac:parameter>
+		<ac:parameter ac:name="count">2</ac:parameter>
+		<ac:parameter ac:name="excludedLabels">alpha</ac:parameter>
+	</ac:structured-macro></p>
+</xml>
