@@ -10,7 +10,7 @@ class TranslatableString {
 	 * @param string $lang The wiki language code for the translatable string from wikis configuration
 	 */
 	public function __construct( private readonly string $lang ) {
-		$this->qqqMessages = $this->loadMessages( 'qqq' );
+		$this->qqqMessages = $this->loadMessages( 'qqq' ) ?: [];
 	}
 
 	/**

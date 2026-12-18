@@ -11,6 +11,7 @@ RUN composer install --no-dev --prefer-dist --no-scripts --no-autoloader
 
 # copy our code now, so that Composer can create the autoloader
 COPY --chown=0:0 --chmod=a=rx ./bin/migrate-confluence ./bin/migrate-confluence
+COPY --chown=0:0 --chmod=a=rX ./i18n ./i18n
 COPY --chown=0:0 --chmod=a=rX ./src ./src
 COPY --chown=0:0 --chmod=a=r ./LICENSE ./LICENSE
 COPY --chown=0:0 --chmod=a=r ./README.md ./README.md
