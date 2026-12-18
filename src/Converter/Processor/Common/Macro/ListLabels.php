@@ -152,7 +152,10 @@ class ListLabels implements IProcessor {
 	/**
 	 * Adds one supported parameter, rejecting unknown and duplicate names.
 	 *
-	 * @param array<string, string> $params
+	 * @param array<string, string> &$params
+	 * @param string $name
+	 * @param string $value
+	 * @return bool
 	 */
 	private function addParam( array &$params, string $name, string $value ): bool {
 		if (
