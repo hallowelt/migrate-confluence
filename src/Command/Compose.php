@@ -31,9 +31,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Compose extends CommandCompose {
 
 	use ParallelCommandTrait;
-	use ExecutionTimeTrait {
-		logExecutionTime as private logTotalExecutionTime;
-	}
+	use ExecutionTimeTrait;
 	use SetupConfigTrait;
 
 	/**
@@ -166,13 +164,13 @@ class Compose extends CommandCompose {
 			return $result;
 		}
 
-		return parent::execute( $input, $output );
-	}
-
-	protected function logExecutionTime(): void {
-		if ( !$this->isFinalStep() ) {
-			$this->logTotalExecutionTime();
+		$this->initExecutionTime();
+		$result = parent::execute( $input, $output );
+		if ( $result === Command::SUCCESS ) {
+			$this->logExecutionTime();
 		}
+
+		return $result;
 	}
 
 	/**
@@ -196,8 +194,6 @@ class Compose extends CommandCompose {
 		$this->ensureTargetDirs();
 		$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
 
-		$this->initExecutionTime();
-
 		$this->buckets = new DataBuckets( $this->getBucketKeys() );
 		$this->buckets->loadFromWorkspace( $this->workspace );
 
@@ -211,8 +207,6 @@ class Compose extends CommandCompose {
 			}
 			$composer->buildXML( $mediawikixmlbuilder );
 		}
-
-		$this->logExecutionTime();
 
 		return 0;
 	}
