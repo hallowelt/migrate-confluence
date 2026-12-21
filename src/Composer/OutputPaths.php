@@ -30,7 +30,6 @@ final class OutputPaths {
 	public const NAMESPACES_FILE = 'namespaces.json';
 	public const NAMESPACE_MARKER = '_namespace';
 	public const OUTPUT_NAME = 'output';
-	public const CONTENT_INSTALL_PACKAGE_DEFAULT_LANGUAGE = 'en';
 	public const PACKAGE_LOG_DIRECTORY = '_log';
 	public const PAGES_NAME = 'pages';
 	public const PAGE_TALK_NAME = 'page-talk';

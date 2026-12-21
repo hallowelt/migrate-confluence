@@ -36,7 +36,7 @@ class ConversionContext {
 		public readonly string $contentType
 	) {
 		$this->linkResolver = new LinkResolver( $this );
-		$lang = $this->dataLookup->getTargetWikiLanguage( $spaceId );
+		$lang = $this->dataLookup->getTargetWikiLanguageForSpaceId( $spaceId );
 		$this->translatableString = new TranslatableString( $lang );
 	}
 
