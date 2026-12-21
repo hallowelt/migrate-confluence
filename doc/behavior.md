@@ -100,9 +100,32 @@ Older versions of a current attachment are not migrated as separate files. With
 A current attachment that is referenced only in an older version of its page (not in the
 current content) is still migrated as a file, but is not listed in the page's attachments list.
 
-If several current attachments of the same wiki would get the same file title, the one
-with the newest modification date keeps the plain title. The others get a suffix like `-(1)`,
-ordered by attachment ID.
+If several current attachments of the same wiki would get the same file title, every one of
+them, including the first, gets the suffix `_(<id>)` before the file extension, where `<id>`
+is the Confluence attachment ID.
+
+File titles longer than 255 characters are shortened. If shortening makes two titles
+identical, the `extract` step stops with the error `Title compression caused an attachment
+filename collision`. Titles that are still too long are listed as invalid.
+
+## Links to Confluence URLs
+
+Links to Confluence pages, blog posts, attachments, spaces and user profiles are turned into
+wiki links if the tool can find the target in the export. These URL forms are recognized:
+`/display/<space>/<title>`, `/display/~<user>`, `/pages/viewpage.action`,
+`/download/attachments/<id>/<file>`, `/spaces/<key>/pages/<id>`, `/spaces/<key>/blog/<id>`,
+`/spaces/<key>/overview` and `/users/viewuserprofile.action`.
+
+Relative URLs are converted if they start with one of these paths. Absolute URLs are converted
+only if they start with one of the [`confluence-base-urls`](./configuration.md#confluence-base-urls);
+include a context path such as `/confluence` there.
+
+If the target is not in the export, the link is not converted. It gets the category
+`Broken_link` (URLs) or `Broken_page_link` (page links), see
+[how to evaluate the result](./how_to_evaluate_the_result.md).
+
+Page links created with the Confluence link dialog are matched by the page ID first and by
+the page title second.
 
 ## Page Restrictions
 

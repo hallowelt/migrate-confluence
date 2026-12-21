@@ -21,5 +21,6 @@ config:
     add-page-constraints: true
     source-timezone: ""
     # file name relative to the config file
-    hook-handler: hooks.php,
+    hook-handler: hooks.php
+    # list of http(s) URLs of your Confluence, e.g. [ "https://confluence.example.org" ]
     confluence-base-urls: []
