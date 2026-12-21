@@ -13,14 +13,28 @@ use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 class HTMLTest extends ProcessorTestCase {
 
 	/** @covers HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\HTML::process */
-	public function testRendersPlainAndRichTextBodiesThroughWidget(): void {
+	public function testRendersPlainAndRichTextBodiesThroughTemplate(): void {
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:SomePage' );
 		$this->assertNotNull( $currentPage );
 		$writer = $this->createMock( IConverterDataWriter::class );
-		$writer->expects( $this->exactly( 2 ) )
+		$expectedSpaceId = (int)$currentPage['space_id'];
+		$writer->expects( $this->exactly( 4 ) )
 			->method( 'registerDefaultPage' )
-			->with( (int)$currentPage['space_id'], 'HTML', 'Widget' );
+			->willReturnCallback(
+				function (
+					int $spaceId,
+					string $pageName,
+					string $namespace = 'Template'
+				) use ( $expectedSpaceId ): bool {
+					$this->assertSame( $expectedSpaceId, $spaceId );
+					$this->assertContains(
+						[ $pageName, $namespace ],
+						[ [ 'HTML', 'Widget' ], [ 'HTML', 'Template' ] ]
+					);
+					return true;
+				}
+			);
 		$context = ConversionContextTestFactory::fromProcessorArguments(
 			new DBConversionDataLookup( $workspaceDB ),
 			$writer,
@@ -42,9 +56,9 @@ class HTMLTest extends ProcessorTestCase {
 		( new HTML( $context ) )->process( $dom );
 
 		$this->assertSame(
-			'{{#widget:HTML|html=<div>left{{!}}right{{=}}value { {template} }</div>}}'
+			'{{HTML|html=<div>left{{!}}right{{=}}value { {template} }</div>}}'
 				. "\n\n"
-				. '{{#widget:HTML|html=<strong>rich{{!}}body</strong>}}',
+				. '{{HTML|html=<strong>rich{{!}}body</strong>}}',
 			$context->placeholderManager->replacePlaceholders( $dom->documentElement->textContent )
 		);
 	}

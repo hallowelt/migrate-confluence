@@ -1,0 +1,25 @@
+<noinclude>Template added by Confluence migration to render category lists.
+
+<templatedata>
+{
+    "description": {
+        "en": "Renders category names as a list of links.",
+        "de": "Gibt Kategorienamen als Liste von Links aus."
+    },
+    "params": {
+        "1": {
+            "label": {
+                "en": "Category names",
+                "de": "Kategorienamen"
+            },
+            "type": "string",
+            "required": true,
+            "description": {
+                "en": "Pipe-separated category names.",
+                "de": "Durch senkrechte Striche getrennte Kategorienamen."
+            }
+        }
+    }
+}
+</templatedata></noinclude><includeonly>{{#arraymap:{{{1|}}}|{{!}}|@@|* [[:Category:@@{{!}}@@]]|
+}}</includeonly>

@@ -39,9 +39,23 @@ class HTMLChainTest extends MacroChainTestBase {
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:SomePage' );
 		$this->assertNotNull( $currentPage );
 		$writer = $this->createMock( IConverterDataWriter::class );
-		$writer->expects( $this->exactly( 3 ) )
+		$expectedSpaceId = (int)$currentPage['space_id'];
+		$writer->expects( $this->exactly( 6 ) )
 			->method( 'registerDefaultPage' )
-			->with( (int)$currentPage['space_id'], 'HTML', 'Widget' );
+			->willReturnCallback(
+				function (
+					int $spaceId,
+					string $pageName,
+					string $namespace = 'Template'
+				) use ( $expectedSpaceId ): bool {
+					$this->assertSame( $expectedSpaceId, $spaceId );
+					$this->assertContains(
+						[ $pageName, $namespace ],
+						[ [ 'HTML', 'Widget' ], [ 'HTML', 'Template' ] ]
+					);
+					return true;
+				}
+			);
 
 		return new HTML( ConversionContextTestFactory::fromProcessorArguments(
 			new DBConversionDataLookup( $workspaceDB ),

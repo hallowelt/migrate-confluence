@@ -19,7 +19,7 @@ class SpaceAttachmentsTest extends ProcessorTestCase {
 		$currentPage = $workspaceDB->getPageByWikiTitle( 'ABC:Main Page' );
 		$this->assertNotNull( $targetPage );
 		$this->assertNotNull( $currentPage );
-		$this->addAttachment( $workspaceDB, $targetPage, 91001, 'report.pdf', 'MKT_MyPage-report.pdf' );
+		$this->addAttachment( $workspaceDB, $targetPage, 91001, 'report|final.pdf', 'MKT_MyPage-report.pdf' );
 		$this->addAttachment(
 			$workspaceDB,
 			$currentPage,
@@ -56,15 +56,16 @@ class SpaceAttachmentsTest extends ProcessorTestCase {
 		$inlineSpaceAttachmentsText = $context->placeholderManager->replacePlaceholders(
 			$paragraphs->item( 1 )?->textContent ?? ''
 		);
+		$this->assertStringContainsString( '{{SpaceAttachments|', $spaceAttachmentsText );
 		$this->assertStringContainsString(
-			'[[Media:MKT_MyPage-report.pdf|report.pdf]]',
+			'[[Media:MKT_MyPage-report.pdf|report&#124;final.pdf]]',
 			$spaceAttachmentsText
 		);
-		$this->assertStringContainsString( '[[MKT:MyPage]]', $spaceAttachmentsText );
 		$this->assertStringNotContainsString(
 			'ABC_SomePage-diagram.png',
 			$spaceAttachmentsText
 		);
+		$this->assertStringContainsString( '{{SpaceAttachments|', $inlineSpaceAttachmentsText );
 		$this->assertStringContainsString(
 			'[[Media:ABC_SomePage-diagram.png|diagram.png]]',
 			$inlineSpaceAttachmentsText

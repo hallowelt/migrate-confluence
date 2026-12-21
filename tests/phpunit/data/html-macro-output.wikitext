@@ -1,8 +1,8 @@
-{{#widget:HTML|html=<div>plain body</div>}}
+{{HTML|html=<div>plain body</div>}}
 
-{{#widget:HTML|html=<strong>rich body</strong>}}
+{{HTML|html=<strong>rich body</strong>}}
 
-{{#widget:HTML|html=<div>
+{{HTML|html=<div>
 			<div>
 				<strong>rich body</strong>
 			</div>

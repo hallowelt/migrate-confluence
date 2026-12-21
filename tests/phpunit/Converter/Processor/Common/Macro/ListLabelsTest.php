@@ -22,7 +22,7 @@ class ListLabelsTest extends ProcessorTestCase {
 		);
 
 		$this->assertSame(
-			'[[:Category:Beta|Beta]], [[:Category:Zeta|Zeta]]',
+			'{{ListCategories|Beta{{!}}Zeta}}',
 			$dom->getElementsByTagName( 'p' )->item( 0 )?->textContent
 		);
 	}
@@ -35,11 +35,11 @@ class ListLabelsTest extends ProcessorTestCase {
 		);
 
 		$this->assertSame(
-			'[[:Category:Alpha|Alpha]]',
+			'{{ListCategories|Alpha}}',
 			$dom->getElementsByTagName( 'p' )->item( 0 )?->textContent
 		);
 		$this->assertSame(
-			'[[:Category:Current|Current]]',
+			'{{ListCategories|Current}}',
 			$dom->getElementsByTagName( 'p' )->item( 1 )?->textContent
 		);
 	}

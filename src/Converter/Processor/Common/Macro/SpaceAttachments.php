@@ -12,7 +12,7 @@ use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\MacroInfo;
 
 /**
- * Renders attachments in a space as a static list linked to their owning content.
+ * Provides attachment data from a space to its rendering template.
  */
 class SpaceAttachments implements IProcessor {
 
@@ -166,7 +166,7 @@ class SpaceAttachments implements IProcessor {
 	}
 
 	/**
-	 * Builds a static list of attachments in the selected space.
+	 * Builds a template invocation with attachments from the selected space.
 	 *
 	 * @param array<string, string> $params Validated macro parameters.
 	 * @return string|null Rendered list, or null when the space or parameters cannot be resolved.
@@ -194,16 +194,10 @@ class SpaceAttachments implements IProcessor {
 		$rows = [];
 		$isBroken = false;
 		foreach ( $this->context->dataLookup->getPageAttachments( $spaceId ) as $attachment ) {
-			$pageTitle = $this->context->dataLookup->getWikiPageTitleFromPageId(
-				(int)$attachment['page_id']
-			);
-			$this->appendAttachmentRow( $rows, $attachment, $pageTitle, $isBroken );
+			$this->appendAttachmentRow( $rows, $attachment, $isBroken );
 		}
 		foreach ( $this->context->dataLookup->getBlogPostAttachments( $spaceId ) as $attachment ) {
-			$blogPostTitle = $this->context->dataLookup->getWikiBlogPostTitleFromBlogPostId(
-				(int)$attachment['blog_post_id']
-			);
-			$this->appendAttachmentRow( $rows, $attachment, $blogPostTitle, $isBroken );
+			$this->appendAttachmentRow( $rows, $attachment, $isBroken );
 		}
 
 		usort(
@@ -211,60 +205,57 @@ class SpaceAttachments implements IProcessor {
 			static fn ( array $left, array $right ): int =>
 				strnatcasecmp( $left['fileTitle'], $right['fileTitle'] )
 					?: strcmp( $left['fileTitle'], $right['fileTitle'] )
-					?: strcmp( $left['contentTitle'], $right['contentTitle'] )
+					?: strcmp( $left['originalFilename'], $right['originalFilename'] )
 		);
 
-		$wikitext = $rows === []
-			? 'No attachments found.'
-			: "{| class=\"wikitable\"\n! File !! Content\n|-\n";
+		$attachments = [];
 		foreach ( $rows as $row ) {
 			$displayName = $row['originalFilename'] !== ''
 				? $row['originalFilename']
 				: $row['fileTitle'];
-			$fileLink = $row['fileTitle'] === ''
-				? $this->escapeLabel( $displayName )
-				: '[[Media:' . $row['fileTitle'] . '|' . $this->escapeLabel( $displayName ) . ']]';
-			$contentLink = $row['contentTitle'] === ''
-				? 'Unknown content (' . $row['contentId'] . ')'
-				: '[[' . $row['contentTitle'] . ']]';
-			$wikitext .= "| $fileLink\n| $contentLink\n|-\n";
-		}
-		if ( $rows !== [] ) {
-			$wikitext .= '|}';
-		}
-		if ( $isBroken ) {
-			$wikitext .= "\n" . $this->getCategoryBrokenMacro( self::MACRO_NAME );
+			$escapedDisplayName = $this->escapeTemplateParameter( $displayName );
+			$attachments[] = $row['fileTitle'] === ''
+				? $escapedDisplayName
+				: '[[Media:' . $this->escapeTemplateParameter( $row['fileTitle'] ) . '|'
+					. $escapedDisplayName . ']]';
 		}
 
-		return $wikitext;
+		$this->context->writer->registerDefaultPage(
+			$this->context->spaceId,
+			'SpaceAttachments'
+		);
+		if ( $attachments === [] ) {
+			return '{{SpaceAttachments|empty=true'
+				. ( $isBroken ? '|broken=true' : '' ) . '}}';
+		}
+
+		return '{{SpaceAttachments|' . implode( '{{!}}', $attachments )
+			. ( $isBroken ? '|broken=true' : '' ) . '}}';
 	}
 
 	/** Adds a listed attachment while preserving rows with incomplete lookup data. */
 	private function appendAttachmentRow(
 		array &$rows,
 		array $attachment,
-		?string $contentTitle,
 		bool &$isBroken
 	): void {
 		$fileTitle = (string)( $attachment['target_attachment_filename'] ?? '' );
 		$originalFilename = (string)( $attachment['original_attachment_filename'] ?? '' );
-		if ( $fileTitle === '' || $contentTitle === null || $contentTitle === '' ) {
+		if ( $fileTitle === '' ) {
 			$isBroken = true;
 		}
 		$rows[] = [
 			'fileTitle' => $fileTitle,
 			'originalFilename' => $originalFilename,
-			'contentTitle' => $contentTitle ?? '',
-			'contentId' => (string)( $attachment['page_id'] ?? $attachment['blog_post_id'] ?? '' ),
 		];
 	}
 
-	/** Escapes characters that would alter the generated wiki link. */
-	private function escapeLabel( string $label ): string {
+	/** Escapes values before embedding them in nested template and link syntax. */
+	private function escapeTemplateParameter( string $value ): string {
 		return str_replace(
-			[ '|', '[', ']', "\r", "\n" ],
-			[ '&#124;', '&#91;', '&#93;', ' ', ' ' ],
-			$label
+			[ '&', '|', '[', ']', '{', '}', '<', '>', "\r", "\n" ],
+			[ '&amp;', '&#124;', '&#91;', '&#93;', '&#123;', '&#125;', '&lt;', '&gt;', ' ', ' ' ],
+			$value
 		);
 	}
 }

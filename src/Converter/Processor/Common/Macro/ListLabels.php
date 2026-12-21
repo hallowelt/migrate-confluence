@@ -55,6 +55,11 @@ class ListLabels implements IProcessor {
 			return;
 		}
 
+		$this->context->writer->registerDefaultPage(
+			$this->context->spaceId,
+			'ListCategories'
+		);
+
 		$params = $this->extractMacroParams( $macro );
 		$wikitext = $params === null ? null : $this->renderLabelList( $params );
 		$macro->parentNode->replaceChild(
@@ -170,7 +175,7 @@ class ListLabels implements IProcessor {
 	}
 
 	/**
-	 * Builds links to the categories for the selected space labels.
+	 * Builds a template invocation containing the selected category names.
 	 *
 	 * @param array<string, string> $params Validated macro parameters.
 	 * @return string|null Rendered links, or null when the macro cannot be resolved.
@@ -212,15 +217,19 @@ class ListLabels implements IProcessor {
 				strnatcasecmp( $left, $right ) ?: strcmp( $left, $right )
 		);
 
-		$links = [];
+		$categories = [];
 		foreach ( array_slice( $labels, 0, $count ) as $label ) {
 			$category = Sanitizer::sanitizeCategory( $label );
 			if ( $category === '' ) {
 				return null;
 			}
-			$links[] = "[[:Category:$category|$category]]";
+			$categories[] = $category;
 		}
 
-		return implode( ', ', $links );
+		if ( $categories === [] ) {
+			return '';
+		}
+
+		return '{{ListCategories|' . implode( '{{!}}', $categories ) . '}}';
 	}
 }

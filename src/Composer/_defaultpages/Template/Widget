@@ -1,0 +1,26 @@
+<noinclude>Template added by Confluence migration to output HTML content.
+
+
+Raw html in a mediawiki widget can be problematic and unwanted.
+
+In the template the user can decide if it should be shown as widget or if it should be rendered as syntaxhighlight.
+
+<templatedata>
+{
+    "description": {
+        "en": "Outputs the provided HTML without escaping it."
+    },
+    "params": {
+        "html": {
+            "label": {
+                "en": "HTML"
+            },
+            "type": "content",
+            "required": true,
+            "description": {
+                "en": "HTML string to output without escaping."
+            }
+        }
+    }
+}
+</templatedata></noinclude><includeonly><syntaxhighlight lang="html">{{{html|}}}</syntaxhighlight></includeonly><noinclude>{{#widget:HTML|html={{{html|}}}}}</noinclude>

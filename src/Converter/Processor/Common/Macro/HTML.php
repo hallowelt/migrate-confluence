@@ -24,8 +24,15 @@ class HTML implements IProcessor, IUsesPlaceholder {
 
 	public const SUPPORT_LEVEL = MacroInfo::SUPPORT_LEVEL_PARTIALLY;
 
-	public const REQUIRED_EXTENSIONS = [ 'Widgets' ];
+	public const REQUIRED_EXTENSIONS = [ 'Widgets', 'SyntaxHighlight' ];
 
+	/**
+	 * We use a template for conversion because raw html in a mediawiki widget
+	 * can be problematic and unwanted. In the template the user can decide
+	 * if it should be shown as widget or if it should be rendered as syntaxhighlight.
+	 * As default it should be rendered as syntaxhightlight.
+	 * But we add the Widget:HTML as well to the default pages.
+	 */
 	public function __construct( private ConversionContext $context ) {
 	}
 
@@ -53,7 +60,11 @@ class HTML implements IProcessor, IUsesPlaceholder {
 					'HTML',
 					'Widget'
 				);
-				$widget = '{{#widget:HTML|html=' . $this->maskTemplateSyntax( $html ) . '}}';
+				$this->context->writer->registerDefaultPage(
+					$this->context->spaceId,
+					'HTML'
+				);
+				$widget = '{{HTML|html=' . $this->maskTemplateSyntax( $html ) . '}}';
 				$nextSibling = $macro->nextSibling;
 				while ( $nextSibling instanceof DOMText && trim( $nextSibling->textContent ) === '' ) {
 					$nextSibling = $nextSibling->nextSibling;

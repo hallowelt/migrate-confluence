@@ -1,9 +1,3 @@
-{| class="wikitable"
-! File !! Content
-|-
-| [[Media:MKT_MyPage-report.pdf|report.pdf]]
-| [[MKT:MyPage]]
-|-
-|}
+{{SpaceAttachments|[[Media:MKT_MyPage-report.pdf|report.pdf]]}}
 
 {{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}
