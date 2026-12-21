@@ -1,5 +1,5 @@
-confluence-space-key;wiki-name;wiki-namespace;wiki-root-page;mw-lang-code;
-PROD;production;;;en;
-MAR;marketing;;Marketing;de-formal;
-ADV;marketing;;Advertising;;
-EVENT;marketing;Events;;;
+confluence-space-key,wiki-name,wiki-namespace,wiki-root-page,mw-lang-code,
+PROD,production,,,en,
+MAR,marketing,,Marketing,de,
+ADV,marketing,,Advertising,,
+EVENT,marketing,Events,,,
