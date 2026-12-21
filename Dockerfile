@@ -1,7 +1,7 @@
 #
 # Build Step
 #
-FROM composer:2.10.3 AS build
+FROM composer:2.11.3 AS build
 
 WORKDIR /app
 
@@ -11,6 +11,7 @@ RUN composer install --no-dev --prefer-dist --no-scripts --no-autoloader
 
 # copy our code now, so that Composer can create the autoloader
 COPY --chown=0:0 --chmod=a=rx ./bin/migrate-confluence ./bin/migrate-confluence
+COPY --chown=0:0 --chmod=a=rX ./i18n ./i18n
 COPY --chown=0:0 --chmod=a=rX ./src ./src
 COPY --chown=0:0 --chmod=a=r ./LICENSE ./LICENSE
 COPY --chown=0:0 --chmod=a=r ./README.md ./README.md
@@ -23,10 +24,19 @@ RUN composer dump-autoload --no-dev --classmap-authoritative
 #
 # Main Image
 #
-FROM php:8.5.11-cli-alpine
+FROM php:8.5.13-cli-alpine
+
+# symlink vi to vim
+RUN printf '#!/bin/sh\nexec /bin/vi "$@"\n' > /usr/local/bin/vim && \
+    chmod +x /usr/local/bin/vim
+ENV EDITOR=vim
+ENV VISUAL=vim
+
+# install xmllint as debugging helper
+RUN apk add --no-cache libxml2-utils
 
 # install pandoc
-COPY --from=pandoc/minimal:3.11.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
+COPY --from=pandoc/minimal:3.14.0.0 /usr/local/bin/pandoc /usr/local/bin/pandoc
 RUN ln -sf /usr/local/bin/pandoc /usr/local/bin/pandoc-server
 
 # set our php.ini settings

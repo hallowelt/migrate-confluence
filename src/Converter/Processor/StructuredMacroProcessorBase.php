@@ -6,9 +6,11 @@ use DOMDocument;
 use DOMElement;
 use DOMException;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
+ use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
-abstract class StructuredMacroProcessorBase extends ConversionHelper implements IProcessor {
+abstract class StructuredMacroProcessorBase implements IProcessor {
+
+	use ConversionHelper;
 
 	public const MACRO_NAME = '';
 

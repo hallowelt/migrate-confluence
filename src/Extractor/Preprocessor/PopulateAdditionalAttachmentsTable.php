@@ -3,13 +3,12 @@
 namespace HalloWelt\MigrateConfluence\Extractor\Preprocessor;
 
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
-use HalloWelt\MigrateConfluence\Utility\FilenameBuilder;
 
 /**
  * Populate additional_attachments with attachments that are not part of page_attachments
  * or blog_post_attachments.
  *
- * The target filename is built from space prefix and original filename only.
+ * The base filename is built from the original filename only.
  */
 class PopulateAdditionalAttachmentsTable extends UpdateObjectAttachmentsTableBase {
 
@@ -19,23 +18,10 @@ class PopulateAdditionalAttachmentsTable extends UpdateObjectAttachmentsTableBas
 	}
 
 	/** @inheritDoc */
-	protected function checkWikiTitleExists( string $wikiTitle, array $spaceIds ): bool {
-		return ( $this->workspaceDB->checkPageAttachmentWikiTitleExists( $wikiTitle, $spaceIds )
-			|| $this->workspaceDB->checkBlogPostAttachmentWikiTitleExists( $wikiTitle, $spaceIds )
-			|| $this->workspaceDB->checkAdditionalAttachmentWikiTitleExists( $wikiTitle, $spaceIds )
-		);
-	}
-
-	/** @inheritDoc */
 	protected function storeAttachment(
 		int $attachmentId, int $containerId, string $originalFilename, string $targetFilename
 	): void {
 		$this->writer->addAdditionalAttachment( $attachmentId, $originalFilename, $targetFilename );
-	}
-
-	/** @inheritDoc */
-	protected function getStoredAttachments(): array {
-		return $this->workspaceDB->getAdditionalAttachments();
 	}
 
 	protected function isValid( array $attachment ): bool {
@@ -72,10 +58,7 @@ class PopulateAdditionalAttachmentsTable extends UpdateObjectAttachmentsTableBas
 			}
 		}
 
-		$filenameBuilder = new FilenameBuilder(
-			$this->getMapSpaceIdToPrefix(),
-			$this->migrationConfig
-		);
+		$filenameBuilder = $this->createFilenameBuilder();
 
 		/** @var array<int,array{containerId:int,origFilename:string,wikiTitle:string}> $collected */
 		$collected = [];
@@ -99,18 +82,14 @@ class PopulateAdditionalAttachmentsTable extends UpdateObjectAttachmentsTableBas
 				"Creating wiki title for attachment ID $attachmentId with title: $attachmentOrigFilename"
 			);
 
-			$attachmentWikiTitle = $this->buildUniqueAttachmentWikiTitle(
+			$attachmentWikiTitle = $this->buildAttachmentWikiTitle(
 				$filenameBuilder,
 				$attachmentId,
 				$attachmentSpaceId,
 				$attachmentOrigFilename,
-				'',
 				(string)$attachment['file_extension'],
 				'error'
 			);
-			if ( $attachmentWikiTitle === null ) {
-				continue;
-			}
 
 			$collected[$attachmentId] = [
 				'containerId' => $containerId,

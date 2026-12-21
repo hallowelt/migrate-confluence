@@ -34,6 +34,17 @@ class FixMultilineTableTest extends TestCase {
 	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable::postprocess
 	 * @return void
 	 */
+	public function testCellsWithMultibyteCharactersStaySeparate() {
+		// U+2705 contains the byte 0x85, which a non-UTF-8 \R treats as a line break
+		$input = "{|\n|-\n| a| Done ✅\n| b| 17%\n|-\n| c| x\n| d| y\n|}";
+
+		$this->assertSame( $input, ( new FixMultilineTable() )->postprocess( $input ) );
+	}
+
+	/**
+	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable::postprocess
+	 * @return void
+	 */
 	public function testNamespacedAttributeBeforeList() {
 		$input = "{|\n|-\n|\nac:local-id=\"abc\"| * One\n* Two\n|}";
 		$expected = "{|\n|-\n| ac:local-id=\"abc\"|\n* One\n* Two\n|}";
@@ -320,6 +331,18 @@ class FixMultilineTableTest extends TestCase {
 				"{| class=\"wikitable\"\n|-\n|\n{| class=\"wikitable2\"\n|-\n|\n# Item A\n# Item B\n|}\n|}",
 			],
 		];
+	}
+
+	/**
+	 * @covers HalloWelt\MigrateConfluence\Converter\Postprocessor\FixMultilineTable::postprocess
+	 * @return void
+	 */
+	public function testLargeTableWithNestedTableIsProcessed() {
+		$rows = str_repeat( "|-\n| cell\n| cell\n", 20000 );
+		$input = "{|\n{$rows}| {|\n|-\n| y\n|}\n|}";
+		$expected = "{|\n{$rows}|\n{|\n|-\n| y\n|}\n|}";
+
+		$this->assertSame( $expected, ( new FixMultilineTable() )->postprocess( $input ) );
 	}
 
 	protected function getInput(): string {

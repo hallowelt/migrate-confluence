@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\ComposerSkipHelper;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -36,11 +37,9 @@ class Pages extends ContentProcessorBase {
 		parent::__construct( $builder, $output, $dest, $migrationConfig );
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'pages';
+		return OutputPaths::PAGES_NAME;
 	}
 
 	/**
@@ -54,7 +53,8 @@ class Pages extends ContentProcessorBase {
 
 	private function addContentPages(): void {
 		$wikiTitles = $this->collectBySpaceIdsReplaceByKey(
-			fn ( int $spaceId ): array => $this->dataLookup->getPageIdWikiPageTitleMap( $spaceId ),
+			fn ( array $spaceIds ): array =>
+				$this->dataLookup->getPageIdWikiPageTitleMapForSpaceIds( $spaceIds ),
 			fn (): array => $this->dataLookup->getPageIdWikiPageTitleMap()
 		);
 
@@ -67,6 +67,7 @@ class Pages extends ContentProcessorBase {
 			Log::to( 'console' )->debug( "Processing page '$pageTitle' ..." );
 
 			$namespace = $this->getNamespace( $pageTitle );
+			$this->registerPageConstraints( $pageTitle, $this->dataLookup->getPageConstraints( $pageId ) );
 
 			$spaceId = $this->dataLookup->getSpaceIdForPageId( $pageId );
 			$spaceDescriptions = $this->dataLookup->getSpaceDescriptionRevisionsForSpaceId( $spaceId );

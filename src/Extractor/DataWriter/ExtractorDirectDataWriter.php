@@ -156,6 +156,13 @@ class ExtractorDirectDataWriter extends AbstractDirectDataWriter implements IExt
 	}
 
 	/**
+	 * @inheritDoc
+	 */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool {
+		return $this->db->updatePageAttachmentTargetFilename( $attachmentId, $targetAttachmentFilename );
+	}
+
+	/**
 	 * @param int $attachmentId
 	 * @param string $wikiTitle
 	 * @param string $text
@@ -186,6 +193,15 @@ class ExtractorDirectDataWriter extends AbstractDirectDataWriter implements IExt
 	}
 
 	/**
+	 * @inheritDoc
+	 */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		return $this->db->updateBlogPostAttachmentTargetFilename( $attachmentId, $targetAttachmentFilename );
+	}
+
+	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
 	 * @param string $targetAttachmentFilename
@@ -200,6 +216,22 @@ class ExtractorDirectDataWriter extends AbstractDirectDataWriter implements IExt
 		return $this->db->addAdditionalAttachment(
 			$attachmentId, $originalAttachmentFilename, $targetAttachmentFilename
 		);
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		return $this->db->updateAdditionalAttachmentTargetFilename( $attachmentId, $targetAttachmentFilename );
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	public function addPageConstraints( int $contentId, string $type, string $timestamp, array $targets ): bool {
+		return $this->db->addPageConstraints( $contentId, $type, $timestamp, $targets );
 	}
 
 	/**

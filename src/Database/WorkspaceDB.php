@@ -177,6 +177,9 @@ class WorkspaceDB implements LogEntryWriter {
 			'blog_post_comments',
 			'labellings',
 			'labels',
+			'content_permission_sets',
+			'content_permissions',
+			'page_constraints',
 			'gliffy',
 			'roadmap_svgs',
 			'required_templates',
@@ -310,6 +313,7 @@ class WorkspaceDB implements LogEntryWriter {
 	 */
 	private function createTables(): void {
 		// Config tables
+		$this->createTableMigrationConfig();
 		$this->createTableWikisConfig();
 
 		// General logging
@@ -342,6 +346,10 @@ class WorkspaceDB implements LogEntryWriter {
 		$this->createTableInlineComments();
 		$this->createTableLabellings();
 		$this->createTableLabels();
+		$this->createTableContentPermissionSets();
+		$this->createTableContentPermissions();
+		$this->createTablePageConstraints();
+		$this->createTableGroupMappings();
 		$this->createTableGliffy();
 		$this->createTableRoadmapSvgs();
 		$this->createTablePagesMeta();
@@ -367,7 +375,20 @@ class WorkspaceDB implements LogEntryWriter {
 				space_key CHAR PRIMARY KEY,
 				wiki_name CHAR,
 				wiki_namespace CHAR,
-				wiki_root_page CHAR
+				wiki_root_page CHAR,
+				mw_lang_code CHAR
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTableMigrationConfig(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS migration_config (
+				"key" TEXT PRIMARY KEY,
+				"value" TEXT NOT NULL
 			);'
 		);
 	}
@@ -749,6 +770,64 @@ class WorkspaceDB implements LogEntryWriter {
 	/**
 	 * @return void
 	 */
+	private function createTableContentPermissionSets(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS content_permission_sets (
+				set_id INT PRIMARY KEY,
+				content_id INT,
+				permission_type CHAR,
+				permission_ids BLOB,
+				properties BLOB
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTableContentPermissions(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS content_permissions (
+				permission_id INT PRIMARY KEY,
+				set_id INT,
+				permission_type CHAR,
+				group_name CHAR,
+				user_key CHAR,
+				timestamp CHAR,
+				properties BLOB
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTableGroupMappings(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS group_mappings (
+				confluence_group CHAR PRIMARY KEY,
+				wiki_group CHAR
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
+	private function createTablePageConstraints(): void {
+		$this->db->exec(
+			'CREATE TABLE IF NOT EXISTS page_constraints (
+				content_id INT PRIMARY KEY,
+				constraint_type CHAR,
+				timestamp CHAR,
+				targets BLOB
+			);'
+		);
+	}
+
+	/**
+	 * @return void
+	 */
 	private function createTableLabels(): void {
 		$this->db->exec(
 			'CREATE TABLE IF NOT EXISTS labels (
@@ -931,19 +1010,22 @@ class WorkspaceDB implements LogEntryWriter {
 		string $spaceKey,
 		string $wikiName,
 		string $wikiNamespace,
-		string $wikiRootPage
+		string $wikiRootPage,
+		string $mwLangCode = ''
 	): void {
 		$transaction = $this->cachedPrepare(
 			'INSERT OR REPLACE INTO wikis_config (
 				space_key,
 				wiki_name,
 				wiki_namespace,
-				wiki_root_page
+				wiki_root_page,
+				mw_lang_code
 			) VALUES (
 				:space_key,
 				:wiki_name,
 				:wiki_namespace,
-				:wiki_root_page
+				:wiki_root_page,
+				:mw_lang_code
 			)'
 		);
 
@@ -951,7 +1033,52 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':wiki_name', $wikiName, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_namespace', $wikiNamespace, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_root_page', $wikiRootPage, SQLITE3_TEXT );
+		$transaction->bindValue( ':mw_lang_code', $mwLangCode, SQLITE3_TEXT );
 		$transaction->execute();
+	}
+
+	/**
+	 * Stores the migration configuration values.
+	 *
+	 * @param array<string,mixed> $config
+	 * @return void
+	 */
+	public function setMigrationConfig( array $config ): void {
+		$transaction = $this->cachedPrepare(
+			'INSERT OR REPLACE INTO migration_config ("key", "value") VALUES (:key, :value)'
+		);
+
+		foreach ( $config as $key => $value ) {
+			$transaction->bindValue( ':key', (string)$key, SQLITE3_TEXT );
+			$transaction->bindValue(
+				':value',
+				json_encode( $value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ),
+				SQLITE3_TEXT
+			);
+			$transaction->execute()->finalize();
+		}
+	}
+
+	/**
+	 * Returns the stored migration configuration values with their original types.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public function getMigrationConfig(): array {
+		$result = $this->db->query( 'SELECT "key", "value" FROM migration_config ORDER BY rowid' );
+		$config = [];
+
+		try {
+			$row = $result->fetchArray( SQLITE3_ASSOC );
+			while ( $row !== false ) {
+				$config[$row['key']] = json_decode( $row['value'], true, 512, JSON_THROW_ON_ERROR );
+				$row = $result->fetchArray( SQLITE3_ASSOC );
+			}
+		} finally {
+			$result->finalize();
+		}
+
+		return $config;
 	}
 
 	/**
@@ -1031,6 +1158,53 @@ class WorkspaceDB implements LogEntryWriter {
 		$result->finalize();
 
 		return isset( $data['wiki_root_page'] ) ? $data['wiki_root_page'] : null;
+	}
+
+	/** Returns the configured target wiki language for a space, if one is set. */
+	public function getTargetWikiLanguageForSpaceId( int $spaceId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wc.mw_lang_code
+			FROM spaces s
+			LEFT JOIN wikis_config wc ON wc.space_key = s.space_key
+			WHERE s.space_id = :space_id
+			LIMIT 1'
+		);
+		$transaction->bindValue( ':space_id', $spaceId, SQLITE3_INTEGER );
+
+		$result = $transaction->execute();
+		if ( !$result ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
+		return $language !== '' ? $language : null;
+	}
+
+	/** Returns the configured target wiki language for a wiki, defaulting to English. */
+	public function getTargetWikiLanguageForWikiName( string $wikiName ): string {
+		$wikiName = trim( $wikiName );
+		if ( $wikiName === '' ) {
+			return 'en';
+		}
+
+		$transaction = $this->cachedPrepare(
+			'SELECT mw_lang_code FROM wikis_config WHERE wiki_name = :wiki_name LIMIT 1'
+		);
+		$transaction->bindValue( ':wiki_name', $wikiName, SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( !$result ) {
+			return 'en';
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
+		return $language !== '' ? $language : 'en';
 	}
 
 	/**
@@ -2782,6 +2956,64 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns current page titles for the supplied spaces in space order.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageIdWikiPageTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->getIdWikiTitleMapForSpaceIds( 'pages', 'page_id', $spaceIds, true );
+	}
+
+	/**
+	 * Builds an ID-to-title map for the supplied spaces.
+	 *
+	 * @param string $table table name
+	 * @param string $idColumn ID column name
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	private function getIdWikiTitleMapForSpaceIds(
+		string $table,
+		string $idColumn,
+		array $spaceIds,
+		bool $currentOnly
+	): array {
+		$spaceIds = array_values( array_unique( array_map( 'intval', $spaceIds ) ) );
+		if ( $spaceIds === [] ) {
+			return [];
+		}
+
+		$map = [];
+		foreach ( array_chunk( $spaceIds, 500 ) as $spaceIdChunk ) {
+			$placeholders = implode( ', ', array_fill( 0, count( $spaceIdChunk ), '?' ) );
+			$sql = "SELECT space_id, $idColumn, wiki_title FROM $table WHERE space_id IN ($placeholders)";
+			if ( $currentOnly ) {
+				$sql .= ' AND original_version_id = -1 AND content_status = ?';
+			}
+
+			$transaction = $this->cachedPrepare( $sql );
+			foreach ( $spaceIdChunk as $index => $spaceId ) {
+				$transaction->bindValue( $index + 1, $spaceId, SQLITE3_INTEGER );
+			}
+			if ( $currentOnly ) {
+				$transaction->bindValue( count( $spaceIdChunk ) + 1, 'current', SQLITE3_TEXT );
+			}
+
+			$spaceMaps = [];
+			foreach ( $this->fetchDbArray( $transaction->execute() ) as $item ) {
+				$spaceMaps[(int)$item['space_id']][$item[$idColumn]] = $item['wiki_title'];
+			}
+
+			foreach ( $spaceIdChunk as $spaceId ) {
+				$map = array_replace( $map, $spaceMaps[$spaceId] ?? [] );
+			}
+		}
+
+		return $map;
+	}
+
+	/**
 	 * @param int[] $spaceIds Restrict to pages belonging to these space IDs. Empty means "all spaces".
 	 * @return string[]
 	 */
@@ -3447,6 +3679,16 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns current blog post titles for the supplied spaces in space order.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getBlogPostIdWikiBlogPostTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->getIdWikiTitleMapForSpaceIds( 'blog_posts', 'page_id', $spaceIds, true );
+	}
+
+	/**
 	 * @return string[]
 	 */
 	public function getBlogPostWikiTitles( array $spaceIds = [] ): array {
@@ -4053,6 +4295,18 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a page attachment. */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE page_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param int $blogPostId
@@ -4087,6 +4341,20 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a blog post attachment. */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE blog_post_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
@@ -4113,6 +4381,20 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		$transaction->bindValue( ':original_attachment_filename', $originalAttachmentFilename, SQLITE3_TEXT );
 		$transaction->bindValue( ':target_attachment_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/** Updates the target filename of an additional attachment. */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE additional_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
@@ -4331,69 +4613,6 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkPageAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'page_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkBlogPostAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'blog_post_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkAdditionalAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'additional_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * Shared existence check for the three attachment tables. Scoping by $spaceIds joins
-	 * in the source `attachments` table (which all three are populated from and which
-	 * carries `space_id`), so title collisions are only reported within the same wiki group.
-	 *
-	 * @param string $table One of page_attachments, blog_post_attachments, additional_attachments.
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds
-	 * @return bool
-	 */
-	private function checkAttachmentWikiTitleExistsInTable(
-		string $table, string $wikiTitle, array $spaceIds
-	): bool {
-		if ( $spaceIds === [] ) {
-			$transaction = $this->cachedPrepare(
-				"SELECT 1 FROM $table WHERE target_attachment_filename = :wiki_title LIMIT 1"
-			);
-			$transaction->bindValue( ':wiki_title', $wikiTitle, SQLITE3_TEXT );
-		} else {
-			$placeholders = implode( ',', array_fill( 0, count( $spaceIds ), '?' ) );
-			$transaction = $this->cachedPrepare(
-				"SELECT 1 FROM $table t
-				INNER JOIN attachments a ON a.attachment_id = t.attachment_id
-				WHERE t.target_attachment_filename = ? AND a.space_id IN ($placeholders)
-				LIMIT 1"
-			);
-			$transaction->bindValue( 1, $wikiTitle, SQLITE3_TEXT );
-			foreach ( array_values( $spaceIds ) as $index => $spaceId ) {
-				$transaction->bindValue( $index + 2, (int)$spaceId, SQLITE3_INTEGER );
-			}
-		}
-
-		$result = $transaction->execute();
-		return $result->fetchArray() !== false;
-	}
-
-	/**
 	 * Join in the owning page as a fallback for attachments whose own space_id
 	 * is not set (e.g. older Confluence exports); COALESCE prefers the
 	 * attachment's space_id but falls back to its page's space_id.
@@ -4490,6 +4709,34 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns the bodies of all historical versions of a page.
+	 *
+	 * @param int $pageId
+	 * @return string[]
+	 */
+	public function getPagesHistoricalBodiesForPageId( int $pageId ): array {
+		$stmt = $this->cachedPrepare(
+			'SELECT body_content_ids FROM pages WHERE original_version_id = :page_id'
+		);
+		$stmt->bindValue( ':page_id', $pageId, SQLITE3_INTEGER );
+		$result = $stmt->execute();
+		if ( $result === false ) {
+			return [];
+		}
+
+		$bodies = [];
+		foreach ( $this->fetchDbArray( $result ) as $row ) {
+			foreach ( json_decode( $row['body_content_ids'] ?? '[]', true ) ?: [] as $bodyContentId ) {
+				$body = $this->getBodyContentBodyByBodyContentId( (int)$bodyContentId );
+				if ( $body !== null ) {
+					$bodies[] = $body;
+				}
+			}
+		}
+		return $bodies;
+	}
+
+	/**
 	 * Inserts a user row, or updates an existing one (e.g. pre-populated from
 	 * a --usermap CSV file). The `wiki_user_name` of an existing row is kept
 	 * as-is; `email` and `properties` are always updated to the given values.
@@ -4575,6 +4822,35 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $data['wiki_user_name'];
+	}
+
+	/** Resolves a unique MediaWiki username from a Confluence username. */
+	public function getUsernameFromConfluenceUsername( string $confluenceUsername ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT DISTINCT wiki_user_name
+			FROM users
+			WHERE lower(confluence_username) = lower(:confluence_username)
+				AND confluence_username != \'\'
+				AND wiki_user_name IS NOT NULL
+				AND wiki_user_name != \'\'
+			LIMIT 2'
+		);
+		$transaction->bindValue( ':confluence_username', trim( $confluenceUsername ), SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$usernames = [];
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		while ( $data !== false ) {
+			$usernames[] = $data['wiki_user_name'];
+			$data = $result->fetchArray( SQLITE3_ASSOC );
+		}
+		$result->finalize();
+
+		return count( $usernames ) === 1 ? $usernames[0] : null;
 	}
 
 	/**
@@ -4749,6 +5025,25 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns the migrated wiki title for a page comment.
+	 */
+	public function getPageCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM page_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
+	}
+
+	/**
 	 * @param int $commentId
 	 * @param string $wikiTitle
 	 * @return bool True on success, false on error.
@@ -4811,6 +5106,25 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $this->fetchDbArray( $result );
+	}
+
+	/**
+	 * Returns the migrated wiki title for a blog post comment.
+	 */
+	public function getBlogPostCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM blog_post_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
 	}
 
 	/**
@@ -5161,6 +5475,186 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * @param int $setId
+	 * @param int $contentId ID of the restricted page or blog post; 0 if unknown
+	 * @param string $permissionType "View" or "Edit" as written by Confluence
+	 * @param int[] $permissionIds IDs of the permissions listed by the set
+	 * @param array $properties
+	 * @return bool True on success, false on error.
+	 */
+	public function addContentPermissionSet(
+		int $setId, int $contentId, string $permissionType, array $permissionIds, array $properties
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'INSERT INTO content_permission_sets (
+				set_id,
+				content_id,
+				permission_type,
+				permission_ids,
+				properties
+			) VALUES (
+				:set_id,
+				:content_id,
+				:permission_type,
+				:permission_ids,
+				:properties
+			)'
+		);
+
+		$transaction->bindValue( ':set_id', $setId, SQLITE3_INTEGER );
+		$transaction->bindValue( ':content_id', $contentId, SQLITE3_INTEGER );
+		$transaction->bindValue( ':permission_type', $permissionType, SQLITE3_TEXT );
+		$transaction->bindValue( ':permission_ids', json_encode( array_values( $permissionIds ) ), SQLITE3_TEXT );
+		$transaction->bindValue( ':properties', json_encode( $properties ), SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/**
+	 * @param string $confluenceGroup
+	 * @param string $wikiGroup
+	 * @return bool True on success, false on error.
+	 */
+	public function addGroupMapping( string $confluenceGroup, string $wikiGroup ): bool {
+		$transaction = $this->cachedPrepare(
+			'INSERT OR REPLACE INTO group_mappings ( confluence_group, wiki_group )
+			VALUES ( :confluence_group, :wiki_group )'
+		);
+		$transaction->bindValue( ':confluence_group', $confluenceGroup, SQLITE3_TEXT );
+		$transaction->bindValue( ':wiki_group', $wikiGroup, SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/**
+	 * @param string $confluenceGroup
+	 * @return string|null Null if the group is not mapped
+	 */
+	public function getWikiGroupName( string $confluenceGroup ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_group FROM group_mappings WHERE confluence_group = :confluence_group LIMIT 1'
+		);
+		$transaction->bindValue( ':confluence_group', $confluenceGroup, SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		$data = $this->fetchDbArray( $result );
+		if ( $data === [] || (string)$data[0]['wiki_group'] === '' ) {
+			return null;
+		}
+		return (string)$data[0]['wiki_group'];
+	}
+
+	/**
+	 * @return array
+	 */
+	public function getContentPermissionSets(): array {
+		return $this->getAllData( 'content_permission_sets' );
+	}
+
+	/**
+	 * @param int $permissionId
+	 * @param int $setId ID of the owning set; 0 if the permission does not name it
+	 * @param string $permissionType
+	 * @param string $groupName Empty if the permission targets a user
+	 * @param string $userKey Empty if the permission targets a group
+	 * @param string $timestamp UTC, MediaWiki format; empty if unknown
+	 * @param array $properties
+	 * @return bool True on success, false on error.
+	 */
+	public function addContentPermission(
+		int $permissionId, int $setId, string $permissionType, string $groupName,
+		string $userKey, string $timestamp, array $properties
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'INSERT INTO content_permissions (
+				permission_id,
+				set_id,
+				permission_type,
+				group_name,
+				user_key,
+				timestamp,
+				properties
+			) VALUES (
+				:permission_id,
+				:set_id,
+				:permission_type,
+				:group_name,
+				:user_key,
+				:timestamp,
+				:properties
+			)'
+		);
+
+		$transaction->bindValue( ':permission_id', $permissionId, SQLITE3_INTEGER );
+		$transaction->bindValue( ':set_id', $setId, SQLITE3_INTEGER );
+		$transaction->bindValue( ':permission_type', $permissionType, SQLITE3_TEXT );
+		$transaction->bindValue( ':group_name', $groupName, SQLITE3_TEXT );
+		$transaction->bindValue( ':user_key', $userKey, SQLITE3_TEXT );
+		$transaction->bindValue( ':timestamp', $timestamp, SQLITE3_TEXT );
+		$transaction->bindValue( ':properties', json_encode( $properties ), SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/**
+	 * @return array
+	 */
+	public function getContentPermissions(): array {
+		return $this->getAllData( 'content_permissions' );
+	}
+
+	/**
+	 * @param int $contentId ID of a page or blog post
+	 * @param string $constraintType "none", "edit" or "read_and_edit"
+	 * @param string $timestamp ISO 8601 in UTC; empty if unknown
+	 * @param array $targets List of arrays with the keys kind, name and level
+	 * @return bool True on success, false on error.
+	 */
+	public function addPageConstraints(
+		int $contentId, string $constraintType, string $timestamp, array $targets
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'INSERT INTO page_constraints (
+				content_id,
+				constraint_type,
+				timestamp,
+				targets
+			) VALUES (
+				:content_id,
+				:constraint_type,
+				:timestamp,
+				:targets
+			)'
+		);
+
+		$transaction->bindValue( ':content_id', $contentId, SQLITE3_INTEGER );
+		$transaction->bindValue( ':constraint_type', $constraintType, SQLITE3_TEXT );
+		$transaction->bindValue( ':timestamp', $timestamp, SQLITE3_TEXT );
+		$transaction->bindValue( ':targets', json_encode( $targets ), SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/**
+	 * @param int $contentId
+	 * @return array{type: string, timestamp: string, targets: array}|null
+	 */
+	public function getPageConstraintsForContentId( int $contentId ): ?array {
+		$transaction = $this->cachedPrepare(
+			'SELECT * FROM page_constraints WHERE content_id = :content_id LIMIT 1'
+		);
+		$transaction->bindValue( ':content_id', $contentId, SQLITE3_INTEGER );
+
+		$result = $transaction->execute();
+		$data = $this->fetchDbArray( $result );
+		if ( $data === [] ) {
+			return null;
+		}
+
+		return [
+			'type' => (string)$data[0]['constraint_type'],
+			'timestamp' => (string)$data[0]['timestamp'],
+			'targets' => json_decode( (string)$data[0]['targets'], true ) ?: [],
+		];
+	}
+
+	/**
 	 * @return array
 	 */
 	public function getLabellings(): array {
@@ -5268,6 +5762,41 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':page_id', $pageId, SQLITE3_INTEGER );
 		$transaction->bindValue( ':meta', $metaJson, SQLITE3_TEXT );
 		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/**
+	 * Collects the category labels recorded for pages, blog posts and attachments of the given spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return string[] Unique labels
+	 */
+	public function getCategoryLabelsForSpaceIds( array $spaceIds ): array {
+		if ( $spaceIds === [] ) {
+			return [];
+		}
+		$in = implode( ',', array_map( 'intval', $spaceIds ) );
+		$queries = [
+			"SELECT m.meta FROM pages_meta m JOIN pages c ON c.page_id = m.page_id WHERE c.space_id IN ($in)",
+			"SELECT m.meta FROM blog_posts_meta m JOIN blog_posts c ON c.page_id = m.page_id"
+				. " WHERE c.space_id IN ($in)",
+			"SELECT m.meta FROM attachments_meta m JOIN attachments c ON c.attachment_id = m.attachment_id"
+				. " WHERE c.space_id IN ($in)",
+		];
+
+		$labels = [];
+		foreach ( $queries as $query ) {
+			$result = $this->db->query( $query );
+			if ( $result === false ) {
+				continue;
+			}
+			foreach ( $this->fetchDbArray( $result ) as $row ) {
+				$meta = json_decode( $row['meta'] ?? '', true );
+				foreach ( $meta['categories'] ?? [] as $label ) {
+					$labels[$label] = true;
+				}
+			}
+		}
+		return array_map( 'strval', array_keys( $labels ) );
 	}
 
 	/**
@@ -5797,6 +6326,16 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $map;
+	}
+
+	/**
+	 * Returns page template titles for the supplied spaces in space order.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageTemplateIdWikiTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->getIdWikiTitleMapForSpaceIds( 'page_templates', 'template_id', $spaceIds, false );
 	}
 
 	/**

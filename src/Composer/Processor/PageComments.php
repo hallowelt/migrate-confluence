@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\ComposerSkipHelper;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -40,11 +41,9 @@ class PageComments extends ContentProcessorBase {
 		parent::__construct( $builder, $output, $dest, $migrationConfig );
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'page-talk';
+		return OutputPaths::PAGE_TALK_NAME;
 	}
 
 	/**
@@ -90,6 +89,7 @@ class PageComments extends ContentProcessorBase {
 			}
 
 			Log::to( 'console' )->debug( "Adding comments for Talk page '$talkTitle'..." );
+			$this->registerPageConstraints( $talkTitle, $this->dataLookup->getPageConstraints( $pageId ) );
 			$this->appendTalkPageWithComments( $talkTitle, $commentsData );
 		}
 	}

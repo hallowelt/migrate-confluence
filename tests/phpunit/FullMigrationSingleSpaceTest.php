@@ -6,6 +6,7 @@ use DOMDocument;
 use DOMXPath;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
+use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Analyzer\ConfluenceAnalyzer;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
@@ -38,7 +39,7 @@ class FullMigrationSingleSpaceTest extends TestCase {
 	protected function setUp(): void {
 		$this->dataDir = __DIR__ . '/data/FullMigration/SingleSource';
 
-		$this->tempDir = sys_get_temp_dir() . '/confluence-migration-test-' . uniqid();
+		$this->tempDir = dirname( __DIR__, 2 ) . '/.tmp/confluence-migration-test-' . uniqid();
 
 		// Single source migration test
 		mkdir( $this->tempDir, 0755, true );
@@ -116,6 +117,19 @@ class FullMigrationSingleSpaceTest extends TestCase {
 			$workspace,
 			$config,
 			$output
+		);
+		$conversionWarnings = $workspaceDB->getLogEntriesForStep( 'convert', 'warning' );
+		$unconvertableWarnings = array_values( array_filter(
+			$conversionWarnings,
+			static fn ( array $entry ): bool => str_contains(
+				$entry['text'],
+				'Unconvertable RAW content for bodyContentId 20000030'
+			)
+		) );
+		$this->assertSame(
+			[],
+			$unconvertableWarnings,
+			implode( "\n", array_column( $unconvertableWarnings, 'text' ) )
 		);
 
 		$blogPostRevisions = $workspaceDB->getBlogPostRevisionsForBlogPostId( 10000002 );
@@ -240,12 +254,19 @@ class FullMigrationSingleSpaceTest extends TestCase {
 		$this->assertSame( 'confluence', $manifest['source_system'] );
 		$this->assertCount( 1, $manifest['target']['wikis'] );
 		$this->assertSame( 'full-migration-wiki', $manifest['target']['wikis'][0]['sfr'] );
+		$this->assertFileExists( $this->tempDir . '/single-source/workspace/result/_config/users.xml' );
+		$this->assertFileDoesNotExist( $this->tempDir . '/single-source/workspace/result/users.xml' );
+		$this->assertContains(
+			'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
+				. 'ImportNamespaces.php --json ./result/full-migration-wiki/_config/namespaces.json',
+			$manifest['target']['wikis'][0]['scripts']
+		);
 
-		// Verify namespace_import_config.json: THRD is mapped to NS_MAIN and must be
+		// THRD is mapped to NS_MAIN and must be
 		// excluded; CON and SECOND get sequential IDs starting at 3000, each followed by
 		// its corresponding talk namespace at ID + 1.
 		$namespaceConfigFile = $this->tempDir
-			. '/single-source/workspace/result/full-migration-wiki/namespace_import_config.json';
+			. '/single-source/workspace/result/full-migration-wiki/_config/namespaces.json';
 		$this->assertFileExists( $namespaceConfigFile );
 		$namespaceConfig = json_decode( file_get_contents( $namespaceConfigFile ), true );
 		$this->assertSame(
@@ -420,22 +441,29 @@ class FullMigrationSingleSpaceTest extends TestCase {
 		$workspaceDB = file_exists( $dbPath )
 			? WorkspaceDB::open( $dest )
 			: WorkspaceDB::create( $dest );
+		Log::setDatabaseHandler( $workspaceDB );
+		Log::setStep( 'convert' );
 
-		$writer = new ConverterDirectDataWriter( $workspaceDB );
+		try {
+			$writer = new ConverterDirectDataWriter( $workspaceDB );
 
-		$rawFiles = glob( $dest . '/content/raw/*.mraw' );
-		foreach ( $rawFiles as $rawFilePath ) {
-			$converter = new ConfluenceConverterBlueSpiceGalaxy( $config, $workspace );
-			$converter->setDataWriter( $writer );
-			$converter->setDestinationPath( $dest );
+			$rawFiles = glob( $dest . '/content/raw/*.mraw' );
+			foreach ( $rawFiles as $rawFilePath ) {
+				$converter = new ConfluenceConverterBlueSpiceGalaxy( $config, $workspace );
+				$converter->setDataWriter( $writer );
+				$converter->setDestinationPath( $dest );
 
-			$wikiText = $converter->convert( new SplFileInfo( $rawFilePath ) );
+				$wikiText = $converter->convert( new SplFileInfo( $rawFilePath ) );
 
-			$id = basename( $rawFilePath, '.mraw' );
-			file_put_contents( $dest . '/content/wikitext/' . $id . '.wiki', $wikiText );
+				$id = basename( $rawFilePath, '.mraw' );
+				file_put_contents( $dest . '/content/wikitext/' . $id . '.wiki', $wikiText );
+			}
+
+			$this->ensureAllReferencedBodyContentsHaveWikiFiles( $dest );
+		} finally {
+			Log::setDatabaseHandler( null );
+			Log::setStep( '' );
 		}
-
-		$this->ensureAllReferencedBodyContentsHaveWikiFiles( $dest );
 	}
 
 	/**

@@ -9,23 +9,18 @@ use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 abstract class ContentProcessorBase extends ProcessorBase {
 
 	/**
-	 * Merge array chunks per configured space IDs while preserving keys from later chunks.
+	 * Collect a map for the configured spaces, or all spaces when none are configured.
 	 *
-	 * @param callable $bySpaceId function( int $spaceId ): array
+	 * @param callable $bySpaceIds function( int[] $spaceIds ): array
 	 * @param callable $allSpaces function(): array
 	 * @return array
 	 */
-	protected function collectBySpaceIdsReplaceByKey( callable $bySpaceId, callable $allSpaces ): array {
+	protected function collectBySpaceIdsReplaceByKey( callable $bySpaceIds, callable $allSpaces ): array {
 		if ( !is_array( $this->currentSpaceIds ) ) {
 			return $allSpaces();
 		}
 
-		$result = [];
-		foreach ( $this->currentSpaceIds as $spaceId ) {
-			$result = array_replace( $result, $bySpaceId( (int)$spaceId ) );
-		}
-
-		return $result;
+		return $bySpaceIds( $this->currentSpaceIds );
 	}
 
 	/**

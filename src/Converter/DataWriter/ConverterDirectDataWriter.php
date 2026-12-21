@@ -5,6 +5,9 @@ namespace HalloWelt\MigrateConfluence\Converter\DataWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\AbstractDirectDataWriter;
 
 class ConverterDirectDataWriter extends AbstractDirectDataWriter implements IConverterDataWriter {
+
+	use WritesConfluenceFiles;
+
 	/**
 	 * @param int $bodyContentId
 	 * @param string $text

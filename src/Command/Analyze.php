@@ -2,7 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Command;
 
-use HalloWelt\MediaWiki\Lib\CommandLineTools\Commands\BatchFileProcessorBase;
+use HalloWelt\MediaWiki\Lib\Migration\Command\Analyze as CommandAnalyze;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
 use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
@@ -11,7 +11,8 @@ use HalloWelt\MigrateConfluence\Analyzer\ConfluenceAnalyzer;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
-use HalloWelt\MigrateConfluence\Command\Traits\SetupHooks;
+use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
+use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeLogEntryWriter;
 use HalloWelt\MigrateConfluence\Database\DataWriter\WorkerPool;
@@ -30,10 +31,10 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
-class Analyze extends BatchFileProcessorBase {
+class Analyze extends CommandAnalyze {
 
-	/** @var ExecutionTime|null */
-	private ?ExecutionTime $executionTime = null;
+	use ParallelCommandTrait;
+	use SetupConfigTrait;
 
 	/** @var IAnalyzeDataWriter|null */
 	private ?IAnalyzeDataWriter $dataWriter;
@@ -41,18 +42,13 @@ class Analyze extends BatchFileProcessorBase {
 	/**
 	 * @var WikisConfig
 	 */
-	private WikisConfig $wikisConfig;
+	private ?WikisConfig $wikisConfig = null;
 
 	private ?MigrationConfig $migrationConfig = null;
 
-	use SetupHooks;
+	private ?WorkspaceDB $workspaceDB = null;
 
-	/**
-	 * @param array $config
-	 */
-	public function __construct( private readonly array $config ) {
-		parent::__construct();
-	}
+	private bool $migrationConfigStored = false;
 
 	/**
 	 * @return void
@@ -86,18 +82,13 @@ class Analyze extends BatchFileProcessorBase {
 		);
 		$definition->addOption(
 			new InputOption(
-				'workers',
+				'groupmap',
 				null,
 				InputOption::VALUE_REQUIRED,
-				'Number of parallel worker processes to spawn (default: 1, no parallelism)',
-				1
+				'Specifies the path to the csv file mapping Confluence group names to MediaWiki group names'
 			)
 		);
-		$definition->addOption(
-			new InputOption(
-				'worker', null, InputOption::VALUE_REQUIRED, '[Internal] Zero-based index of this worker process'
-			)
-		);
+		$this->configureParallelOptions();
 	}
 
 	/**
@@ -128,11 +119,9 @@ class Analyze extends BatchFileProcessorBase {
 			return Command::FAILURE;
 		}
 
-		$this->installCustomerHooks( $this->getMigrationConfig(), $this->input->getOption( 'config' ) );
-
 		if ( $isChildProcess ) {
-			$workspaceDB = WorkspaceDB::open( $this->dest );
-			$this->wikisConfig = new WikisConfig( $workspaceDB );
+			$this->workspaceDB = WorkspaceDB::open( $this->dest );
+			$this->installCustomerHooks( $this->getMigrationConfig() );
 			$channel = new PipeChannel();
 			Log::setDatabaseHandler( new PipeLogEntryWriter( $channel ) );
 			$this->dataWriter = new AnalyzerPipeDataWriter( $channel );
@@ -144,36 +133,56 @@ class Analyze extends BatchFileProcessorBase {
 			}
 		}
 
-		$workspaceDB = WorkspaceDB::create( $this->dest );
-		Log::setDatabaseHandler( $workspaceDB );
-		$this->readWikisConfigFile( $workspaceDB );
+		$migrationConfigData = $this->readMigrationConfig();
+		$this->workspaceDB = WorkspaceDB::create( $this->dest );
+		$this->persistMigrationConfig( $this->workspaceDB, $migrationConfigData );
+		$wikiConfigData = $this->readWikisConfigFile();
+		$this->persistWikiConfig( $this->workspaceDB, $wikiConfigData );
+		Log::setDatabaseHandler( $this->workspaceDB );
+
+		$this->installCustomerHooks( $this->getMigrationConfig() );
 		if ( $this->getMigrationConfig()->getAddUserinfo() ) {
-			$this->readUsermapFile( $workspaceDB );
+			$this->readUsermapFile( $this->workspaceDB );
 		}
-		$this->wikisConfig = new WikisConfig( $workspaceDB );
+		$this->readGroupmapFile( $this->workspaceDB );
 
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
 
 		if ( $workers > 1 ) {
-			$pool = new WorkerPool( $output, new AnalyzerDirectDataWriter( $workspaceDB ) );
+			$pool = new WorkerPool( $output, new AnalyzerDirectDataWriter( $this->workspaceDB ) );
 
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
-			$this->logExecutionTime( $output, $this->dest );
-
-			return $result === Command::SUCCESS ? $this->validateTargetNames( $workspaceDB ) : $result;
+			return $this->finishAnalysis( $result );
 		}
 
-		$this->dataWriter = new AnalyzerDirectDataWriter( $workspaceDB );
+		$this->dataWriter = new AnalyzerDirectDataWriter( $this->workspaceDB );
 
-		$this->executionTime = new ExecutionTime();
 		try {
 			$result = parent::execute( $input, $output );
-			$this->logExecutionTime( $output, $this->dest );
-			return $result === Command::SUCCESS ? $this->validateTargetNames( $workspaceDB ) : $result;
+			return $this->finishAnalysis( $result );
 		} finally {
 			$this->dataWriter = null;
 		}
+	}
+
+	/**
+	 * Creates the default wikis config if no CSV was given, then validates the target names.
+	 *
+	 * Doing this here lets users review and change the defaults between analyze and extract.
+	 *
+	 * @param int $result
+	 * @return int
+	 */
+	private function finishAnalysis( int $result ): int {
+		$this->logExecutionTime();
+
+		if ( $result !== Command::SUCCESS ) {
+			return $result;
+		}
+
+		$this->getWikisConfig()->createDefaults();
+		return $this->validateTargetNames( $this->workspaceDB );
 	}
 
 	/**
@@ -211,19 +220,17 @@ class Analyze extends BatchFileProcessorBase {
 	}
 
 	/**
-	 * @param SplFileInfo $file
-	 *
-	 * @return bool
 	 * @throws Throwable
 	 */
-	protected function processFile( SplFileInfo $file ): bool {
+	protected function doProcessFile(): bool {
+		$file = $this->currentFile;
 		Log::to( 'console' )->debug( "Analyzing file '{$this->currentFile->getFilename()}'" );
 
 		$analyzer = new ConfluenceAnalyzer(
 			$this->dataWriter,
 			$this->output,
 			$this->getMigrationConfig(),
-			$this->wikisConfig
+			$this->getWikisConfig()
 		);
 
 		$analyzer->analyze( $file );
@@ -231,22 +238,21 @@ class Analyze extends BatchFileProcessorBase {
 		return true;
 	}
 
-	/**
-	 * @param OutputInterface $output
-	 * @param string|null $dest
-	 *
-	 * @return void
-	 */
-	private function logExecutionTime( OutputInterface $output, ?string $dest = null ): void {
-		$time = $this->executionTime->getHumanReadableTime();
-		Log::to( 'console' )->info( "Execution time: {$time}" );
+	protected function logExecutionTime(): void {
+		if ( $this->shouldSkipExecutionTimeLogging() ) {
+			return;
+		}
+		if ( $this->workspace === null ) {
+			$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
+			$this->executionTimeBuckets = new DataBuckets( [ 'execution-time' ] );
+			$this->executionTimeBuckets->loadFromWorkspace( $this->workspace );
+		}
+		parent::logExecutionTime();
+	}
 
-		$dest = $dest ?? $this->dest;
-		$workspace = new Workspace( new SplFileInfo( $dest ) );
-		$buckets = new DataBuckets( [ 'execution-time' ] );
-		$buckets->loadFromWorkspace( $workspace );
-		$buckets->addData( 'execution-time', $this->getName(), $time, false, true );
-		$buckets->saveToWorkspace( $workspace );
+	/** Analysis results go to the DB, so no file buckets are needed. */
+	protected function getBucketKeys(): array {
+		return [];
 	}
 
 	/**
@@ -254,74 +260,120 @@ class Analyze extends BatchFileProcessorBase {
 	 */
 	private function getMigrationConfig(): MigrationConfig {
 		if ( !$this->migrationConfig ) {
-			$filename = $this->input->getOption( 'config' );
-
-			$config = [];
-			if ( !empty( $filename ) ) {
-				$configOptionHelper = new ConfigOptionHelper( $filename );
-				$validationError = $configOptionHelper->validateFile();
-
-				if ( $validationError !== null ) {
-					Log::to( 'console' )->error( $validationError );
-					exit( 1 );
-				} else {
-					$config = $configOptionHelper->getConfig();
-					Log::to( 'console' )->debug( 'Config file loaded successfully' );
-				}
+			if ( $this->workspaceDB === null ) {
+				throw new \LogicException( 'Workspace database is not initialized' );
 			}
-
-			$this->migrationConfig = new MigrationConfig( $config );
+			$this->migrationConfig = $this->loadMigrationConfig( $this->workspaceDB );
 		}
+
 		return $this->migrationConfig;
 	}
 
-	/**
-	 * @param WorkspaceDB $workspaceDB
-	 *
-	 * @return void
-	 */
-	private function readWikisConfigFile( WorkspaceDB $workspaceDB ): void {
-		$filename = $this->input->getOption( 'wikis' );
-		if ( !empty( $filename ) ) {
-			$csvParser = new CSVParser(
-				$filename,
-				static function ( array $data, int $rowNumber ): ?array {
-					if ( $rowNumber === 0 && preg_match( '/^confluence.space.key$/i', $data[0] ?? '' ) ) {
-						// Skip the header line
-						return null;
-					}
+	private function readMigrationConfig(): array {
+		if ( $this->migrationConfigStored ) {
+			return [];
+		}
 
-					$record = [
-						'space-key' => trim( $data[0] ?? '' ),
-						'wiki-name' => Sanitizer::sanitizeWikiName( $data[1] ?? '' ),
-						'wiki-namespace' => Sanitizer::sanitizeNamespace( $data[2] ?? '' ),
-						'wiki-root-page' => trim( $data[3] ?? '' ),
-					];
-					if ( empty( $record['space-key'] ) ) {
-						throw new \Exception( "Space key must not be empty (row $rowNumber)" );
-					}
-					if ( $record['wiki-namespace'] && preg_match( '#^\d#', $record['wiki-namespace'] ) ) {
-						throw new \Exception(
-							"Wiki namespace must not start with a digit: " .
-							"'{$record['wiki-namespace']}' (row $rowNumber)" );
-					}
-					return $record;
-				},
-				$this->getMigrationConfig()
-			);
-			$error = '';
-			$isValid = $csvParser->validateFile( $error );
-			if ( !$isValid ) {
-				Log::to( 'console' )->error( $error );
+		$filename = $this->input->getOption( 'config' );
+		$config = [];
+		if ( !empty( $filename ) ) {
+			$configOptionHelper = new ConfigOptionHelper( $filename );
+			$validationError = $configOptionHelper->validateFile();
+			if ( $validationError !== null ) {
+				Log::to( 'console' )->error( $validationError );
 				exit( 1 );
 			}
+			$config = $configOptionHelper->getConfig();
+			Log::to( 'console' )->debug( 'Config file loaded successfully' );
+		}
 
-			foreach ( $csvParser->getRecords() as $wikiConfig ) {
+		return $config;
+	}
+
+	private function persistMigrationConfig( WorkspaceDB $workspaceDB, array $migrationConfigData ): void {
+		if ( !empty( $migrationConfigData ) ) {
+			$workspaceDB->setMigrationConfig( $migrationConfigData );
+			$this->migrationConfigStored = true;
+		}
+	}
+
+	private function getWikisConfig(): WikisConfig {
+		if ( $this->wikisConfig === null ) {
+			if ( $this->workspaceDB === null ) {
+				throw new \LogicException( 'Workspace database is not initialized' );
+			}
+			$this->wikisConfig = new WikisConfig(
+				$this->workspaceDB,
+				$this->getMigrationConfig()->isWikiPerSpaceByDefault()
+			);
+		}
+
+		return $this->wikisConfig;
+	}
+
+	/**
+	 * Reads and normalizes wiki mappings for later database persistence.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function readWikisConfigFile(): array {
+		$filename = $this->input->getOption( 'wikis' );
+		if ( empty( $filename ) ) {
+			return [];
+		}
+		$csvParser = new CSVParser(
+			$filename,
+			static function ( array $data, int $rowNumber ): ?array {
+				if ( $rowNumber === 0 && preg_match( '/^confluence.space.key$/i', $data[0] ?? '' ) ) {
+					// Skip the header line
+					return null;
+				}
+
+				if ( !array_key_exists( 1, $data ) ) {
+					throw new \Exception(
+						"Wiki name column is missing in row $rowNumber; check the configured CSV delimiter."
+					);
+				}
+
+				$record = [
+					'space-key' => trim( $data[0] ?? '' ),
+					'wiki-name' => Sanitizer::sanitizeWikiName( $data[1] ?? '' ),
+					'wiki-namespace' => Sanitizer::sanitizeNamespace( $data[2] ?? '' ),
+					'wiki-root-page' => trim( $data[3] ?? '' ),
+					'mw-lang-code' => trim( $data[4] ?? '' ),
+				];
+				if ( $record['space-key'] === '' ) {
+					throw new \Exception( "Space key must not be empty (row $rowNumber)" );
+				}
+				if ( $record['wiki-namespace'] !== ''
+					&& preg_match( '#^\d#', $record['wiki-namespace'] ) ) {
+					throw new \Exception(
+						"Wiki namespace must not start with a digit: "
+						. "'{$record['wiki-namespace']}' (row $rowNumber)"
+					);
+				}
+				return $record;
+			},
+			$this->getMigrationConfig()
+		);
+		$error = '';
+		$isValid = $csvParser->validateFile( $error );
+		if ( !$isValid ) {
+			Log::to( 'console' )->error( $error );
+			exit( 1 );
+		}
+		return $csvParser->getRecords();
+	}
+
+	private function persistWikiConfig( WorkspaceDB $workspaceDB, array $wikiConfigData ): void {
+		if ( !empty( $wikiConfigData ) ) {
+			foreach ( $wikiConfigData as $wikiConfig ) {
 				$workspaceDB->addWikisConfig(
 					$wikiConfig['space-key'],
 					$wikiConfig['wiki-name'],
 					$wikiConfig['wiki-namespace'],
-					$wikiConfig['wiki-root-page']
+					$wikiConfig['wiki-root-page'],
+					$wikiConfig['mw-lang-code']
 				);
 			}
 		}
@@ -370,6 +422,47 @@ class Analyze extends BatchFileProcessorBase {
 					$record['confluence-username']
 				);
 			}
+		}
+	}
+
+	/**
+	 * @param WorkspaceDB $workspaceDB
+	 *
+	 * @return void
+	 */
+	private function readGroupmapFile( WorkspaceDB $workspaceDB ): void {
+		$filename = $this->input->getOption( 'groupmap' );
+		if ( empty( $filename ) ) {
+			return;
+		}
+
+		$csvParser = new CSVParser(
+			$filename,
+			static function ( array $data, int $rowNumber ): ?array {
+				$confluenceGroup = trim( $data[0] ?? '' );
+				if ( $rowNumber === 0 && preg_match( '/^confluence.group$/i', $confluenceGroup ) ) {
+					// Skip the header line
+					return null;
+				}
+				if ( $confluenceGroup === '' ) {
+					throw new \Exception( "Confluence group name must not be empty (row $rowNumber)" );
+				}
+
+				return [
+					'confluence-group' => $confluenceGroup,
+					'wiki-group' => trim( $data[1] ?? '' ),
+				];
+			},
+			$this->getMigrationConfig()
+		);
+		$error = '';
+		if ( !$csvParser->validateFile( $error ) ) {
+			$this->output->writeln( $error );
+			exit( 1 );
+		}
+
+		foreach ( $csvParser->getRecords() as $record ) {
+			$workspaceDB->addGroupMapping( $record['confluence-group'], $record['wiki-group'] );
 		}
 	}
 

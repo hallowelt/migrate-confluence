@@ -7,6 +7,16 @@ use HalloWelt\MigrateConfluence\Database\DataWriter\IDataWriter;
 interface IExtractorDataWriter extends IDataWriter {
 
 	/**
+	 * @param int $contentId
+	 * @param string $type "none", "edit" or "read_and_edit"
+	 * @param string $timestamp
+	 * @param array $targets
+	 *
+	 * @return bool
+	 */
+	public function addPageConstraints( int $contentId, string $type, string $timestamp, array $targets ): bool;
+
+	/**
 	 * @param int $templateId
 	 * @param string $wikiTitle
 	 * @param string $text
@@ -132,6 +142,9 @@ interface IExtractorDataWriter extends IDataWriter {
 		string $targetAttachmentFilename
 	): bool;
 
+	/** Updates the target filename of a page attachment. */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool;
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $wikiTitle
@@ -156,6 +169,11 @@ interface IExtractorDataWriter extends IDataWriter {
 		string $targetAttachmentFilename
 	): bool;
 
+	/** Updates the target filename of a blog post attachment. */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool;
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
@@ -167,6 +185,11 @@ interface IExtractorDataWriter extends IDataWriter {
 		int $attachmentId,
 		string $originalAttachmentFilename,
 		string $targetAttachmentFilename
+	): bool;
+
+	/** Updates the target filename of an additional attachment. */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
 	): bool;
 
 	/**

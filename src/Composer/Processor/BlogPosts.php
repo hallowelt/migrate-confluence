@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
 use HalloWelt\MigrateConfluence\Utility\ComposerSkipHelper;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
@@ -36,11 +37,9 @@ class BlogPosts extends ContentProcessorBase {
 		parent::__construct( $builder, $output, $dest, $migrationConfig );
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'blogs';
+		return OutputPaths::BLOGS_NAME;
 	}
 
 	/**
@@ -54,7 +53,8 @@ class BlogPosts extends ContentProcessorBase {
 
 	private function addBlogPages(): void {
 		$wikiTitles = $this->collectBySpaceIdsReplaceByKey(
-			fn ( int $spaceId ): array => $this->dataLookup->getBlogPostIdWikiBlogPostTitleMap( $spaceId ),
+			fn ( array $spaceIds ): array =>
+				$this->dataLookup->getBlogPostIdWikiBlogPostTitleMapForSpaceIds( $spaceIds ),
 			fn (): array => $this->dataLookup->getBlogPostIdWikiBlogPostTitleMap()
 		);
 
@@ -67,6 +67,10 @@ class BlogPosts extends ContentProcessorBase {
 			Log::to( 'console' )->debug( "Processing blog post '$blogPostTitle' ..." );
 
 			$namespace = $this->getNamespace( $blogPostTitle );
+			$this->registerPageConstraints(
+				$blogPostTitle,
+				$this->dataLookup->getPageConstraints( $blogPostId )
+			);
 
 			$revisions = $this->dataLookup->getBlogPostRevisionsForBlogPostId( $blogPostId );
 			foreach ( $revisions as $revision ) {

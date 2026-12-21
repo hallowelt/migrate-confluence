@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# push-image - Push a tar file made by bin/build-image to Docker Hub.
+# Usage: bin/push-image <image-tag>
+#   Reads ./bluespice-migrate-confluence.<image-tag>.tar from the current directory.
+#
+# Needs a prior "docker login" and Docker's containerd image store, which keeps
+# the provenance and SBOM attestations when loading and pushing the image.
+
+set -euo pipefail
+
+[ $# -eq 1 ] || { sed -n '3,4p' "$0" >&2; exit 1; }
+
+IMAGE="bluespice/migrate-confluence"
+TAG="$1"
+FILE="bluespice-migrate-confluence.$TAG.tar"
+
+[ -f "$FILE" ] || { echo "$FILE not found" >&2; exit 1; }
+
+if ! docker info --format '{{.DriverStatus}}' | grep -q 'io.containerd.snapshotter.v1'; then
+  echo "Docker's containerd image store is not active; attestations would be lost." >&2
+  exit 1
+fi
+
+docker load --input "$FILE"
+docker push "$IMAGE:$TAG"

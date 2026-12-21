@@ -28,10 +28,12 @@ use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractAttachmentsMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsBodyContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractBlogPostsMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractCommentsBodyContents;
+use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPageConstraints;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesBodyContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPagesMetaData;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractPageTemplateContents;
 use HalloWelt\MigrateConfluence\Extractor\Processor\ExtractSpaceDescriptionBodyContents;
+use HalloWelt\MigrateConfluence\Extractor\Processor\UncollideAttachmentFilenames;
 use HalloWelt\MigrateConfluence\Extractor\Processor\UpdateBlogPostCommentsTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\Extractor\Processor\UpdatePageCommentsTableWithWikiTitle;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
@@ -81,11 +83,8 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	 * @return void
 	 */
 	private function initMigrationConfig(): void {
-		$advancedConfig = [];
-		if ( isset( $this->config['config'] ) ) {
-			$advancedConfig = $this->config['config'];
-		}
-		$this->migrationConfig = new MigrationConfig( $advancedConfig );
+		$this->migrationConfig = $this->config[MigrationConfig::KEY]
+			?? new MigrationConfig( $this->config['config'] ?? [] );
 	}
 
 	/**
@@ -97,19 +96,25 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 		$this->initWorkspaceDB();
 		Log::setDatabaseHandler( $this->workspaceDB );
 		Log::to( 'db' )->info( sprintf( '[%s] use version %s', date( 'c' ), Version::getVersion() ) );
-		$this->wikisConfig = new WikisConfig( $this->workspaceDB );
 
 		$writer = new ExtractorDirectDataWriter( $this->workspaceDB );
 
 		$this->buckets->loadFromWorkspace( $this->workspace );
 
-		// Create default wikis config if none exists
-		// The preprosessor is placed here to ensure it runs before all other preprocessors
-		$defaultWikiConfig = new CreateDefaultWikisConfig(
+		if ( $this->workspaceDB->isWikisConfigEmpty() ) {
+			// Create default wikis config if none exists
+			// The preprosessor is placed here to ensure it runs before all other preprocessors
+			$defaultWikiConfig = new CreateDefaultWikisConfig(
+				$this->workspaceDB,
+				$writer,
+				$this->migrationConfig->isWikiPerSpaceByDefault()
+			);
+			$defaultWikiConfig->execute();
+		}
+		$this->wikisConfig = new WikisConfig(
 			$this->workspaceDB,
-			$writer
+			$this->migrationConfig->isWikiPerSpaceByDefault()
 		);
-		$defaultWikiConfig->execute();
 
 		// preparation
 		$preprocessors = $this->getPreProcessors( $writer );
@@ -142,7 +147,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new UpdateBodyContentIdsFallback( $this->workspaceDB, $writer ),
 			new UpdatePagesTableWithSpaceIdOfHistoryVersions( $this->workspaceDB, $writer ),
 			new UpdatePagesTableWithWikiTitle(
-				$this->workspaceDB, $writer, $this->migrationConfig, $this->wikisConfig ),
+				$this->workspaceDB, $writer, $this->wikisConfig ),
 			new UpdateBlogPostsTableWithSpaceIdOfHistoryVersions( $this->workspaceDB, $writer ),
 			new UpdateBlogPostsTableWithWikiTitle( $this->workspaceDB, $writer ),
 			new UpdatePageTemplatesWithWikiTitle( $this->workspaceDB, $writer ),
@@ -165,12 +170,13 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 			new ExtractSpaceDescriptionBodyContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractPagesBodyContents( $this->workspaceDB, $this->workspace, $writer ),
 			new ExtractBlogPostsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
-
 			new ExtractPageTemplateContents( $this->workspaceDB, $this->workspace, $writer ),
+			new ExtractPageConstraints( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractPagesMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractBlogPostsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
 			new ExtractAttachmentsMetaData( $this->workspaceDB, $writer, $this->migrationConfig ),
-			new BuildAttachmentDescriptions( $this->workspaceDB, $writer ),
+			// Resolve attachment filename collisions after all attachment tables are populated.
+			new UncollideAttachmentFilenames( $this->workspaceDB, $writer, $this->migrationConfig ),
 		];
 	}
 
@@ -180,6 +186,7 @@ class ConfluenceExtractor extends ExtractorBase implements IDestinationPathAware
 	private function getPostProcessors( IExtractorDataWriter $writer ): array {
 		return [
 			new ExtractCommentsBodyContents( $this->workspaceDB, $this->workspace, $writer ),
+			new BuildAttachmentDescriptions( $this->workspaceDB, $writer ),
 		];
 	}
 

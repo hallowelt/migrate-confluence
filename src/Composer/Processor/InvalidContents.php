@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use Symfony\Component\Console\Output\Output;
@@ -48,11 +49,9 @@ class InvalidContents extends ContentProcessorBase {
 		$this->writeOutputFile();
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'invalid-contents';
+		return OutputPaths::INVALID_CONTENTS_NAME;
 	}
 
 	/**
@@ -73,6 +72,7 @@ class InvalidContents extends ContentProcessorBase {
 
 			$this->invalidPageIds[$pageId] = $pageId;
 			Log::to( 'console' )->debug( "Processing skipped invalid page '$wikiTitle' ..." );
+			$this->registerPageConstraints( $wikiTitle, $this->dataLookup->getPageConstraints( $pageId ) );
 
 			$spaceId = $this->dataLookup->getSpaceIdForPageId( $pageId );
 			$spaceDescriptions = [];
@@ -131,6 +131,7 @@ class InvalidContents extends ContentProcessorBase {
 
 			$this->invalidBlogPostIds[$blogPostId] = $blogPostId;
 			Log::to( 'console' )->debug( "Processing skipped invalid blog post '$wikiTitle' ..." );
+			$this->registerPageConstraints( $wikiTitle, $this->dataLookup->getPageConstraints( $blogPostId ) );
 
 			$revisions = $this->dataLookup->getBlogPostRevisionsForBlogPostId( $blogPostId );
 			foreach ( $revisions as $revision ) {
@@ -172,6 +173,7 @@ class InvalidContents extends ContentProcessorBase {
 
 		$userkeyToUsernameMap = $this->buildUserkeyToUsernameMap( $this->dataLookup );
 		$talkTitleToComments = [];
+		$talkTitleToContainerId = [];
 
 		foreach ( $comments as $comment ) {
 			$containerId = (int)( $comment['container_id'] ?? 0 );
@@ -204,6 +206,7 @@ class InvalidContents extends ContentProcessorBase {
 			$username = $userkeyToUsernameMap[$creatorKey] ?? $creatorKey;
 
 			$talkTitle = $this->buildTalkTitle( $wikiTitle );
+			$talkTitleToContainerId[$talkTitle] = $containerId;
 			if ( !isset( $talkTitleToComments[$talkTitle] ) ) {
 				$talkTitleToComments[$talkTitle] = [];
 			}
@@ -221,6 +224,10 @@ class InvalidContents extends ContentProcessorBase {
 
 		foreach ( $talkTitleToComments as $talkTitle => $commentsData ) {
 			Log::to( 'console' )->debug( "Adding skipped invalid comments for Talk page '$talkTitle'..." );
+			$this->registerPageConstraints(
+				$talkTitle,
+				$this->dataLookup->getPageConstraints( $talkTitleToContainerId[$talkTitle] )
+			);
 
 			$slotText = json_encode( $commentsData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP );
 			$this->addRevision(

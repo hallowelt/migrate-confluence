@@ -4,10 +4,18 @@ namespace HalloWelt\MigrateConfluence\Utility;
 
 class MigrationConfig {
 
+	/** Key under which the commands pass the instance to the pipeline stages. */
+	public const KEY = 'migration-config';
+
 	/**
 	 * @param array $config
+	 * @param string|null $file Path of the config file the settings were read from
 	 */
-	public function __construct( private readonly array $config ) {
+	public function __construct( private readonly array $config, private readonly ?string $file = null ) {
+	}
+
+	public function getFile(): ?string {
+		return $this->file;
 	}
 
 	/**
@@ -20,13 +28,6 @@ class MigrationConfig {
 			return $default;
 		}
 		return $this->config[$key];
-	}
-
-	/**
-	 * @return string
-	 */
-	public function getMainPageName(): string {
-		return $this->get( 'mainpage', 'Main Page' );
 	}
 
 	/**
@@ -55,6 +56,13 @@ class MigrationConfig {
 	 */
 	public function getComposerPagePerXmlLimit(): int {
 		return $this->get( 'composer-page-per-xml-limit', 0 );
+	}
+
+	/**
+	 * Uses the BlueSpice content-install package layout for composed content.
+	 */
+	public function getUseContentInstallPackage(): bool {
+		return $this->get( 'use-content-install-package', false );
 	}
 
 	/**
@@ -93,10 +101,26 @@ class MigrationConfig {
 	}
 
 	/**
+	 * @return bool
+	 */
+	public function getAddPageConstraints(): bool {
+		return $this->get( 'add-page-constraints', true );
+	}
+
+	/**
 	 * @return string
 	 */
 	public function getProfile(): string {
 		return strtolower( $this->get( 'profile', 'bluespice-galaxy' ) );
+	}
+
+	/**
+	 * Tells whether spaces without a wikis-config row each get their own wiki in NS_MAIN.
+	 *
+	 * @return bool
+	 */
+	public function isWikiPerSpaceByDefault(): bool {
+		return $this->getProfile() === 'bluespice-galaxy';
 	}
 
 	/**
@@ -118,5 +142,15 @@ class MigrationConfig {
 	 */
 	public function getSourceTimezone(): string {
 		return (string)$this->get( 'source-timezone', '' );
+	}
+
+	/**
+	 * Return a array of base urls to replace hard coded link
+	 * targets
+	 *
+	 * @return array
+	 */
+	public function getConfluenceSelfLinkBaseUrls(): array {
+		return $this->get( 'confluence-base-urls', [] );
 	}
 }

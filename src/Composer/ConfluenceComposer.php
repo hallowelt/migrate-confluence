@@ -2,7 +2,6 @@
 
 namespace HalloWelt\MigrateConfluence\Composer;
 
-use Exception;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\ComposerBase;
 use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
@@ -11,6 +10,7 @@ use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Composer\Processor\BlogPostComments;
 use HalloWelt\MigrateConfluence\Composer\Processor\BlogPosts;
+use HalloWelt\MigrateConfluence\Composer\Processor\Categories;
 use HalloWelt\MigrateConfluence\Composer\Processor\DefaultFiles;
 use HalloWelt\MigrateConfluence\Composer\Processor\DefaultPages;
 use HalloWelt\MigrateConfluence\Composer\Processor\Files;
@@ -20,7 +20,11 @@ use HalloWelt\MigrateConfluence\Composer\Processor\Pages;
 use HalloWelt\MigrateConfluence\Composer\Processor\Sidebar;
 use HalloWelt\MigrateConfluence\Composer\Processor\Templates;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
-use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\ManifestTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\ParallelProcessingTrait;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\ComposerDeploymentInfo;
@@ -34,43 +38,17 @@ use Symfony\Component\Console\Output\Output;
 /**
  * All Confluence migrations are composed on a per-wiki basis: one output directory per
  * target wiki below workspace/result, each containing namespace directories and a
- * wiki-local _shared directory for wiki-scoped defaults. If no wiki mapping is configured
- * (no --wikis CSV supplied to analyze), all spaces are grouped under a single implicit
- * wiki, see DEFAULT_WIKI_NAME.
+ * wiki-local _shared directory for wiki-scoped defaults.
  *
  * Not intended to be extended; all helper members are private.
  */
 final class ConfluenceComposer extends ComposerBase implements IOutputAwareInterface, IDestinationPathAware {
 
-	/**
-	 * Directory/name used for the single implicit wiki when no wiki mapping was configured
-	 * (no --wikis CSV supplied to analyze). In that case all spaces are treated as if they
-	 * belonged to this one wiki.
-	 */
-	private const DEFAULT_WIKI_NAME = 'default';
-
-	/** First MediaWiki namespace ID assigned in a wiki's namespace_import_config.json. */
-	private const NAMESPACE_IMPORT_ID_START = 3000;
-
-	/**
-	 * Step between consecutive namespace IDs in namespace_import_config.json.
-	 * Cant be < 2, because _talk namespace ids are namespaceId + 1
-	 */
-	private const NAMESPACE_IMPORT_ID_STEP = 2;
-
-	/**
-	 * Round-robin index into the flattened list of (wiki, namespace) pairs across *all*
-	 * wikis, shared across every call to storeMigrationResult() in this instance. This is
-	 * what gives worker sharding namespace-level granularity instead of only wiki-level
-	 * granularity: a single large wiki with many namespaces still gets spread across every
-	 * worker, not pinned to just one of them.
-	 *
-	 * @var int
-	 */
-	private int $namespaceShardIndex = 0;
-
-	/** @var PipeChannel|null Lazily opened; only used when isWorker() actually sends data. */
-	private ?PipeChannel $pipeChannel = null;
+	use ContentInstallPackageStorageTrait;
+	use FileExtensionsImportTrait;
+	use ManifestTrait;
+	use NamespaceImportTrait;
+	use ParallelProcessingTrait;
 
 	/** @var MigrationConfig */
 	private MigrationConfig $migrationConfig;
@@ -88,27 +66,19 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	/** @var WorkspaceDB|null */
 	private ?WorkspaceDB $workspaceDB = null;
 
-	/** @var int Total number of parallel compose worker processes (1 = no parallelism) */
-	private int $workerCount = 1;
-
-	/** @var int Zero-based index of this worker process among $workerCount */
-	private int $workerIndex = 0;
-
-	/**
-	 * @var bool Set on the single, non-parallel pass that runs after all compose workers have
-	 * finished, to aggregate wiki-level artifacts (deployment.txt, wikiimport.sh, shared
-	 * content, wiki-level sidebar) that cannot be safely produced by concurrent workers
-	 * touching the same wiki. See finalizeWikis().
-	 */
-	private bool $finalizeOnly = false;
-
 	/**
 	 * @var array<string,string[]> subDir (wikiName/namespace) => file extensions, collected
-	 * from all workers by the orchestrator (via ComposeDataWriter over the fd-3 DB pipe) and
+	 * from all workers by the orchestrator (via ComposerDataWriter over the fd-3 DB pipe) and
 	 * passed through here for the finalize pass to consume. Empty outside a finalize pass.
 	 * See finalizeWikis().
 	 */
 	private array $namespaceFileExtensions = [];
+
+	/**
+	 * The language code of the current wiki, used for generating wiki metadata.
+	 * @var string
+	 */
+	private string $wikiLang = 'en';
 
 	/**
 	 * @param array $config
@@ -118,52 +88,13 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	public function __construct( $config, Workspace $workspace, DataBuckets $buckets ) {
 		parent::__construct( $config, $workspace, $buckets );
 
-		if ( isset( $config['config'] ) ) {
-			$this->migrationConfig = new MigrationConfig( $config['config'] );
-		} else {
-			$this->migrationConfig = new MigrationConfig( [] );
-		}
+		$this->migrationConfig = $config[MigrationConfig::KEY]
+			?? new MigrationConfig( $config['config'] ?? [] );
 
-		$this->workerCount = (int)( $config['worker-count'] ?? 1 );
-		$this->workerIndex = (int)( $config['worker-index'] ?? 0 );
-		$this->finalizeOnly = (bool)( $config['compose-finalize-only'] ?? false );
+		$this->initializeParallelProcessing( $config );
 		$this->namespaceFileExtensions = $config['namespace-file-extensions'] ?? [];
 
 		$this->workspace = $workspace;
-	}
-
-	/**
-	 * Whether this instance is a spawned worker process (--workers > 1). Workers must not
-	 * write to the shared DB log or aggregated log files; only the single-process run does.
-	 *
-	 * @return bool
-	 */
-	private function isWorker(): bool {
-		return $this->workerCount > 1 && !$this->finalizeOnly;
-	}
-
-	/**
-	 * Whether this is the single, non-parallel finalize pass that runs after all compose
-	 * workers have finished (see finalizeWikis() for what it aggregates).
-	 *
-	 * @return bool
-	 */
-	private function isFinalizeOnly(): bool {
-		return $this->finalizeOnly;
-	}
-
-	/**
-	 * Round-robin slice check: true if the item at $index belongs to this worker.
-	 * Namespace/wiki sizes are not taken into account; distribution is a simple modulo split.
-	 *
-	 * @param int $index
-	 * @return bool
-	 */
-	private function isMyShare( int $index ): bool {
-		if ( $this->workerCount <= 1 ) {
-			return true;
-		}
-		return $index % $this->workerCount === $this->workerIndex;
 	}
 
 	/**
@@ -204,7 +135,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return void
 	 */
 	private function doBuildXML( Builder $builder ): void {
-		$wikiNames = $this->getConfiguredWikiNames();
+		$wikiNames = $this->dataLookup->getWikisConfigWikiNames();
 
 		if ( $this->isFinalizeOnly() ) {
 			// Workers only produced per-namespace artifacts (self-contained). Aggregate the
@@ -220,7 +151,8 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 
 		$fileExtensionsPerWiki = [];
 		foreach ( $wikiNames as $wikiName ) {
-			$spaces = $this->getSpacesForWiki( $wikiName );
+			$spaces = $this->dataLookup->getWikisConfigSpacesForWikiName( $wikiName );
+
 			if ( $spaces === [] ) {
 				Log::to( 'console' )->notice( "No spaces found for wiki '$wikiName'." );
 				continue;
@@ -235,20 +167,21 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			if ( !$this->isWorker() ) {
 				$this->runSharedContentProcessors(
 					$builder,
-					$wikiName . '/_shared',
+					$this->getSharedStorageSubDir( $wikiName ),
 					array_map( 'intval', array_column( $spaces, 'space_id' ) )
 				);
 			}
 
 			$spacesMap = $this->buildSpacesMap( $spaces );
-			$deploymentInfo = $this->storeMigrationResult( $spacesMap, $builder, $wikiName );
+			$deploymentInfo = $this->storeMigrationResult( $spacesMap, $builder, $wikiName, $wikiNames );
 
 			if ( !$this->isWorker() ) {
 				$sidebarProcessor = new Sidebar(
 					$this->dataLookup, $this->migrationConfig, $this->dest, $spaces
 				);
-				$sidebarProcessor->setSubDir( $wikiName );
+				$sidebarProcessor->setSubDir( $this->getWikiStorageSubDir( $wikiName ) );
 				$sidebarProcessor->execute();
+				$this->writeCategories( $builder, $wikiName, $spaces, $wikiNames );
 
 				$this->addWikiImportHelper( $wikiName );
 				$this->writeDeploymentLog( $deploymentInfo, $wikiName );
@@ -260,37 +193,17 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		if ( !$this->isWorker() ) {
+			$this->writeUsers();
 			$this->writeUserReadableDBLog();
+			$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
+			if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+				foreach ( $wikiNames as $wikiName ) {
+					$wikiLang = $this->dataLookup->getTargetWikiLanguageForWikiName( $wikiName );
+					$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
+				}
+			}
 			$this->writeManifest( $fileExtensionsPerWiki );
 		}
-	}
-
-	/**
-	 * Target wiki names to process. If no wiki mapping was configured (no --wikis CSV
-	 * supplied to analyze), all spaces are grouped under a single implicit wiki name, so
-	 * migrations without an explicit wiki mapping are composed the same way as migrations
-	 * with exactly one configured wiki.
-	 *
-	 * @return string[]
-	 */
-	private function getConfiguredWikiNames(): array {
-		$wikiNames = $this->dataLookup->getWikisConfigWikiNames();
-		if ( $wikiNames === [] ) {
-			return [ self::DEFAULT_WIKI_NAME ];
-		}
-		return $wikiNames;
-	}
-
-	/**
-	 * @param string $wikiName
-	 * @return array
-	 */
-	private function getSpacesForWiki( string $wikiName ): array {
-		if ( $this->dataLookup->getWikisConfigWikiNames() === [] ) {
-			// No wiki mapping configured: every known space belongs to the implicit wiki.
-			return $this->dataLookup->getSpaces();
-		}
-		return $this->dataLookup->getWikisConfigSpacesForWikiName( $wikiName );
 	}
 
 	/**
@@ -301,11 +214,12 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @param array $spacesMap
 	 * @param Builder $builder
 	 * @param string $wikiName
+	 * @param string[] $wikiNames
 	 * @return ComposerDeploymentInfo Aggregated over the namespaces *this call* processed
 	 *   (all of them for a single-process run, only this worker's slice otherwise).
 	 */
 	private function storeMigrationResult(
-		array $spacesMap, Builder $builder, string $wikiName = ''
+		array $spacesMap, Builder $builder, string $wikiName, array $wikiNames
 	): ComposerDeploymentInfo {
 		$wikiDeploymentInfo = new ComposerDeploymentInfo();
 
@@ -315,7 +229,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 				continue;
 			}
 
-			if ( !$this->isMyShare( $this->namespaceShardIndex++ ) ) {
+			if ( !$this->isMyNextShare() ) {
 				continue;
 			}
 
@@ -324,6 +238,9 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 				continue;
 			}
 			$subDir = $wikiName . '/' . $namespace;
+			$storageSubDir = $this->getNamespaceStorageSubDir( $wikiName, $namespace );
+			$logSubDir = $this->getNamespaceLogStorageSubDir( $wikiName, $namespace );
+			$invalidSubDir = $this->getNamespaceInvalidStorageSubDir( $wikiName, $namespace );
 
 			// Own instance per namespace: keeps this namespace's processing (and its
 			// skipped-pages log) self-contained and safe to run concurrently with other
@@ -336,7 +253,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$spaceIds = array_keys( $spaces );
 			foreach ( $processors as $processor ) {
 				if ( $processor instanceof ISubDirAware ) {
-					$processor->setSubDir( $subDir );
+					$processor->setSubDir( $storageSubDir );
 				}
 				if ( $processor instanceof ISpaceIdsDependentProcessor ) {
 					$processor->setCurrentSpaceIds( $spaceIds );
@@ -344,20 +261,20 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 				$processor->execute();
 			}
 
-			// Add enhanced sidebar to the namespace directory, not shared. It is a namespace-scoped feature.
-			$sidebarProcessor = new Sidebar(
-				$this->dataLookup, $this->migrationConfig, $this->dest, $spaces
-			);
-			if ( $sidebarProcessor instanceof ISubDirAware ) {
+			if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+				// Add enhanced sidebar to the namespace directory, not shared. It is a namespace-scoped feature.
+				$sidebarProcessor = new Sidebar(
+					$this->dataLookup, $this->migrationConfig, $this->dest, $spaces
+				);
 				$sidebarProcessor->setSubDir( $subDir );
+				$sidebarProcessor->execute();
 			}
-			$sidebarProcessor->execute();
 
-			$this->writeSkippedPagesLog( $namespace, $namespaceDeploymentInfo, $subDir );
-			$this->writeInvalidPagesLog( $spaceIds, $namespace, $subDir );
-			$this->writeInvalidBlogPostsLog( $spaceIds, $namespace, $subDir );
-			$this->writeInvalidAttachmentsLog( $spaceIds, $namespace, $subDir );
-			$this->writeInvalidPageTemplatesLog( $spaceIds, $namespace, $subDir );
+			$this->writeSkippedPagesLog( $namespace, $namespaceDeploymentInfo, $logSubDir );
+			$this->writeInvalidPagesLog( $spaceIds, $namespace, $invalidSubDir );
+			$this->writeInvalidBlogPostsLog( $spaceIds, $namespace, $invalidSubDir );
+			$this->writeInvalidAttachmentsLog( $spaceIds, $namespace, $invalidSubDir );
+			$this->writeInvalidPageTemplatesLog( $spaceIds, $namespace, $invalidSubDir );
 
 			$wikiDeploymentInfo->addNamespace( $namespace );
 			foreach ( $namespaceDeploymentInfo->getFileExtensions() as $extension ) {
@@ -380,19 +297,9 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	}
 
 	/**
-	 * @return PipeChannel
-	 */
-	private function getPipeChannel(): PipeChannel {
-		if ( $this->pipeChannel === null ) {
-			$this->pipeChannel = new PipeChannel();
-		}
-		return $this->pipeChannel;
-	}
-
-	/**
 	 * Non-parallel pass run once after all compose workers have finished. Produces the
 	 * once-per-wiki artifacts (shared content, wiki-level sidebar, deployment.txt,
-	 * wikiimport.sh, namespace_import_config.json) that workers skipped while processing
+	 * wikiimport.sh, namespace configuration) that workers skipped while processing
 	 * their namespace slices, plus the migration-wide manifest.json.
 	 *
 	 * @param array $wikiNames
@@ -402,14 +309,14 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	private function finalizeWikis( array $wikiNames, Builder $builder ): void {
 		$fileExtensionsPerWiki = [];
 		foreach ( $wikiNames as $wikiName ) {
-			$spaces = $this->getSpacesForWiki( $wikiName );
+			$spaces = $this->dataLookup->getWikisConfigSpacesForWikiName( $wikiName );
 			if ( $spaces === [] ) {
 				continue;
 			}
 
 			$this->runSharedContentProcessors(
 				$builder,
-				$wikiName . '/_shared',
+				$this->getSharedStorageSubDir( $wikiName ),
 				array_map( 'intval', array_column( $spaces, 'space_id' ) )
 			);
 
@@ -419,8 +326,9 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$sidebarProcessor = new Sidebar(
 				$this->dataLookup, $this->migrationConfig, $this->dest, $spaces
 			);
-			$sidebarProcessor->setSubDir( $wikiName );
+			$sidebarProcessor->setSubDir( $this->getWikiStorageSubDir( $wikiName ) );
 			$sidebarProcessor->execute();
+			$this->writeCategories( $builder, $wikiName, $spaces, $wikiNames );
 
 			$this->addWikiImportHelper( $wikiName );
 			$this->writeDeploymentLog( $deploymentInfo, $wikiName );
@@ -429,12 +337,44 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$fileExtensionsPerWiki[$wikiName] = $deploymentInfo->getFileExtensions();
 		}
 
+		$this->writeUsers();
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			foreach ( $wikiNames as $wikiName ) {
+				$wikiLang = $this->dataLookup->getTargetWikiLanguageForWikiName( $wikiName );
+				$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
+			}
+		}
+		$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
 		$this->writeManifest( $fileExtensionsPerWiki );
 	}
 
 	/**
+	 * Writes the wiki-wide categories.xml next to the namespace directories.
+	 *
+	 * @param Builder $builder
+	 * @param string $wikiName
+	 * @param array $spaces
+	 * @param string[] $wikiNames
+	 * @return void
+	 */
+	private function writeCategories( Builder $builder, string $wikiName, array $spaces, array $wikiNames ): void {
+		$processor = new Categories(
+			$builder, $this->output, $this->dest, $this->migrationConfig, $this->dataLookup
+		);
+		$processor->setSubDir( $this->getWikiStorageSubDir( $wikiName ) );
+		$processor->setCurrentSpaceIds( array_map( 'intval', array_column( $spaces, 'space_id' ) ) );
+		$processor->execute();
+	}
+
+	/** Writes one user export for the complete migration. */
+	private function writeUsers(): void {
+		$processor = new Users( $this->dataLookup, $this->output, $this->dest );
+		$processor->execute();
+	}
+
+	/**
 	 * Reconstruct the wiki-level ComposerDeploymentInfo from each namespace's file
-	 * extensions, collected in memory from workers (via ComposeDataWriter) and passed
+	 * extensions, collected in memory from workers (via ComposerDataWriter) and passed
 	 * through $this->namespaceFileExtensions, without re-running any content processing.
 	 *
 	 * @param array $spacesMap
@@ -464,17 +404,90 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return void
 	 */
 	private function addWikiImportHelper( string $subDir = '' ): void {
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return;
+		}
+
 		$sourcePaths = glob( __DIR__ . '/_shell/*' );
 		if ( $sourcePaths === false || $sourcePaths === [] ) {
 			return;
 		}
 
-		$targetDir = $this->dest . "/result";
+		$targetDir = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY;
 		if ( $subDir !== '' ) {
 			$targetDir .= "/$subDir";
-			$sourcePath = __DIR__ . '/_shell/wikiimport.sh';
-			$this->copyShellScript( $sourcePath, $targetDir . '/wikiimport.sh' );
+			$sourcePath = __DIR__ . '/_shell/' . OutputPaths::WIKI_IMPORT_SCRIPT;
+			$this->copyShellScript( $sourcePath, $targetDir . '/' . OutputPaths::WIKI_IMPORT_SCRIPT );
 		}
+	}
+
+	/**
+	 * Resolves the output directory for one namespace.
+	 *
+	 * @param string $wikiName
+	 * @param string $namespace
+	 * @return string
+	 */
+	private function getNamespaceStorageSubDir( string $wikiName, string $namespace ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName . '/' . $namespace;
+		}
+
+		return $this->getContentInstallWikiRoot( $wikiName )
+			. '/' . OutputPaths::NAMESPACE_MARKER . '/' . rawurlencode( $namespace );
+	}
+
+	/** Resolves the log directory for a namespace. */
+	private function getNamespaceLogStorageSubDir( string $wikiName, string $namespace ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName . '/' . $namespace;
+		}
+
+		return $this->getContentInstallWikiRoot( $wikiName )
+			. '/' . OutputPaths::PACKAGE_LOG_DIRECTORY . '/' . rawurlencode( $namespace );
+	}
+
+	/** Resolves the invalid-content report directory for a namespace. */
+	private function getNamespaceInvalidStorageSubDir( string $wikiName, string $namespace ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName . '/' . $namespace;
+		}
+
+		return $this->getContentInstallWikiRoot( $wikiName )
+			. '/' . OutputPaths::INVALID_DIRECTORY . '/' . rawurlencode( $namespace );
+	}
+
+	/**
+	 * Resolves the output directory for wiki-scoped default content.
+	 *
+	 * @param string $wikiName
+	 * @return string
+	 */
+	private function getSharedStorageSubDir( string $wikiName ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName . '/' . OutputPaths::SHARED_DIRECTORY;
+		}
+
+		return $this->getContentInstallWikiRoot( $wikiName ) . '/' . OutputPaths::SHARED_DIRECTORY;
+	}
+
+	/**
+	 * Resolves the output directory for wiki-scoped package content.
+	 *
+	 * @param string $wikiName
+	 * @return string
+	 */
+	private function getWikiStorageSubDir( string $wikiName ): string {
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			return $wikiName;
+		}
+
+		return $this->getContentInstallWikiRoot( $wikiName ) . '/' . OutputPaths::WIKI_MARKER;
+	}
+
+	/** Resolves the package directory for a target wiki. */
+	private function getContentInstallWikiRoot( string $wikiName ): string {
+		return OutputPaths::WIKIS_DIRECTORY . '/' . $wikiName;
 	}
 
 	/**
@@ -567,9 +580,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 				$this->output, $this->dest, $this->migrationConfig,
 				$deploymentInfo, $this->skipHelper
 			),
-			new Users(
-				$this->dataLookup, $this->output, $this->dest
-			),
 			new InvalidContents(
 				$builder, $this->dataLookup, $this->workspace,
 				$this->output, $this->dest, $this->migrationConfig
@@ -593,73 +603,8 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		$fileExtensions = $deploymentInfo->getFileExtensions();
 		$content .= $this->makeListContent( $fileExtensions );
 
-		$logDir = $this->ensureDeploymentInfoPath( $subDir );
-		file_put_contents( $logDir . "/deployment.txt", $content );
-	}
-
-	/**
-	 * Writes a per-wiki "namespace_import_config.json" listing every target MediaWiki
-	 * namespace used by that wiki, except the main namespace (NS_MAIN), which needs no
-	 * import configuration. Namespace IDs start at 3000 and increase in steps of 2 (3000,
-	 * 3002, 3004, ...), assigned in the order namespaces first appeared for that wiki. Each
-	 * namespace also gets a corresponding talk namespace, at ID + 1 and name suffixed with
-	 * "_talk", which is why IDs are spaced two apart. If a wiki has no namespace left after
-	 * excluding NS_MAIN (e.g. its only space is mapped to the main namespace), no file is
-	 * written.
-	 *
-	 * @param ComposerDeploymentInfo $deploymentInfo
-	 * @param string $wikiName
-	 *
-	 * @return void
-	 * @throws Exception
-	 */
-	private function writeNamespaceImportConfig( ComposerDeploymentInfo $deploymentInfo, string $wikiName ): void {
-		if ( self::NAMESPACE_IMPORT_ID_STEP < 2 ) {
-			throw new Exception( "Namespace import configuration error" );
-		}
-
-		$namespaces = array_values( array_filter(
-			$deploymentInfo->getNamespaces(),
-			static function ( string $namespace ): bool {
-				return $namespace !== 'NS_MAIN';
-			}
-		) );
-
-		if ( $namespaces === [] ) {
-			return;
-		}
-
-		$config = [];
-		$namespaceId = self::NAMESPACE_IMPORT_ID_START;
-		foreach ( $namespaces as $namespace ) {
-			$config[(string)( $namespaceId )] = [
-				'name' => $namespace,
-				'subpages' => true,
-				'content' => true,
-				'pagetemplates' => true,
-				'visualeditor' => true,
-				'smw' => true,
-				'commentstreams' => true,
-			];
-
-			$config[(string)( $namespaceId + 1 )] = [
-				'name' => $namespace . "_talk",
-				'subpages' => true,
-				'content' => false,
-				'pagetemplates' => false,
-				'visualeditor' => false,
-				'smw' => false,
-				'commentstreams' => false,
-			];
-
-			$namespaceId += self::NAMESPACE_IMPORT_ID_STEP;
-		}
-
-		$logDir = $this->ensureDeploymentInfoPath( $wikiName );
-		file_put_contents(
-			$logDir . '/namespace_import_config.json',
-			json_encode( $config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
-		);
+		$logDir = $this->ensureDeploymentInfoPath( $this->getWikiMetadataStorageSubDir( $subDir ) );
+		file_put_contents( $logDir . '/' . OutputPaths::DEPLOYMENT_FILE, $content );
 	}
 
 	/**
@@ -675,7 +620,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		$content = $this->makeListContent( $skippedPages );
 
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/skipped_pages.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::SKIPPED_PAGES_LOG, $content );
 	}
 
 	/**
@@ -684,7 +629,6 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	private function writeUserReadableDBLog(): void {
 		$this->writeDBLogContent( 'error' );
 		$this->writeDBLogContent( 'warning' );
-		$this->writeDBLogContent( 'info' );
 	}
 
 	/**
@@ -705,11 +649,17 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 */
 	private function writeDBLogContent( string $type ): void {
 		$data = $this->workspaceDB->getLogEntriesForStep( 'compose', $type );
+		if ( !$data ) {
+			return;
+		}
 		$content = '';
 		foreach ( $data as $item ) {
 			$content .= $item['caller'] . ': ' . $item['text'] . "\n";
 		}
-		file_put_contents( $this->dest . "/composer_{$type}.log", $content );
+		file_put_contents(
+			$this->dest . '/' . OutputPaths::COMPOSER_LOG_PREFIX . $type . OutputPaths::LOG_EXTENSION,
+			$content
+		);
 	}
 
 	/**
@@ -734,7 +684,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_pages.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_PAGES_LOG, $content );
 	}
 
 	/**
@@ -759,7 +709,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_blog_posts.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_BLOG_POSTS_LOG, $content );
 	}
 
 	/**
@@ -785,7 +735,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_page_templates.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_PAGE_TEMPLATES_LOG, $content );
 	}
 
 	/**
@@ -812,7 +762,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$content .= $line . "\n";
 		}
 		$logDir = $this->ensureLogPath( $subDir );
-		file_put_contents( $logDir . "/invalid_attachments.log", $content );
+		file_put_contents( $logDir . '/' . OutputPaths::INVALID_ATTACHMENTS_LOG, $content );
 	}
 
 	/**
@@ -820,8 +770,11 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return string
 	 */
 	private function ensureLogPath( string $subDir ): string {
-		$path = $this->dest . "/result";
-		$path .= "/$subDir/log";
+		$path = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY;
+		$path .= "/$subDir";
+		if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+			$path .= '/' . OutputPaths::LOG_DIRECTORY;
+		}
 		DirectoryHelper::ensure( $path );
 
 		return $path;
@@ -832,7 +785,7 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * @return string
 	 */
 	private function ensureDeploymentInfoPath( string $subDir ): string {
-		$path = $this->dest . "/result";
+		$path = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY;
 		$path .= "/$subDir";
 		DirectoryHelper::ensure( $path );
 
@@ -869,83 +822,4 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 	}
 
-	/**
-	 * Writes a "manifest.json" file to the result directory, describing the deployable
-	 * wikis produced by a multi-wiki (wiki-based) migration run.
-	 *
-	 * @param array $fileExtensionsPerWiki Map of wiki name to the file extensions used in that wiki
-	 * @return void
-	 */
-	private function writeManifest( array $fileExtensionsPerWiki ): void {
-		if ( $fileExtensionsPerWiki === [] ) {
-			return;
-		}
-
-		$wikis = [];
-		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
-			$hasNamespaceImportConfig = file_exists(
-				$this->dest . "/result/$wikiName/namespace_import_config.json"
-			);
-
-			$scripts = [];
-			foreach ( $this->getManifestScriptTemplates( $hasNamespaceImportConfig ) as $scriptTemplate ) {
-				$scripts[] = str_replace( '<instance_id>', $wikiName, $scriptTemplate );
-			}
-
-			$wikis[] = [
-				'sfr' => $wikiName,
-				'file_extensions' => $fileExtensions,
-				'scripts' => $scripts,
-			];
-		}
-
-		$manifest = [
-			'source_system' => 'confluence',
-			'package_id' => $this->makePackageId(),
-			'target' => [
-				'wikis' => $wikis,
-			],
-		];
-
-		file_put_contents(
-			$this->dest . '/result/manifest.json',
-			json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
-		);
-	}
-
-	/**
-	 * @param bool $hasNamespaceImportConfig Whether a "namespace_import_config.json" was
-	 *   written for this wiki. It is only written when the wiki has namespaces besides
-	 *   NS_MAIN, so wikis with only the main namespace must skip the import script.
-	 * @return string[]
-	 */
-	private function getManifestScriptTemplates( bool $hasNamespaceImportConfig ): array {
-		$scripts = [];
-		if ( $hasNamespaceImportConfig ) {
-			$scripts[] = 'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
-				. 'ImportNamespaces.php --json ./result/<instance_id>/namespace_import_config.json';
-		}
-
-		$scripts[] = './result/<instance_id>/wikiimport.sh --sfr=<instance_id> --add-default';
-		$scripts[] = 'php /app/bluespice/w/maintenance/rebuildall.php --sfr=<instance_id>';
-
-		return $scripts;
-	}
-
-	/**
-	 * Builds a package id from the name of the parent directory of the workspace
-	 * (the migration project directory) and the current date, e.g.
-	 * "customer-x-2026-08-10-v1". Falls back to "migration" if the parent
-	 * directory name cannot be determined.
-	 *
-	 * @return string
-	 */
-	private function makePackageId(): string {
-		$parentDirName = basename( dirname( rtrim( $this->dest, '/' ) ) );
-		if ( $parentDirName === '' || $parentDirName === '.' || $parentDirName === '/' || $parentDirName === false ) {
-			$parentDirName = 'migration';
-		}
-
-		return $parentDirName . '-' . date( 'Y-m-d' );
-	}
 }

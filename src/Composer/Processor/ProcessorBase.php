@@ -3,14 +3,21 @@
 namespace HalloWelt\MigrateConfluence\Composer\Processor;
 
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
+use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MigrateConfluence\Composer\IConfluenceComposerProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISpaceIdsDependentProcessor;
 use HalloWelt\MigrateConfluence\Composer\ISubDirAware;
-use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\DefaultStorageTrait;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
+use HalloWelt\MigrateConfluence\Utility\PageConstraintsXml;
 use Symfony\Component\Console\Output\Output;
 
 abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsDependentProcessor, ISubDirAware {
+
+	use DefaultStorageTrait;
+	use ContentInstallPackageStorageTrait;
 
 	/** @var bool */
 	protected bool $multiXmlOutputEnabled = false;
@@ -18,17 +25,28 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	/** @var int */
 	protected int $limit = 0;
 
+	/** Let the builder derive model/format from the title extension (.css, .js, .json). */
+	protected bool $guessModelFromTitle = false;
+
 	/** @var int */
 	protected int $numOfRevisions = 0;
 
 	/** @var int */
 	protected int $outputXmlFile = 0;
 
+	private bool $contentInstallSplitOutputStarted = false;
+
 	/** @var string */
 	protected string $subDir = '';
 
 	/** @var int[]|null */
 	protected ?array $currentSpaceIds = null;
+
+	/** @var array<string, array> Constraints rows by wiki title */
+	private array $pageConstraints = [];
+
+	/** @var array<string, true> Titles in the output file under construction */
+	private array $titlesInOutputFile = [];
 
 	/**
 	 * @param Builder $builder
@@ -65,6 +83,23 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	}
 
 	/**
+	 * Sets the restrictions to be written for a page. Must be called before its revisions are added.
+	 *
+	 * @param string $wikiTitle
+	 * @param array|null $row Stored constraints; null (none found) restricts the page completely
+	 */
+	protected function registerPageConstraints( string $wikiTitle, ?array $row ): void {
+		if ( !$this->migrationConfig->getAddPageConstraints() ) {
+			return;
+		}
+		if ( $row === null ) {
+			Log::to( 'console' )->warning( "No page constraints found for '$wikiTitle'; page is locked down." );
+			$row = PageConstraintsXml::FAIL_CLOSED;
+		}
+		$this->pageConstraints[$wikiTitle] = $row;
+	}
+
+	/**
 	 * @param string $wikiPageName
 	 * @param string $wikiText
 	 * @param string $timestamp
@@ -79,12 +114,26 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 		string $wikiPageName, string $wikiText, string $timestamp = '',
 		string $username = '', string $model = '', string $format = '', array $slotData = []
 	): void {
+		if ( $this->multiXmlOutputEnabled && $this->migrationConfig->getUseContentInstallPackage()
+			&& $this->numOfRevisions >= $this->limit
+		) {
+			$this->writeOutputFile( true );
+			$this->numOfRevisions = 0;
+		}
+
+		if ( !$this->guessModelFromTitle ) {
+			// model/format: Builder guesses model/format from the title's extension (e.g. "Page.json"),
+			// but most callers of this method want to write wikitext.
+			$model = $model ?: 'wikitext';
+			$format = $format ?: 'text/x-wiki';
+		}
 		$this->builder->addRevision(
 			$wikiPageName, $wikiText, $timestamp, $username, $model, $format, $slotData
 		);
+		$this->titlesInOutputFile[$wikiPageName] = true;
 		$this->numOfRevisions++;
 
-		if ( $this->multiXmlOutputEnabled ) {
+		if ( $this->multiXmlOutputEnabled && !$this->migrationConfig->getUseContentInstallPackage() ) {
 			if ( $this->numOfRevisions >= $this->limit ) {
 				$this->writeOutputFile();
 				$this->numOfRevisions = 0;
@@ -111,6 +160,7 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 		$this->builder->addFileRevision(
 			$filename, $wikitext, $base64Contents, $timestamp, $username, $model, $format
 		);
+		$this->titlesInOutputFile['File:' . $filename] = true;
 		$this->numOfRevisions++;
 
 		if ( $this->multiXmlOutputEnabled ) {
@@ -124,18 +174,36 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 	/**
 	 * @return void
 	 */
-	protected function writeOutputFile(): void {
-		$name = $this->getOutputName();
+	protected function writeOutputFile( bool $isSplitFile = false ): void {
+		$name = $this->getStorageOutputName();
 
 		if ( $this->multiXmlOutputEnabled ) {
-			$this->outputXmlFile++;
-			$num = (string)$this->outputXmlFile;
-			$name .= '-' . str_pad( $num, 8, '0', STR_PAD_LEFT );
+			if ( !$this->migrationConfig->getUseContentInstallPackage() || $isSplitFile ) {
+				$this->contentInstallSplitOutputStarted = $this->contentInstallSplitOutputStarted || $isSplitFile;
+				$this->outputXmlFile++;
+			} elseif ( $this->contentInstallSplitOutputStarted ) {
+				$this->outputXmlFile++;
+			}
+
+			if ( !$this->migrationConfig->getUseContentInstallPackage() || $this->contentInstallSplitOutputStarted ) {
+				$num = (string)$this->outputXmlFile;
+				$name .= '-' . str_pad( $num, 8, '0', STR_PAD_LEFT );
+			}
 		}
 
-		$name .= '.xml';
+		$name .= OutputPaths::XML_EXTENSION;
 
 		$basePath = $this->getBasePath();
+
+		// Pages spanning several output files need the element in each of them
+		foreach ( array_keys( $this->titlesInOutputFile ) as $title ) {
+			if ( isset( $this->pageConstraints[$title] ) ) {
+				$element = $this->builder->createCustomPageElement( 'pageconstraints' );
+				PageConstraintsXml::fill( $element, $this->pageConstraints[$title] );
+				$this->builder->addCustomPageElement( $title, $element );
+			}
+		}
+		$this->titlesInOutputFile = [];
 
 		$this->builder->buildAndSave( $basePath . $name );
 		$this->builder->reset();
@@ -153,22 +221,27 @@ abstract class ProcessorBase implements IConfluenceComposerProcessor, ISpaceIdsD
 		return substr( $title, 0, $colonPos );
 	}
 
-	/**
-	 * @return string
-	 */
 	protected function getOutputName(): string {
-		return 'output';
+		return OutputPaths::OUTPUT_NAME;
 	}
 
 	/**
 	 * @return string
 	 */
 	private function getBasePath(): string {
-		$basePath = $this->dest . "/result/";
-		if ( $this->subDir !== '' ) {
-			$basePath .= $this->subDir . '/';
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			if ( $this->getOutputName() === OutputPaths::INVALID_CONTENTS_NAME ) {
+				return $this->getContentInstallPackageInvalidBasePath( $this->dest, $this->subDir );
+			}
+			return $this->getContentInstallPackageBasePath( $this->dest, $this->subDir );
 		}
-		DirectoryHelper::ensure( $basePath );
-		return $basePath;
+		return $this->getDefaultStorageBasePath( $this->dest, $this->subDir );
+	}
+
+	private function getStorageOutputName(): string {
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			return $this->getContentInstallPackageOutputName( $this->getOutputName(), $this->subDir );
+		}
+		return $this->getDefaultStorageOutputName( $this->getOutputName() );
 	}
 }

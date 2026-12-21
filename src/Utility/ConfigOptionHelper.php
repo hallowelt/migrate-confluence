@@ -34,7 +34,16 @@ class ConfigOptionHelper {
 			return "Config file '$filename' must contain a 'config' key with an array of configuration options.";
 		}
 
-		$this->advancedConfig = $config['config'];
+		$migrationConfigData = $config['config'];
+
+		$confluenceBaseUrls = $migrationConfigData['confluence-base-urls'] ?? [];
+		foreach ( $confluenceBaseUrls as $baseUrl ) {
+			if ( !is_string( $baseUrl ) || trim( $baseUrl ) === '' ) {
+				return "Config file '$filename' contains invalid confluence base URL.";
+			}
+		}
+
+		$this->advancedConfig = $migrationConfigData;
 
 		// No validation errors
 		return null;

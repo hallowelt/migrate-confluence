@@ -1,4 +1,0 @@
-{{Info###BREAK###|body = ###BREAK###{| class="wikitable"
-|-
-| A || B
-|}}}

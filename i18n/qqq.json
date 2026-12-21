@@ -1,0 +1,21 @@
+{
+	"common-processor-details-summary-cql-note": "Note for the customer about the CQL query",
+	"common-processor-roadmap-missing-source-parameter": "Note for the customer about the missing source parameter",
+	"common-processor-roadmap-month-jan": "Abbreviated January label in the generated roadmap SVG",
+	"common-processor-roadmap-month-feb": "Abbreviated February label in the generated roadmap SVG",
+	"common-processor-roadmap-month-mar": "Abbreviated March label in the generated roadmap SVG",
+	"common-processor-roadmap-month-apr": "Abbreviated April label in the generated roadmap SVG",
+	"common-processor-roadmap-month-may": "Abbreviated May label in the generated roadmap SVG",
+	"common-processor-roadmap-month-jun": "Abbreviated June label in the generated roadmap SVG",
+	"common-processor-roadmap-month-jul": "Abbreviated July label in the generated roadmap SVG",
+	"common-processor-roadmap-month-aug": "Abbreviated August label in the generated roadmap SVG",
+	"common-processor-roadmap-month-sep": "Abbreviated September label in the generated roadmap SVG",
+	"common-processor-roadmap-month-oct": "Abbreviated October label in the generated roadmap SVG",
+	"common-processor-roadmap-month-nov": "Abbreviated November label in the generated roadmap SVG",
+	"common-processor-roadmap-month-dec": "Abbreviated December label in the generated roadmap SVG",
+	"common-processor-create-from-template-blueprint-not-available": "Note for the customer when the blueprint is not available",
+	"common-processor-create-from-template-missing-template-id": "Note for the customer when the template ID is missing",
+	"common-processor-create-from-template-not-found": "Note for the customer when the template could not be found",
+	"common-processor-attachments-list-title": "Title of the additional attachments list",
+	"utility-title-builder-mainpage": "Localized title used for a space homepage"
+}

@@ -6,7 +6,7 @@
 
 <div class="ac-metadata-from">
 
-meta form conntent
+meta from content
 
 </div>
 

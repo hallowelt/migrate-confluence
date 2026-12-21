@@ -20,6 +20,14 @@ class DBComposerDataLookup {
 	}
 
 	/**
+	 * @param int[] $spaceIds
+	 * @return string[] Unique category labels used in the given spaces
+	 */
+	public function getCategoryLabelsForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getCategoryLabelsForSpaceIds( $spaceIds );
+	}
+
+	/**
 	 * @param int|null $spaceId
 	 * @return array
 	 */
@@ -28,11 +36,31 @@ class DBComposerDataLookup {
 	}
 
 	/**
+	 * Returns current page titles for the supplied spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageIdWikiPageTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getPageIdWikiPageTitleMapForSpaceIds( $spaceIds );
+	}
+
+	/**
 	 * @param int|null $spaceId
 	 * @return array
 	 */
 	public function getBlogPostIdWikiBlogPostTitleMap( ?int $spaceId = null ): array {
 		return $this->workspaceDB->getBlogPostIdWikiBlogPostTitleMap( $spaceId );
+	}
+
+	/**
+	 * Returns current blog post titles for the supplied spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getBlogPostIdWikiBlogPostTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getBlogPostIdWikiBlogPostTitleMapForSpaceIds( $spaceIds );
 	}
 
 	/**
@@ -151,6 +179,16 @@ class DBComposerDataLookup {
 	}
 
 	/**
+	 * Returns page template titles for the supplied spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return array<int, string|null>
+	 */
+	public function getPageTemplateIdWikiTitleMapForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getPageTemplateIdWikiTitleMapForSpaceIds( $spaceIds );
+	}
+
+	/**
 	 * @param int $templateId
 	 * @return array
 	 */
@@ -185,6 +223,14 @@ class DBComposerDataLookup {
 	 */
 	public function getWikiPageTitleFromPageId( int $pageId ): ?string {
 		return $this->workspaceDB->getWikiPageTitleFromPageId( $pageId );
+	}
+
+	/**
+	 * @param int $contentId ID of a page or blog post
+	 * @return array{type: string, timestamp: string, targets: array}|null
+	 */
+	public function getPageConstraints( int $contentId ): ?array {
+		return $this->workspaceDB->getPageConstraintsForContentId( $contentId );
 	}
 
 	/**
@@ -345,5 +391,9 @@ class DBComposerDataLookup {
 
 	public function getWikisConfigSpacesForWikiName( string $wikiName ): array {
 		return $this->workspaceDB->getWikisConfigSpacesForWikiName( $wikiName );
+	}
+
+	public function getTargetWikiLanguageForWikiName( string $wikiName ): string {
+		return $this->workspaceDB->getTargetWikiLanguageForWikiName( $wikiName );
 	}
 }

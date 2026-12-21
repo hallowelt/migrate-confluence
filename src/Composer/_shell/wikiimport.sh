@@ -6,6 +6,7 @@
 #   result/<wiki-name>/<namespace>/{files,pages,page-talk,blogs,blog-talk,templates}.xml
 #   result/<wiki-name>/_shared/{default-files,default-pages}.xml
 #   result/<wiki-name>/_shared/default-images/*
+#   result/<wiki-name>/categories.xml
 #
 # The files in "_shared" are only imported when --add-default is set.
 
@@ -13,7 +14,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: ./wikiimport.sh --wiki-root=/path/to/wiki-root [--src=/path/to/result/<wiki-name>] [--add-default] [--dry] [--sfr=<wiki-instance>] [--mode=all|no-files|files-only]
+Usage: ./wikiimport.sh --wiki-root=/path/to/wiki-root [--src=/path/to/result/<wiki-name>] [--add-default] [--no-categories] [--dry-run] [--sfr=<wiki-instance>] [--mode=all|no-files|files-only]
 
 Imports every namespace directory inside the selected wiki result directory.
 Supports both single-file output (e.g. pages.xml) and split output
@@ -23,7 +24,8 @@ Options:
   --wiki-root=PATH  Path to the MediaWiki root directory
   --src=PATH        Wiki result directory (defaults to this script's directory)
   --add-default     Also import default-files*.xml and default-pages*.xml from <src>/_shared
-  --dry             Dry run, only print the import commands instead of running them
+  --no-categories   Do not import the category pages from <src>/categories*.xml
+  --dry-run         Dry run (alias: --dry), only print the import commands instead of running them
   --sfr=NAME        MediaWiki wiki instance passed to the import maintenance scripts
   --mode=MODE       What to import (default: all)
                       all         Import everything (pages, templates, comments, sidebar,
@@ -46,10 +48,13 @@ Import order per namespace directory:
   8) blog-talk*.xml              (skipped in --mode=files-only)
   9) enhanced-sidebar*.xml       (skipped in --mode=files-only)
 
+After all namespace directories, the wiki wide <src>/categories*.xml is imported
+(skipped in --mode=files-only and with --no-categories).
+
 Notes:
 - Only pages*.xml is mandatory, and only in --mode=all/no-files. All other groups
   are skipped when missing.
-- user.xml is intentionally ignored.
+- users.xml is intentionally ignored.
 EOF
 }
 
@@ -61,6 +66,7 @@ sfr=""
 wiki_root=""
 add_default=0
 dry=0
+import_categories=1
 mode="all"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -88,7 +94,10 @@ for arg in "$@"; do
     --files-only)
       mode="files-only"
       ;;
-    --dry)
+    --no-categories)
+      import_categories=0
+      ;;
+    --dry|--dry-run)
       dry=1
       ;;
     -h|--help)
@@ -199,10 +208,10 @@ run_import_dump_file() {
   fi
   args+=("$file")
   if (( dry == 1 )); then
-    echo "DRY RUN: cd $wiki_root && php maintenance/importDump.php ${args[*]}"
+    echo "DRY RUN: cd $wiki_root && php maintenance/importDump.php --no-updates ${args[*]}"
     return 0
   fi
-  ( cd "$wiki_root" && php maintenance/importDump.php "${args[@]}" )
+  ( cd "$wiki_root" && php maintenance/importDump.php --no-updates "${args[@]}" )
 }
 
 # Imports a file (media) XML dump.
@@ -283,8 +292,8 @@ import_namespace_directory() {
     run_group "$source_dir" "enhanced-sidebar" "dump" "optional"
   fi
 
-  if [[ -f "$source_dir/user.xml" ]]; then
-    echo "Note: user.xml exists at $source_dir/user.xml and is intentionally ignored."
+  if [[ -f "$source_dir/users.xml" ]]; then
+    echo "Note: users.xml exists at $source_dir/users.xml and is intentionally ignored."
   fi
 }
 
@@ -326,6 +335,14 @@ for namespace_dir in "${namespace_dirs[@]}"; do
     exit 1
   fi
 done
+
+# The category pages live next to the namespace directories, too.
+if [[ "$mode" != "files-only" && "$import_categories" -eq 1 ]]; then
+  if ! run_group "$src" "categories" "dump" "optional"; then
+    echo "Error: import failed for categories in $src" >&2
+    exit 1
+  fi
+fi
 
 # The wiki wide sidebar lives next to the namespace directories.
 if [[ "$mode" != "files-only" ]]; then

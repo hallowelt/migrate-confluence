@@ -3,9 +3,10 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest;
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ChildrenMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\RecentlyUpdatedMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\SpaceDetailsMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Children;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\RecentlyUpdated;
+use HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\SpaceDetails;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 
@@ -15,9 +16,9 @@ use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 class InlineListMacrosBlueSpiceGalaxyChainTest extends MacroChainTestBase {
 
 	/**
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\ChildrenMacro::process
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\SpaceDetailsMacro::process
-	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\RecentlyUpdatedMacro::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\Children::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\SpaceDetails::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\BlueSpiceGalaxy\Macro\RecentlyUpdated::process
 	 * @dataProvider provideFixtures
 	 */
 	public function testMacroChain( string $inputFixture, string $expectedFixture, string $processor ): void {
@@ -51,15 +52,19 @@ class InlineListMacrosBlueSpiceGalaxyChainTest extends MacroChainTestBase {
 		$writer = $this->createConverterDataWriter();
 
 		return match ( $name ) {
-			'children' => new ChildrenMacro(
+			'children' => new Children( ConversionContextTestFactory::fromProcessorArguments(
 				$writer,
 				42,
 				'SomePage',
 				new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat() ),
 				$this->placeholderManager
+			) ),
+			'recently' => new RecentlyUpdated(
+				ConversionContextTestFactory::fromProcessorArguments( $this->placeholderManager )
 			),
-			'recently' => new RecentlyUpdatedMacro( $this->placeholderManager ),
-			'space' => new SpaceDetailsMacro( $writer, 1, $this->placeholderManager ),
+			'space' => new SpaceDetails(
+				ConversionContextTestFactory::fromProcessorArguments( $writer, 1, $this->placeholderManager )
+			),
 		};
 	}
 }
