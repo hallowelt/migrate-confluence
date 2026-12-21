@@ -46,7 +46,18 @@ class AnchorLink extends LinkProcessorBase {
 	 */
 	protected function doProcessLink( DOMElement $node ): void {
 		$anchor = $node->getAttribute( 'ac:anchor' );
-		$linkParts = [ '#' . $anchor ];
+		// An anchored link may also target another page,
+		// so check for a page element before treating it as local.
+		// ri:content-id and ri:space-key are used to identify the target page.
+		$pageLink = $node->getElementsByTagName( 'page' )->item( 0 );
+		$isBrokenPageLink = false;
+		if ( $pageLink instanceof DOMElement ) {
+			$resolution = $this->context->linkResolver->resolvePage( $pageLink );
+			$linkParts = [ $resolution['title'] . '#' . $anchor ];
+			$isBrokenPageLink = $resolution['isBroken'];
+		} else {
+			$linkParts = [ '#' . $anchor ];
+		}
 
 		$linkBodys = $node->getElementsByTagName( 'link-body' );
 		$linkBody = $linkBodys->item( 0 );
@@ -61,6 +72,9 @@ class AnchorLink extends LinkProcessorBase {
 		}
 
 		$replacement = $this->makeLink( $linkParts );
+		if ( $isBrokenPageLink ) {
+			$replacement .= $this->getCategoryBroken( 'page_link' );
+		}
 
 		$node->parentNode->replaceChild(
 			$this->createTextNode( $node->ownerDocument, $replacement, __METHOD__ ),

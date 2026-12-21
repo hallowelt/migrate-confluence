@@ -1,0 +1,21 @@
+{
+	"common-processor-details-summary-cql-note": "Details-Zusammenfassung - CQL: $1",
+	"common-processor-roadmap-missing-source-parameter": "Fehlender Parameter \"$1\" im Roadmap-Makro.",
+	"common-processor-roadmap-month-jan": "Jan",
+	"common-processor-roadmap-month-feb": "Feb",
+	"common-processor-roadmap-month-mar": "Mär",
+	"common-processor-roadmap-month-apr": "Apr",
+	"common-processor-roadmap-month-may": "Mai",
+	"common-processor-roadmap-month-jun": "Jun",
+	"common-processor-roadmap-month-jul": "Jul",
+	"common-processor-roadmap-month-aug": "Aug",
+	"common-processor-roadmap-month-sep": "Sep",
+	"common-processor-roadmap-month-oct": "Okt",
+	"common-processor-roadmap-month-nov": "Nov",
+	"common-processor-roadmap-month-dec": "Dez",
+	"common-processor-create-from-template-blueprint-not-available": "Die Vorlage ist ein Confluence-Blueprint oder -Plugin und nicht verfügbar (blueprintModuleCompleteKey: $1)",
+	"common-processor-create-from-template-missing-template-id": "Fehlender Parameter \"$1\" im Makro \"create-from-template\"",
+	"common-processor-create-from-template-not-found": "Die Vorlage wurde nicht gefunden (templateId: $1)",
+	"common-processor-attachments-list-title": "Anhänge",
+	"utility-title-builder-mainpage": "Hauptseite"
+}

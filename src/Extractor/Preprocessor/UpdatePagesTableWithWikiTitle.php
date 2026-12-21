@@ -9,9 +9,9 @@ use HalloWelt\MediaWiki\Lib\Migration\TitleCompressor;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Extractor\DataWriter\IExtractorDataWriter;
 use HalloWelt\MigrateConfluence\Extractor\ProcessorBase;
-use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\TitleBuilder;
 use HalloWelt\MigrateConfluence\Utility\TitleValidityChecker;
+use HalloWelt\MigrateConfluence\Utility\TranslatableString;
 use HalloWelt\MigrateConfluence\Utility\WikisConfig;
 use HalloWelt\MigrateConfluence\Utility\WikiTitleUniquifier;
 
@@ -22,13 +22,11 @@ class UpdatePagesTableWithWikiTitle extends ProcessorBase {
 	/**
 	 * @param WorkspaceDB $workspaceDB
 	 * @param IExtractorDataWriter $writer
-	 * @param MigrationConfig $migrationConfig
 	 * @param WikisConfig $wikisConfig
 	 */
 	public function __construct(
 		WorkspaceDB $workspaceDB,
 		IExtractorDataWriter $writer,
-		private MigrationConfig $migrationConfig,
 		private WikisConfig $wikisConfig
 	) {
 		parent::__construct( $workspaceDB, $writer );
@@ -49,12 +47,14 @@ class UpdatePagesTableWithWikiTitle extends ProcessorBase {
 	 */
 	private function updateWikiTitles(): void {
 		$spaceIdPrefixMap = $this->getSpaceIdPrefixMap();
+		$spaceIdMainpageTitleMap = $this->getSpaceIdMainpageTitleMap( $spaceIdPrefixMap );
+
 		$titleBuilder = new TitleBuilder(
 			$spaceIdPrefixMap,
 			$this->workspaceDB->getMapSpaceIdToHomepageId(),
 			$this->workspaceDB->getMapPageIdtoParentPageId(),
 			$this->workspaceDB->getMapPageIdToConfluenceTitle(),
-			$this->migrationConfig->getMainPageName()
+			$spaceIdMainpageTitleMap
 		);
 
 		$pages = $this->workspaceDB->getPages();
@@ -165,6 +165,36 @@ class UpdatePagesTableWithWikiTitle extends ProcessorBase {
 			$interwikiTitle = $this->getInterwikiTitle( (int)$pageId, $wikiTitle );
 			$this->workspaceDB->updatePageInterwikiTitle( (int)$pageId, $interwikiTitle );
 		}
+	}
+
+	/**
+	 * Resolves the localized main page title for each target space.
+	 *
+	 * @param array<int,string> $spaceIdPrefixMap
+	 * @return array<int,string>
+	 * @throws Exception
+	 */
+	private function getSpaceIdMainpageTitleMap( array $spaceIdPrefixMap ): array {
+		$translatableStrings = [];
+		$spaceIdMainpageTitleMap = [];
+
+		foreach ( array_keys( $spaceIdPrefixMap ) as $spaceId ) {
+			$language = $this->workspaceDB->getTargetWikiLanguageForSpaceId( (int)$spaceId ) ?? 'en';
+			if ( !isset( $translatableStrings[$language] ) ) {
+				$translatableStrings[$language] = new TranslatableString( $language );
+			}
+
+			$message = $translatableStrings[$language]->getMessage( 'utility-title-builder-mainpage' );
+			if ( !$message->isValid() ) {
+				$error = "Could not resolve the main page title for target wiki language '$language'.";
+				Log::to( 'db' )->error( $error );
+				throw new Exception( $error );
+			}
+
+			$spaceIdMainpageTitleMap[(int)$spaceId] = $message->plain();
+		}
+
+		return $spaceIdMainpageTitleMap;
 	}
 
 	/**

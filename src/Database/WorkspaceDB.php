@@ -375,7 +375,8 @@ class WorkspaceDB implements LogEntryWriter {
 				space_key CHAR PRIMARY KEY,
 				wiki_name CHAR,
 				wiki_namespace CHAR,
-				wiki_root_page CHAR
+				wiki_root_page CHAR,
+				mw_lang_code CHAR
 			);'
 		);
 	}
@@ -1009,19 +1010,22 @@ class WorkspaceDB implements LogEntryWriter {
 		string $spaceKey,
 		string $wikiName,
 		string $wikiNamespace,
-		string $wikiRootPage
+		string $wikiRootPage,
+		string $mwLangCode = ''
 	): void {
 		$transaction = $this->cachedPrepare(
 			'INSERT OR REPLACE INTO wikis_config (
 				space_key,
 				wiki_name,
 				wiki_namespace,
-				wiki_root_page
+				wiki_root_page,
+				mw_lang_code
 			) VALUES (
 				:space_key,
 				:wiki_name,
 				:wiki_namespace,
-				:wiki_root_page
+				:wiki_root_page,
+				:mw_lang_code
 			)'
 		);
 
@@ -1029,6 +1033,7 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':wiki_name', $wikiName, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_namespace', $wikiNamespace, SQLITE3_TEXT );
 		$transaction->bindValue( ':wiki_root_page', $wikiRootPage, SQLITE3_TEXT );
+		$transaction->bindValue( ':mw_lang_code', $mwLangCode, SQLITE3_TEXT );
 		$transaction->execute();
 	}
 
@@ -1153,6 +1158,53 @@ class WorkspaceDB implements LogEntryWriter {
 		$result->finalize();
 
 		return isset( $data['wiki_root_page'] ) ? $data['wiki_root_page'] : null;
+	}
+
+	/** Returns the configured target wiki language for a space, if one is set. */
+	public function getTargetWikiLanguageForSpaceId( int $spaceId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wc.mw_lang_code
+			FROM spaces s
+			LEFT JOIN wikis_config wc ON wc.space_key = s.space_key
+			WHERE s.space_id = :space_id
+			LIMIT 1'
+		);
+		$transaction->bindValue( ':space_id', $spaceId, SQLITE3_INTEGER );
+
+		$result = $transaction->execute();
+		if ( !$result ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
+		return $language !== '' ? $language : null;
+	}
+
+	/** Returns the configured target wiki language for a wiki, defaulting to English. */
+	public function getTargetWikiLanguageForWikiName( string $wikiName ): string {
+		$wikiName = trim( $wikiName );
+		if ( $wikiName === '' ) {
+			return 'en';
+		}
+
+		$transaction = $this->cachedPrepare(
+			'SELECT mw_lang_code FROM wikis_config WHERE wiki_name = :wiki_name LIMIT 1'
+		);
+		$transaction->bindValue( ':wiki_name', $wikiName, SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( !$result ) {
+			return 'en';
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
+		return $language !== '' ? $language : 'en';
 	}
 
 	/**
@@ -4243,6 +4295,18 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a page attachment. */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE page_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param int $blogPostId
@@ -4277,6 +4341,20 @@ class WorkspaceDB implements LogEntryWriter {
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
+	/** Updates the target filename of a blog post attachment. */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE blog_post_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
@@ -4303,6 +4381,20 @@ class WorkspaceDB implements LogEntryWriter {
 		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		$transaction->bindValue( ':original_attachment_filename', $originalAttachmentFilename, SQLITE3_TEXT );
 		$transaction->bindValue( ':target_attachment_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		return $this->executeTransactionWithStatus( $transaction );
+	}
+
+	/** Updates the target filename of an additional attachment. */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool {
+		$transaction = $this->cachedPrepare(
+			'UPDATE additional_attachments SET target_attachment_filename = :target_filename
+			WHERE attachment_id = :attachment_id'
+		);
+
+		$transaction->bindValue( ':target_filename', $targetAttachmentFilename, SQLITE3_TEXT );
+		$transaction->bindValue( ':attachment_id', $attachmentId, SQLITE3_INTEGER );
 		return $this->executeTransactionWithStatus( $transaction );
 	}
 
@@ -4521,69 +4613,6 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkPageAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'page_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkBlogPostAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'blog_post_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds Restrict the check to attachments in these space IDs. Empty means "all spaces".
-	 * @return bool
-	 */
-	public function checkAdditionalAttachmentWikiTitleExists( string $wikiTitle, array $spaceIds = [] ): bool {
-		return $this->checkAttachmentWikiTitleExistsInTable( 'additional_attachments', $wikiTitle, $spaceIds );
-	}
-
-	/**
-	 * Shared existence check for the three attachment tables. Scoping by $spaceIds joins
-	 * in the source `attachments` table (which all three are populated from and which
-	 * carries `space_id`), so title collisions are only reported within the same wiki group.
-	 *
-	 * @param string $table One of page_attachments, blog_post_attachments, additional_attachments.
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds
-	 * @return bool
-	 */
-	private function checkAttachmentWikiTitleExistsInTable(
-		string $table, string $wikiTitle, array $spaceIds
-	): bool {
-		if ( $spaceIds === [] ) {
-			$transaction = $this->cachedPrepare(
-				"SELECT 1 FROM $table WHERE target_attachment_filename = :wiki_title LIMIT 1"
-			);
-			$transaction->bindValue( ':wiki_title', $wikiTitle, SQLITE3_TEXT );
-		} else {
-			$placeholders = implode( ',', array_fill( 0, count( $spaceIds ), '?' ) );
-			$transaction = $this->cachedPrepare(
-				"SELECT 1 FROM $table t
-				INNER JOIN attachments a ON a.attachment_id = t.attachment_id
-				WHERE t.target_attachment_filename = ? AND a.space_id IN ($placeholders)
-				LIMIT 1"
-			);
-			$transaction->bindValue( 1, $wikiTitle, SQLITE3_TEXT );
-			foreach ( array_values( $spaceIds ) as $index => $spaceId ) {
-				$transaction->bindValue( $index + 2, (int)$spaceId, SQLITE3_INTEGER );
-			}
-		}
-
-		$result = $transaction->execute();
-		return $result->fetchArray() !== false;
-	}
-
-	/**
 	 * Join in the owning page as a fallback for attachments whose own space_id
 	 * is not set (e.g. older Confluence exports); COALESCE prefers the
 	 * attachment's space_id but falls back to its page's space_id.
@@ -4795,6 +4824,35 @@ class WorkspaceDB implements LogEntryWriter {
 		return $data['wiki_user_name'];
 	}
 
+	/** Resolves a unique MediaWiki username from a Confluence username. */
+	public function getUsernameFromConfluenceUsername( string $confluenceUsername ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT DISTINCT wiki_user_name
+			FROM users
+			WHERE lower(confluence_username) = lower(:confluence_username)
+				AND confluence_username != \'\'
+				AND wiki_user_name IS NOT NULL
+				AND wiki_user_name != \'\'
+			LIMIT 2'
+		);
+		$transaction->bindValue( ':confluence_username', trim( $confluenceUsername ), SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$usernames = [];
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		while ( $data !== false ) {
+			$usernames[] = $data['wiki_user_name'];
+			$data = $result->fetchArray( SQLITE3_ASSOC );
+		}
+		$result->finalize();
+
+		return count( $usernames ) === 1 ? $usernames[0] : null;
+	}
+
 	/**
 	 * @param int $propertyId
 	 * @param string $propertyName
@@ -4967,6 +5025,25 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/**
+	 * Returns the migrated wiki title for a page comment.
+	 */
+	public function getPageCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM page_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
+	}
+
+	/**
 	 * @param int $commentId
 	 * @param string $wikiTitle
 	 * @return bool True on success, false on error.
@@ -5029,6 +5106,25 @@ class WorkspaceDB implements LogEntryWriter {
 		}
 
 		return $this->fetchDbArray( $result );
+	}
+
+	/**
+	 * Returns the migrated wiki title for a blog post comment.
+	 */
+	public function getBlogPostCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		$transaction = $this->cachedPrepare(
+			'SELECT wiki_title FROM blog_post_comments WHERE comment_id = :comment_id LIMIT 1'
+		);
+		$transaction->bindValue( ':comment_id', $commentId, SQLITE3_INTEGER );
+		$result = $transaction->execute();
+		if ( $result === false ) {
+			return null;
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		return $data !== false && !empty( $data['wiki_title'] ) ? $data['wiki_title'] : null;
 	}
 
 	/**

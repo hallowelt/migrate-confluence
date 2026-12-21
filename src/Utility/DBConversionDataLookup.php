@@ -21,6 +21,11 @@ class DBConversionDataLookup {
 		return $this->workspaceDB->getUsernameFromUserKey( $userKey );
 	}
 
+	/** Resolves a MediaWiki username from a Confluence username. */
+	public function getUsernameFromConfluenceUsername( string $confluenceUsername ): ?string {
+		return $this->workspaceDB->getUsernameFromConfluenceUsername( $confluenceUsername );
+	}
+
 	/**
 	 * @param int $pageId
 	 * @return array|null The properties of the given page or null, if an error occurred
@@ -122,6 +127,15 @@ class DBConversionDataLookup {
 	 */
 	public function getSpaceKeyFromSpaceId( int $spaceId ): ?string {
 		return $this->workspaceDB->getSpaceKeyFromSpaceId( $spaceId );
+	}
+
+	/** Returns the target wiki language for a space, defaulting to English when unavailable. */
+	public function getTargetWikiLanguageForSpaceId( ?int $spaceId ): string {
+		if ( $spaceId === null ) {
+			return 'en';
+		}
+
+		return $this->workspaceDB->getTargetWikiLanguageForSpaceId( $spaceId ) ?? 'en';
 	}
 
 	/**
@@ -258,6 +272,31 @@ class DBConversionDataLookup {
 		int $spaceId, string $confluenceTitle
 	): ?string {
 		return $this->workspaceDB->getWikiBlogPostTitleFromSpaceId( $spaceId, $confluenceTitle );
+	}
+
+	/** Returns the migrated wiki title for a blog post ID. */
+	public function getWikiBlogPostTitleFromBlogPostId( int $blogPostId ): ?string {
+		return $this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $blogPostId );
+	}
+
+	/** Returns the Confluence title for a blog post ID. */
+	public function getConfluenceBlogPostTitleFromBlogPostId( int $blogPostId ): ?string {
+		return $this->workspaceDB->getConfluenceBlogPostTitleFromBlogPostId( $blogPostId );
+	}
+
+	/** Returns the migrated wiki title for a page comment ID. */
+	public function getPageCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		return $this->workspaceDB->getPageCommentWikiTitleFromCommentId( $commentId );
+	}
+
+	/** Returns the migrated wiki title for a blog post comment ID. */
+	public function getBlogPostCommentWikiTitleFromCommentId( int $commentId ): ?string {
+		return $this->workspaceDB->getBlogPostCommentWikiTitleFromCommentId( $commentId );
+	}
+
+	/** Returns the space ID containing a blog post. */
+	public function getSpaceIdForBlogPostId( int $blogPostId ): ?int {
+		return $this->workspaceDB->getSpaceIdForBlogPostId( $blogPostId );
 	}
 
 	/**

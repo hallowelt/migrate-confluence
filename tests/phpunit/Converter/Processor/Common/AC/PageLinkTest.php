@@ -104,6 +104,33 @@ class PageLinkTest extends ProcessorTestCase {
 	}
 
 	/**
+	 * @covers \HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\PageLink::process
+	 * @covers \HalloWelt\MigrateConfluence\Converter\LinkResolver::resolvePage
+	 */
+	public function testProcessResolvesContentId(): void {
+		$workspaceDB = ( new WorkspaceDbMock() )->createWithoutExtNsFileRepoCompat();
+		$pageId = $this->findPageId( $workspaceDB, 23, 'Page Title3' );
+		$dom = new DOMDocument();
+		$dom->loadXML(
+			'<xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">'
+			. '<div><ac:link><ri:page ri:content-id="' . $pageId . '"/>'
+			. '<ac:plain-text-link-body><![CDATA[Open the page]]></ac:plain-text-link-body>'
+			. '</ac:link></div></xml>'
+		);
+
+		$processor = new PageLink( ConversionContextTestFactory::fromProcessorArguments(
+			new DBConversionDataLookup( $workspaceDB ),
+			42,
+			'SomePage',
+			new MigrationConfig( [] )
+		) );
+		$processor->process( $dom );
+
+		$actual = trim( $dom->getElementsByTagName( 'div' )->item( 0 )->textContent );
+		$this->assertSame( '[[DEVOPS:Page_Title3|Open the page]]', $actual );
+	}
+
+	/**
 	 * @param \HalloWelt\MigrateConfluence\Database\WorkspaceDB $workspaceDB
 	 * @param int $spaceId
 	 * @param string $confluenceTitle

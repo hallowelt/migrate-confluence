@@ -392,4 +392,8 @@ class DBComposerDataLookup {
 	public function getWikisConfigSpacesForWikiName( string $wikiName ): array {
 		return $this->workspaceDB->getWikisConfigSpacesForWikiName( $wikiName );
 	}
+
+	public function getTargetWikiLanguageForWikiName( string $wikiName ): string {
+		return $this->workspaceDB->getTargetWikiLanguageForWikiName( $wikiName );
+	}
 }

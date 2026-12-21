@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\Common\Macr
 
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\DetailsSummary;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest\MacroChainTestBase;
 
 /**
@@ -37,7 +38,7 @@ class DetailsSummaryChainTest extends MacroChainTestBase {
 	 * @return IProcessor
 	 */
 	private function createProcessor(): IProcessor {
-		return new DetailsSummary();
+		return new DetailsSummary( ConversionContextTestFactory::fromProcessorArguments() );
 	}
 
 }

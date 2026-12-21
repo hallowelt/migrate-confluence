@@ -16,6 +16,25 @@ trait ContentInstallPackageStorageTrait {
 		return $basePath;
 	}
 
+	/** Writes the default instance metadata consumed by import-contents.sh. */
+	protected function writeContentInstallPackageWikiMetadata( string $wikiName, string $wikiLang ): void {
+		$wikiDir = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/'
+			. OutputPaths::WIKIS_DIRECTORY . '/' . $wikiName;
+		DirectoryHelper::ensure( $wikiDir );
+
+		$metadata = [
+			OutputPaths::SITENAME_FILE => $wikiName . "\n",
+			OutputPaths::DESC_FILE => '',
+			OutputPaths::LANG_FILE => $wikiLang . "\n",
+		];
+		foreach ( $metadata as $filename => $contents ) {
+			$path = $wikiDir . '/' . $filename;
+			if ( file_put_contents( $path, $contents ) === false ) {
+				throw new RuntimeException( "Failed to write content-install wiki metadata: $path" );
+			}
+		}
+	}
+
 	/** Resolves the package directory reserved for invalid content output. */
 	protected function getContentInstallPackageInvalidBasePath( string $dest, string $subDir ): string {
 		[ $root, $marker, $namespace ] = $this->getContentInstallPackagePathParts( $subDir );

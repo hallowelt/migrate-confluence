@@ -30,7 +30,7 @@ class TitleBuilderTest extends TestCase {
 	/**
 	 * Returns a TitleBuilder with a flat namespace prefix (e.g. 'TestNS:').
 	 */
-	private function makeFlatPrefixBuilder( string $mainpage = 'Main_Page' ): TitleBuilder {
+	private function makeFlatPrefixBuilder( array $spaceIdMainpageTitleMap = [] ): TitleBuilder {
 		return new TitleBuilder(
 			[
 				32973 => 'TestNS:',
@@ -40,14 +40,14 @@ class TitleBuilderTest extends TestCase {
 			$this->spaceIdHomepages,
 			$this->pageIdParentPageIdMap,
 			$this->pageIdConfluenceTitleMap,
-			$mainpage
+			$spaceIdMainpageTitleMap
 		);
 	}
 
 	/**
 	 * Returns a TitleBuilder with a root-page prefix (e.g. 'TestNS:32973/').
 	 */
-	private function makeRootPagePrefixBuilder( string $mainpage = 'Main_Page' ): TitleBuilder {
+	private function makeRootPagePrefixBuilder( array $spaceIdMainpageTitleMap = [] ): TitleBuilder {
 		return new TitleBuilder(
 			[
 				32973 => 'TestNS:32973/',
@@ -57,7 +57,7 @@ class TitleBuilderTest extends TestCase {
 			$this->spaceIdHomepages,
 			$this->pageIdParentPageIdMap,
 			$this->pageIdConfluenceTitleMap,
-			$mainpage
+			$spaceIdMainpageTitleMap
 		);
 	}
 
@@ -81,7 +81,39 @@ class TitleBuilderTest extends TestCase {
 	public function testHomepageBecomesCustomMainPage(): void {
 		$this->assertSame(
 			'TestNS:CustomMainpage',
-			$this->makeFlatPrefixBuilder( 'CustomMainpage' )->buildTitle( 32973, 32974567, 'Dokumentation' )
+			$this->makeFlatPrefixBuilder( [ 32973 => 'CustomMainpage' ] )
+				->buildTitle( 32973, 32974567, 'Dokumentation' )
+		);
+	}
+
+	/**
+	 * @covers \HalloWelt\MigrateConfluence\Utility\TitleBuilder::buildTitle
+	 */
+	public function testHomepageUsesMainPageTitleConfiguredForItsSpace(): void {
+		$titleBuilder = new TitleBuilder(
+			[
+				32973 => 'TestNS:',
+				32974 => 'TestNS:',
+			],
+			[
+				32973 => 32974567,
+				32974 => 229472,
+			],
+			$this->pageIdParentPageIdMap,
+			$this->pageIdConfluenceTitleMap,
+			[
+				32973 => 'Hauptseite',
+				32974 => 'Startseite',
+			]
+		);
+
+		$this->assertSame(
+			'TestNS:Hauptseite',
+			$titleBuilder->buildTitle( 32973, 32974567, 'Dokumentation' )
+		);
+		$this->assertSame(
+			'TestNS:Startseite',
+			$titleBuilder->buildTitle( 32974, 229472, 'Roadmap' )
 		);
 	}
 
@@ -157,7 +189,8 @@ class TitleBuilderTest extends TestCase {
 	public function testRootPagePrefixHomepageCustomMainPage(): void {
 		$this->assertSame(
 			'TestNS:32973',
-			$this->makeRootPagePrefixBuilder( 'CustomMainpage' )->buildTitle( 32973, 32974567, 'Dokumentation' )
+			$this->makeRootPagePrefixBuilder( [ 32973 => 'CustomMainpage' ] )
+				->buildTitle( 32973, 32974567, 'Dokumentation' )
 		);
 	}
 

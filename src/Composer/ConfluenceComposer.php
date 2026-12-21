@@ -20,7 +20,7 @@ use HalloWelt\MigrateConfluence\Composer\Processor\Pages;
 use HalloWelt\MigrateConfluence\Composer\Processor\Sidebar;
 use HalloWelt\MigrateConfluence\Composer\Processor\Templates;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
-use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageImportTrait;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\ManifestTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
@@ -44,7 +44,7 @@ use Symfony\Component\Console\Output\Output;
  */
 final class ConfluenceComposer extends ComposerBase implements IOutputAwareInterface, IDestinationPathAware {
 
-	use ContentInstallPackageImportTrait;
+	use ContentInstallPackageStorageTrait;
 	use FileExtensionsImportTrait;
 	use ManifestTrait;
 	use NamespaceImportTrait;
@@ -73,6 +73,12 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	 * See finalizeWikis().
 	 */
 	private array $namespaceFileExtensions = [];
+
+	/**
+	 * The language code of the current wiki, used for generating wiki metadata.
+	 * @var string
+	 */
+	private string $wikiLang = 'en';
 
 	/**
 	 * @param array $config
@@ -187,13 +193,14 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		}
 
 		if ( !$this->isWorker() ) {
-			if ( $fileExtensionsPerWiki !== [] ) {
-				$this->writeUsers();
-			}
+			$this->writeUsers();
 			$this->writeUserReadableDBLog();
 			$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
-			if ( $this->migrationConfig->getUseContentInstallPackage() && $fileExtensionsPerWiki !== [] ) {
-				$this->writeContentInstallPackageImportScript( $wikiNames );
+			if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+				foreach ( $wikiNames as $wikiName ) {
+					$wikiLang = $this->dataLookup->getTargetWikiLanguageForWikiName( $wikiName );
+					$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
+				}
 			}
 			$this->writeManifest( $fileExtensionsPerWiki );
 		}
@@ -330,11 +337,12 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$fileExtensionsPerWiki[$wikiName] = $deploymentInfo->getFileExtensions();
 		}
 
-		if ( $fileExtensionsPerWiki !== [] ) {
-			$this->writeUsers();
-		}
-		if ( $this->migrationConfig->getUseContentInstallPackage() && $fileExtensionsPerWiki !== [] ) {
-			$this->writeContentInstallPackageImportScript( $wikiNames );
+		$this->writeUsers();
+		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
+			foreach ( $wikiNames as $wikiName ) {
+				$wikiLang = $this->dataLookup->getTargetWikiLanguageForWikiName( $wikiName );
+				$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
+			}
 		}
 		$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
 		$this->writeManifest( $fileExtensionsPerWiki );

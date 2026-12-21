@@ -31,13 +31,6 @@ class MigrationConfig {
 	}
 
 	/**
-	 * @return string
-	 */
-	public function getMainPageName(): string {
-		return $this->get( 'mainpage', 'Main Page' );
-	}
-
-	/**
 	 * @return array
 	 */
 	public function getCategories(): array {
@@ -122,6 +115,15 @@ class MigrationConfig {
 	}
 
 	/**
+	 * Tells whether spaces without a wikis-config row each get their own wiki in NS_MAIN.
+	 *
+	 * @return bool
+	 */
+	public function isWikiPerSpaceByDefault(): bool {
+		return $this->getProfile() === 'bluespice-galaxy';
+	}
+
+	/**
 	 * @return string
 	 */
 	public function getCSVDelimiter(): string {
@@ -140,5 +142,15 @@ class MigrationConfig {
 	 */
 	public function getSourceTimezone(): string {
 		return (string)$this->get( 'source-timezone', '' );
+	}
+
+	/**
+	 * Return a array of base urls to replace hard coded link
+	 * targets
+	 *
+	 * @return array
+	 */
+	public function getConfluenceSelfLinkBaseUrls(): array {
+		return $this->get( 'confluence-base-urls', [] );
 	}
 }

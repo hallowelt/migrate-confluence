@@ -16,6 +16,7 @@ use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\LayoutSection;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\PageLink;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\Placeholder;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\AC\UserLink;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ConfluenceLink;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\ImgHtml;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\PreservePStyleTag;
 use HalloWelt\MigrateConfluence\Converter\Processor\Common\HTML\PreserveTimeTag;
@@ -62,7 +63,7 @@ class ProcessorFactoryTest extends TestCase {
 		$processors = ( new ProcessorFactory() )->getProcessorsForHTML( $context );
 
 		$this->assertSame(
-			[ PreservePStyleTag::class, PreserveTimeTag::class ],
+			[ ConfluenceLink::class, PreservePStyleTag::class, PreserveTimeTag::class ],
 			array_map( 'get_class', $processors )
 		);
 		$this->assertInstanceOf(
