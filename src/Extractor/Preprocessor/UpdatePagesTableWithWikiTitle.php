@@ -179,7 +179,7 @@ class UpdatePagesTableWithWikiTitle extends ProcessorBase {
 		$spaceIdMainpageTitleMap = [];
 
 		foreach ( array_keys( $spaceIdPrefixMap ) as $spaceId ) {
-			$language = $this->workspaceDB->getTargetWikiLanguage( (int)$spaceId ) ?? 'en';
+			$language = $this->workspaceDB->getTargetWikiLanguageForSpaceId( (int)$spaceId ) ?? 'en';
 			if ( !isset( $translatableStrings[$language] ) ) {
 				$translatableStrings[$language] = new TranslatableString( $language );
 			}

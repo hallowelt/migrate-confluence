@@ -130,12 +130,12 @@ class DBConversionDataLookup {
 	}
 
 	/** Returns the target wiki language for a space, defaulting to English when unavailable. */
-	public function getTargetWikiLanguage( ?int $spaceId ): string {
+	public function getTargetWikiLanguageForSpaceId( ?int $spaceId ): string {
 		if ( $spaceId === null ) {
 			return 'en';
 		}
 
-		return $this->workspaceDB->getTargetWikiLanguage( $spaceId ) ?? 'en';
+		return $this->workspaceDB->getTargetWikiLanguageForSpaceId( $spaceId ) ?? 'en';
 	}
 
 	/**

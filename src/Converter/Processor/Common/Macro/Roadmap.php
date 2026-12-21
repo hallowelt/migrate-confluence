@@ -26,9 +26,19 @@ class Roadmap extends StructuredMacroProcessorBase {
 
 	public const REQUIRED_EXTENSIONS = [ 'ParserFunctions' ];
 
-	private const MONTHS = [
-		'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-		'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+	private const MONTH_MESSAGES = [
+		'common-processor-roadmap-month-jan',
+		'common-processor-roadmap-month-feb',
+		'common-processor-roadmap-month-mar',
+		'common-processor-roadmap-month-apr',
+		'common-processor-roadmap-month-may',
+		'common-processor-roadmap-month-jun',
+		'common-processor-roadmap-month-jul',
+		'common-processor-roadmap-month-aug',
+		'common-processor-roadmap-month-sep',
+		'common-processor-roadmap-month-oct',
+		'common-processor-roadmap-month-nov',
+		'common-processor-roadmap-month-dec',
 	];
 
 	private const LEFT = 57;
@@ -187,7 +197,8 @@ class Roadmap extends StructuredMacroProcessorBase {
 			$month = $absolute % 12;
 			$x = self::LEFT + $i * self::COLUMN_WIDTH;
 			$out[] = sprintf( '<line x1="%d" y1="%d" x2="%d" y2="%d"/>', $x, self::TOP, $x, $bottom );
-			$out[] = sprintf( '<text x="%d" y="50" stroke="none">%s</text>', $x + 37, self::MONTHS[$month] );
+			$monthName = $this->context->getMessage( self::MONTH_MESSAGES[$month] )->text( [] );
+			$out[] = sprintf( '<text x="%d" y="50" stroke="none">%s</text>', $x + 37, $this->esc( $monthName ) );
 			if ( $i === 0 || $month === 0 ) {
 				$out[] = sprintf(
 					'<text x="%d" y="35" font-weight="bold" stroke="none">%d</text>',

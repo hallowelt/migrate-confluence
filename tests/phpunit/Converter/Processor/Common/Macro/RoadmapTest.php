@@ -37,11 +37,12 @@ class RoadmapTest extends ProcessorTestCase {
 	public function testProcessRendersSvgAndEmitsTemplateCall(): void {
 		$this->tempDir = dirname( __DIR__, 6 ) . '/.tmp/confluence-migration-roadmap-test-' . uniqid();
 		$workspaceDB = ( new WorkspaceDbMock() )->createWithExtNsFileRepoCompat();
+		$workspaceDB->addWikisConfig( 'MKT', 'shared-wiki', 'MKT', '', 'de' );
 		$dataLookup = new DBConversionDataLookup( $workspaceDB );
 
 		$source = [
 			'title' => 'Roadmap Planner',
-			'timeline' => [ 'startDate' => '2026-01-01 00:00:00', 'endDate' => '2026-02-01 00:00:00' ],
+			'timeline' => [ 'startDate' => '2026-03-01 00:00:00', 'endDate' => '2026-04-01 00:00:00' ],
 			'lanes' => [
 				[
 					'title' => 'Lane 1',
@@ -49,7 +50,7 @@ class RoadmapTest extends ProcessorTestCase {
 					'bars' => [
 						[
 							'title' => 'Bar 1',
-							'startDate' => '2026-01-10 00:00:00',
+							'startDate' => '2026-03-10 00:00:00',
 							'duration' => 1,
 							'rowIndex' => 0,
 							// Resolves to 'ABC:SomePage' via WorkspaceDbMock's first seeded page mapping.
@@ -93,6 +94,7 @@ XML;
 
 		$svg = file_get_contents( $writtenSvg );
 		$this->assertStringContainsString( '<svg', $svg );
+		$this->assertStringContainsString( '>Mär</text>', $svg );
 		$this->assertStringContainsString( 'Lane 1', $svg );
 		$this->assertStringContainsString( 'Bar 1', $svg );
 		$this->assertStringContainsString( 'text-anchor="middle"', $svg );

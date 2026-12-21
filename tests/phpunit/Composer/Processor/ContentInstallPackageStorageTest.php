@@ -226,13 +226,13 @@ class ContentInstallPackageStorageTest extends TestCase {
 			}
 
 			/** Writes wiki metadata for assertions. */
-			public function write( string $wikiName ): void {
-				$this->writeContentInstallPackageWikiMetadata( $wikiName );
+			public function write( string $wikiName, string $wikiLang ): void {
+				$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
 			}
 		};
 
-		foreach ( [ 'w', 'experimental' ] as $wikiName ) {
-			$writer->write( $wikiName );
+		foreach ( [ 'w' => 'en', 'experimental' => 'de' ] as $wikiName => $wikiLang ) {
+			$writer->write( $wikiName, $wikiLang );
 			$wikiDir = $this->tempDir . '/result/wikis/' . $wikiName;
 			$this->assertSame(
 				$wikiName . "\n",
@@ -240,7 +240,7 @@ class ContentInstallPackageStorageTest extends TestCase {
 			);
 			$this->assertSame( '', file_get_contents( $wikiDir . '/' . OutputPaths::DESC_FILE ) );
 			$this->assertSame(
-				OutputPaths::CONTENT_INSTALL_PACKAGE_DEFAULT_LANGUAGE . "\n",
+				$wikiLang . "\n",
 				file_get_contents( $wikiDir . '/' . OutputPaths::LANG_FILE )
 			);
 		}

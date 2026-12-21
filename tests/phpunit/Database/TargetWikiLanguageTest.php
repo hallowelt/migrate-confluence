@@ -6,8 +6,8 @@ use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \HalloWelt\MigrateConfluence\Database\WorkspaceDB::getTargetWikiLanguage
- * @covers \HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup::getTargetWikiLanguage
+ * @covers \HalloWelt\MigrateConfluence\Database\WorkspaceDB::getTargetWikiLanguageForSpaceId
+ * @covers \HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup::getTargetWikiLanguageForSpaceId
  */
 class TargetWikiLanguageTest extends TestCase {
 
@@ -18,8 +18,10 @@ class TargetWikiLanguageTest extends TestCase {
 
 		$dataLookup = new DBConversionDataLookup( $db );
 
-		$this->assertSame( 'de-formal', $db->getTargetWikiLanguage( 42 ) );
-		$this->assertSame( 'de-formal', $dataLookup->getTargetWikiLanguage( 42 ) );
+		$this->assertSame( 'de-formal', $db->getTargetWikiLanguageForSpaceId( 42 ) );
+		$this->assertSame( 'de-formal', $dataLookup->getTargetWikiLanguageForSpaceId( 42 ) );
+
+		$this->assertSame( 'de-formal', $db->getTargetWikiLanguageForWikiName( 'target-wiki' ) );
 	}
 
 	public function testDefaultsToEnglishWhenLanguageIsMissingOrEmpty(): void {
@@ -30,10 +32,14 @@ class TargetWikiLanguageTest extends TestCase {
 
 		$dataLookup = new DBConversionDataLookup( $db );
 
-		$this->assertNull( $db->getTargetWikiLanguage( 42 ) );
-		$this->assertNull( $db->getTargetWikiLanguage( 23 ) );
-		$this->assertSame( 'en', $dataLookup->getTargetWikiLanguage( 42 ) );
-		$this->assertSame( 'en', $dataLookup->getTargetWikiLanguage( 23 ) );
-		$this->assertSame( 'en', $dataLookup->getTargetWikiLanguage( 999 ) );
+		$this->assertNull( $db->getTargetWikiLanguageForSpaceId( 42 ) );
+		$this->assertNull( $db->getTargetWikiLanguageForSpaceId( 23 ) );
+		$this->assertSame( 'en', $dataLookup->getTargetWikiLanguageForSpaceId( 42 ) );
+		$this->assertSame( 'en', $dataLookup->getTargetWikiLanguageForSpaceId( 23 ) );
+		$this->assertSame( 'en', $dataLookup->getTargetWikiLanguageForSpaceId( 999 ) );
+
+		$this->assertSame( 'en', $db->getTargetWikiLanguageForWikiName( 'target-wiki' ) );
+		$this->assertSame( 'en', $db->getTargetWikiLanguageForWikiName( '' ) );
+		$this->assertSame( 'en', $db->getTargetWikiLanguageForWikiName( 'unknown-wiki' ) );
 	}
 }

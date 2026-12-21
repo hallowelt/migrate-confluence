@@ -17,7 +17,7 @@ trait ContentInstallPackageStorageTrait {
 	}
 
 	/** Writes the default instance metadata consumed by import-contents.sh. */
-	protected function writeContentInstallPackageWikiMetadata( string $wikiName ): void {
+	protected function writeContentInstallPackageWikiMetadata( string $wikiName, string $wikiLang ): void {
 		$wikiDir = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/'
 			. OutputPaths::WIKIS_DIRECTORY . '/' . $wikiName;
 		DirectoryHelper::ensure( $wikiDir );
@@ -25,7 +25,7 @@ trait ContentInstallPackageStorageTrait {
 		$metadata = [
 			OutputPaths::SITENAME_FILE => $wikiName . "\n",
 			OutputPaths::DESC_FILE => '',
-			OutputPaths::LANG_FILE => OutputPaths::CONTENT_INSTALL_PACKAGE_DEFAULT_LANGUAGE . "\n",
+			OutputPaths::LANG_FILE => $wikiLang . "\n",
 		];
 		foreach ( $metadata as $filename => $contents ) {
 			$path = $wikiDir . '/' . $filename;

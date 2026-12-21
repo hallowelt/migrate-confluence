@@ -75,6 +75,12 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 	private array $namespaceFileExtensions = [];
 
 	/**
+	 * The language code of the current wiki, used for generating wiki metadata.
+	 * @var string
+	 */
+	private string $wikiLang = 'en';
+
+	/**
 	 * @param array $config
 	 * @param Workspace $workspace
 	 * @param DataBuckets $buckets
@@ -192,7 +198,8 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 			$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );
 			if ( $this->migrationConfig->getUseContentInstallPackage() ) {
 				foreach ( $wikiNames as $wikiName ) {
-					$this->writeContentInstallPackageWikiMetadata( $wikiName );
+					$wikiLang = $this->dataLookup->getTargetWikiLanguageForWikiName( $wikiName );
+					$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
 				}
 			}
 			$this->writeManifest( $fileExtensionsPerWiki );
@@ -333,7 +340,8 @@ final class ConfluenceComposer extends ComposerBase implements IOutputAwareInter
 		$this->writeUsers();
 		if ( $this->migrationConfig->getUseContentInstallPackage() ) {
 			foreach ( $wikiNames as $wikiName ) {
-				$this->writeContentInstallPackageWikiMetadata( $wikiName );
+				$wikiLang = $this->dataLookup->getTargetWikiLanguageForWikiName( $wikiName );
+				$this->writeContentInstallPackageWikiMetadata( $wikiName, $wikiLang );
 			}
 		}
 		$this->writeFileExtensionsImportConfigs( $fileExtensionsPerWiki );

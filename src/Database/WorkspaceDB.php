@@ -1161,7 +1161,7 @@ class WorkspaceDB implements LogEntryWriter {
 	}
 
 	/** Returns the configured target wiki language for a space, if one is set. */
-	public function getTargetWikiLanguage( int $spaceId ): ?string {
+	public function getTargetWikiLanguageForSpaceId( int $spaceId ): ?string {
 		$transaction = $this->cachedPrepare(
 			'SELECT wc.mw_lang_code
 			FROM spaces s
@@ -1181,6 +1181,30 @@ class WorkspaceDB implements LogEntryWriter {
 
 		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
 		return $language !== '' ? $language : null;
+	}
+
+	/** Returns the configured target wiki language for a wiki, defaulting to English. */
+	public function getTargetWikiLanguageForWikiName( string $wikiName ): string {
+		$wikiName = trim( $wikiName );
+		if ( $wikiName === '' ) {
+			return 'en';
+		}
+
+		$transaction = $this->cachedPrepare(
+			'SELECT mw_lang_code FROM wikis_config WHERE wiki_name = :wiki_name LIMIT 1'
+		);
+		$transaction->bindValue( ':wiki_name', $wikiName, SQLITE3_TEXT );
+
+		$result = $transaction->execute();
+		if ( !$result ) {
+			return 'en';
+		}
+
+		$data = $result->fetchArray( SQLITE3_ASSOC );
+		$result->finalize();
+
+		$language = trim( (string)( $data['mw_lang_code'] ?? '' ) );
+		return $language !== '' ? $language : 'en';
 	}
 
 	/**
