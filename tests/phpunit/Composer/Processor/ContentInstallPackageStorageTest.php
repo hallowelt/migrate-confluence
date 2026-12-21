@@ -4,9 +4,11 @@ namespace HalloWelt\MigrateConfluence\Tests\Composer\Processor;
 
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Composer\Processor\FileProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\ProcessorBase;
 use HalloWelt\MigrateConfluence\Composer\Processor\Users;
+use HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\FileExtensionsImportTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\ManifestTrait;
 use HalloWelt\MigrateConfluence\Composer\Traits\NamespaceImportTrait;
@@ -210,6 +212,38 @@ class ContentInstallPackageStorageTest extends TestCase {
 			$this->tempDir . '/result/wikis/marketing/_config/namespaces.json'
 		);
 		$this->assertFileDoesNotExist( $this->tempDir . '/result/wikis/marketing/_config_namespaces.json' );
+	}
+
+	/** @covers \HalloWelt\MigrateConfluence\Composer\Traits\ContentInstallPackageStorageTrait */
+	public function testPackageInstanceMetadataIsWrittenForEachWiki(): void {
+		$writer = new class( $this->tempDir ) {
+			use ContentInstallPackageStorageTrait;
+
+			private string $dest;
+
+			public function __construct( string $dest ) {
+				$this->dest = $dest;
+			}
+
+			/** Writes wiki metadata for assertions. */
+			public function write( string $wikiName ): void {
+				$this->writeContentInstallPackageWikiMetadata( $wikiName );
+			}
+		};
+
+		foreach ( [ 'w', 'experimental' ] as $wikiName ) {
+			$writer->write( $wikiName );
+			$wikiDir = $this->tempDir . '/result/wikis/' . $wikiName;
+			$this->assertSame(
+				$wikiName . "\n",
+				file_get_contents( $wikiDir . '/' . OutputPaths::SITENAME_FILE )
+			);
+			$this->assertSame( '', file_get_contents( $wikiDir . '/' . OutputPaths::DESC_FILE ) );
+			$this->assertSame(
+				OutputPaths::CONTENT_INSTALL_PACKAGE_DEFAULT_LANGUAGE . "\n",
+				file_get_contents( $wikiDir . '/' . OutputPaths::LANG_FILE )
+			);
+		}
 	}
 
 	/**
