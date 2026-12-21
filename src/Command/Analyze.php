@@ -153,8 +153,6 @@ class Analyze extends CommandAnalyze {
 
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
-			$this->logExecutionTime();
-
 			return $this->finishAnalysis( $result );
 		}
 
@@ -162,7 +160,6 @@ class Analyze extends CommandAnalyze {
 
 		try {
 			$result = parent::execute( $input, $output );
-			$this->logExecutionTime();
 			return $this->finishAnalysis( $result );
 		} finally {
 			$this->dataWriter = null;
@@ -178,6 +175,8 @@ class Analyze extends CommandAnalyze {
 	 * @return int
 	 */
 	private function finishAnalysis( int $result ): int {
+		$this->logExecutionTime();
+
 		if ( $result !== Command::SUCCESS ) {
 			return $result;
 		}
