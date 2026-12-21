@@ -4,6 +4,7 @@ namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor;
 
 use DOMDocument;
 use HalloWelt\MigrateConfluence\Converter\Processor\ImagePageLinkHelper;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use PHPUnit\Framework\TestCase;
@@ -28,7 +29,13 @@ class ImagePageLinkHelperTest extends TestCase {
 		);
 
 		$linkNode = $dom->getElementsByTagName( 'link' )->item( 0 );
-		$helper = new ImagePageLinkHelper( new DBConversionDataLookup( $workspaceDB ), 42, 'SomePage' );
+		$helper = new ImagePageLinkHelper(
+			ConversionContextTestFactory::fromProcessorArguments(
+				new DBConversionDataLookup( $workspaceDB ),
+				42,
+				'SomePage'
+			)
+		);
 
 		$this->assertSame( 'DEVOPS:Page_Title3', $helper->getLinkTarget( $linkNode ) );
 		$this->assertFalse( $helper->isBrokenLink() );
@@ -54,7 +61,13 @@ class ImagePageLinkHelperTest extends TestCase {
 		);
 
 		$linkNode = $dom->getElementsByTagName( 'link' )->item( 0 );
-		$helper = new ImagePageLinkHelper( new DBConversionDataLookup( $workspaceDB ), 42, 'SomePage' );
+		$helper = new ImagePageLinkHelper(
+			ConversionContextTestFactory::fromProcessorArguments(
+				new DBConversionDataLookup( $workspaceDB ),
+				42,
+				'SomePage'
+			)
+		);
 
 		$this->assertSame( 'wiki-devops:DEVOPS:Page_Title3', $helper->getLinkTarget( $linkNode ) );
 		$this->assertFalse( $helper->isBrokenLink() );

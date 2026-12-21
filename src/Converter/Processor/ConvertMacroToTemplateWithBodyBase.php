@@ -4,11 +4,10 @@ namespace HalloWelt\MigrateConfluence\Converter\Processor;
 
 use DOMDocument;
 use DOMElement;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
 use HalloWelt\MigrateConfluence\Converter\IUsesPlaceholder;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
+ use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 
 /**
  * <ac:structured-macro ac:name="info" ac:schema-version="1" ac:macro-id="448329ba-06ad-4845-b3bf-2fd9a75c0d51">
@@ -19,20 +18,13 @@ use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
  *	</ac:rich-text-body>
  * </ac:structured-macro>
  */
-abstract class ConvertMacroToTemplateWithBodyBase extends ConversionHelper implements IProcessor, IUsesPlaceholder {
+abstract class ConvertMacroToTemplateWithBodyBase implements IProcessor, IUsesPlaceholder {
+
+	use ConversionHelper;
 
 	public const MACRO_NAME = '';
 
-	/**
-	 * @param IConverterDataWriter $writer
-	 * @param int $currentSpace
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		private IConverterDataWriter $writer,
-		private int $currentSpace,
-		private PlaceholderManager $placeholderManager
-	) {
+	public function __construct( protected ConversionContext $context ) {
 	}
 
 	/**
@@ -82,7 +74,10 @@ abstract class ConvertMacroToTemplateWithBodyBase extends ConversionHelper imple
 				if ( trim( $paramName ) === '' ) {
 					continue;
 				}
-				$paramValue = $this->hideUrls( $parameterEl->nodeValue, $this->placeholderManager );
+				$paramValue = $this->hideUrls(
+					$parameterEl->nodeValue,
+					$this->context->placeholderManager
+				);
 				// We add a "###BREAK###", as `pandoc` will eat up regular line breaks.
 				// They will be restored in a "PostProcessor"
 				$paramString = "|$paramName = $paramValue";
@@ -109,13 +104,13 @@ abstract class ConvertMacroToTemplateWithBodyBase extends ConversionHelper imple
 
 			$parentNode->removeChild( $actualMacro );
 
-			$this->writer->registerDefaultPage(
-				$this->currentSpace,
+			$this->context->writer->registerDefaultPage(
+				$this->context->spaceId,
 				$this->getWikiTextTemplateStartName()
 			);
 
-			$this->writer->registerDefaultPage(
-				$this->currentSpace,
+			$this->context->writer->registerDefaultPage(
+				$this->context->spaceId,
 				$this->getWikiTextTemplateEndName()
 			);
 		}

@@ -5,6 +5,7 @@ namespace HalloWelt\MigrateConfluence\Composer\Processor;
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use Symfony\Component\Console\Output\Output;
@@ -48,11 +49,9 @@ class InvalidContents extends ContentProcessorBase {
 		$this->writeOutputFile();
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'invalid-contents';
+		return OutputPaths::INVALID_CONTENTS_NAME;
 	}
 
 	/**

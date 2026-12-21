@@ -3,12 +3,15 @@
 namespace HalloWelt\MigrateConfluence\Composer\Processor;
 
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use SplFileInfo;
 use Symfony\Component\Console\Output\Output;
 
 class DefaultPages extends ProcessorBase {
+	protected bool $guessModelFromTitle = true;
+
 	/**
 	 * @param Builder $builder
 	 * @param Output $output
@@ -26,11 +29,9 @@ class DefaultPages extends ProcessorBase {
 		parent::__construct( $builder, $output, $dest, $migrationConfig );
 	}
 
-	/**
-	 * @return string
-	 */
+	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'default-pages';
+		return OutputPaths::DEFAULT_PAGES_NAME;
 	}
 
 	/**

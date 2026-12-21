@@ -2,6 +2,12 @@
 
 namespace HalloWelt\MigrateConfluence\Composer\Traits;
 
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
+
+/**
+ * Writes the migration manifest. Namespace and file-extension configuration are handled
+ * by their respective traits.
+ */
 trait ManifestTrait {
 
 	/**
@@ -17,13 +23,16 @@ trait ManifestTrait {
 
 		$wikis = [];
 		foreach ( $fileExtensionsPerWiki as $wikiName => $fileExtensions ) {
-			$hasNamespaceImportConfig = file_exists(
-				$this->dest . "/result/$wikiName/namespace_import_config.json"
-			);
+			$namespaceConfigPath = $this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/'
+				. $this->getWikiMetadataStorageSubDir( $wikiName )
+				. '/' . OutputPaths::CONFIG_DIRECTORY . '/' . OutputPaths::NAMESPACES_FILE;
+			$hasNamespaceImportConfig = file_exists( $namespaceConfigPath );
 
 			$scripts = [];
-			foreach ( $this->getManifestScriptTemplates( $hasNamespaceImportConfig ) as $scriptTemplate ) {
-				$scripts[] = str_replace( '<instance_id>', $wikiName, $scriptTemplate );
+			if ( !$this->migrationConfig->getUseContentInstallPackage() ) {
+				foreach ( $this->getManifestScriptTemplates( $hasNamespaceImportConfig ) as $scriptTemplate ) {
+					$scripts[] = str_replace( '<instance_id>', $wikiName, $scriptTemplate );
+				}
 			}
 
 			$wikis[] = [
@@ -42,25 +51,27 @@ trait ManifestTrait {
 		];
 
 		file_put_contents(
-			$this->dest . '/result/manifest.json',
+			$this->dest . '/' . OutputPaths::RESULT_DIRECTORY . '/' . OutputPaths::MANIFEST_FILE,
 			json_encode( $manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n"
 		);
 	}
 
 	/**
-	 * @param bool $hasNamespaceImportConfig Whether a "namespace_import_config.json" was
+	 * @param bool $hasNamespaceImportConfig Whether the namespace configuration was
 	 *   written for this wiki. It is only written when the wiki has namespaces besides
-	 *   NS_MAIN, so wikis with only the main namespace must skip the import script.
+	 *   NS_MAIN, so wikis with only the main namespace must skip namespace import.
 	 * @return string[]
 	 */
 	private function getManifestScriptTemplates( bool $hasNamespaceImportConfig ): array {
 		$scripts = [];
 		if ( $hasNamespaceImportConfig ) {
 			$scripts[] = 'php /app/bluespice/w/extensions/BlueSpiceNamespaceManager/maintenance/'
-				. 'ImportNamespaces.php --json ./result/<instance_id>/namespace_import_config.json';
+				. 'ImportNamespaces.php --json ./' . OutputPaths::RESULT_DIRECTORY . '/<instance_id>/'
+				. OutputPaths::CONFIG_DIRECTORY . '/' . OutputPaths::NAMESPACES_FILE;
 		}
 
-		$scripts[] = './result/<instance_id>/wikiimport.sh --sfr=<instance_id> --add-default';
+		$scripts[] = './' . OutputPaths::RESULT_DIRECTORY . '/<instance_id>/' . OutputPaths::WIKI_IMPORT_SCRIPT
+			. ' --sfr=<instance_id> --add-default';
 		$scripts[] = 'php /app/bluespice/w/maintenance/rebuildall.php --sfr=<instance_id>';
 
 		return $scripts;

@@ -3,30 +3,20 @@
 namespace HalloWelt\MigrateConfluence\Extractor\Preprocessor;
 
 use Exception;
-use HalloWelt\MediaWiki\Lib\Migration\ApplyCompressedTitle;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
-use HalloWelt\MediaWiki\Lib\Migration\TitleCompressor;
 use HalloWelt\MigrateConfluence\Database\WorkspaceDB;
 use HalloWelt\MigrateConfluence\Extractor\DataWriter\IExtractorDataWriter;
 use HalloWelt\MigrateConfluence\Extractor\ProcessorBase;
 use HalloWelt\MigrateConfluence\Utility\FilenameBuilder;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
-use HalloWelt\MigrateConfluence\Utility\TitleValidityChecker;
 
 /**
- * Base class for preprocessors that populate an attachment table
- * (either page attachments or blog post attachments).
+ * Base class for preprocessors that populate an attachment table.
  *
  * Subclasses provide the content-type-specific DB operations while
- * this class owns the shared title-building and collision-resolution logic.
+ * this class owns shared filename generation and storage.
  */
 abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
-
-	protected const MAX_UNCOLLIDE_ATTEMPTS = 10000;
-	/** @var array<string,array<string,true>> wiki group key => set of titles reserved during this run */
-	private array $reservedWikiTitles = [];
-	/** @var array<int,int[]> space_id => space_ids sharing its destination wiki */
-	private array $spaceIdToWikiGroup = [];
 
 	/**
 	 * @param WorkspaceDB $workspaceDB
@@ -42,14 +32,11 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 	}
 
 	/**
-	 * @return void
+	 * Builds base filenames and stores attachments belonging to this table.
 	 * @throws Exception
 	 */
 	public function execute(): void {
-		$this->reservedWikiTitles = [];
-		$this->spaceIdToWikiGroup = $this->workspaceDB->getSpaceIdToWikiGroupMap();
 		$this->addAttachments();
-		$this->checkWikiTitles();
 	}
 
 	/**
@@ -72,17 +59,6 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 	abstract protected function getContentLabel(): string;
 
 	/**
-	 * Checks whether a wiki title already exists in the attachment table, restricted to
-	 * attachments belonging to the given space IDs (the destination-wiki group of the
-	 * attachment being built), so titles don't collide across different output wikis.
-	 *
-	 * @param string $wikiTitle
-	 * @param int[] $spaceIds
-	 * @return bool
-	 */
-	abstract protected function checkWikiTitleExists( string $wikiTitle, array $spaceIds ): bool;
-
-	/**
 	 * Persists a new attachment entry to the attachment table.
 	 *
 	 * @param int $attachmentId
@@ -96,13 +72,7 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 	): void;
 
 	/**
-	 * Returns all stored attachment entries for validity checking.
-	 *
-	 * @return array
-	 */
-	abstract protected function getStoredAttachments(): array;
-
-	/**
+	 * Collects eligible attachments and stores their base filenames.
 	 * @throws Exception
 	 */
 	protected function addAttachments(): void {
@@ -143,10 +113,7 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 			return;
 		}
 
-		$filenameBuilder = new FilenameBuilder(
-			$this->getMapSpaceIdToPrefix(),
-			$this->migrationConfig
-		);
+		$filenameBuilder = $this->createFilenameBuilder();
 
 		/** @var array<int,array{containerId:int,origFilename:string,wikiTitle:string}> $collected */
 		$collected = [];
@@ -170,26 +137,14 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 				"Creating wiki title for attachment ID $attachmentId with title: $attachmentOrigFilename"
 			);
 
-			$contentWikiTitle = $contentIdToWikiTitleMap[$containerId];
-			if ( str_contains( $contentWikiTitle, ':' ) ) {
-				// If string does not contain a colon the page title is located in main namespace of the wiki
-				$contentWikiTitle = substr( $contentWikiTitle, strrpos( $contentWikiTitle, ':' ) + 1 );
-			}
-			$contentWikiTitleParts = explode( '/', $contentWikiTitle );
-			$shortContentWikiTitle = end( $contentWikiTitleParts );
-
-			$attachmentWikiTitle = $this->buildUniqueAttachmentWikiTitle(
+			$attachmentWikiTitle = $this->buildAttachmentWikiTitle(
 				$filenameBuilder,
 				$attachmentId,
 				$attachmentSpaceId,
 				$attachmentOrigFilename,
-				$shortContentWikiTitle,
 				$attachmentFileExtension,
 				'warning'
 			);
-			if ( $attachmentWikiTitle === null ) {
-				continue;
-			}
 
 			$collected[$attachmentId] = [
 				'containerId' => $containerId,
@@ -225,32 +180,26 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 	}
 
 	/**
-	 * Builds a wiki title for an attachment and resolves title collisions by appending
-	 * a counter suffix, delegating to `checkWikiTitleExists()`.
+	 * Builds a base wiki filename without resolving collisions.
 	 *
 	 * @param FilenameBuilder $filenameBuilder
 	 * @param int $attachmentId
 	 * @param int $attachmentSpaceId
 	 * @param string $attachmentOrigFilename
-	 * @param string $contextTitle
 	 * @param string $attachmentFileExtension
 	 * @param string $logLevelOnBuildFailure Log level used when FilenameBuilder throws.
-	 * @return string|null Null if no unique title could be found after MAX_UNCOLLIDE_ATTEMPTS.
-	 * @throws Exception If the FilenameBuilder yields an empty title.
+	 * @return string
 	 */
-	protected function buildUniqueAttachmentWikiTitle(
+	protected function buildAttachmentWikiTitle(
 		FilenameBuilder $filenameBuilder,
 		int $attachmentId,
 		int $attachmentSpaceId,
 		string $attachmentOrigFilename,
-		string $contextTitle,
 		string $attachmentFileExtension,
 		string $logLevelOnBuildFailure = 'warning'
-	): ?string {
+	): string {
 		$extensionWithDot = '';
-		if (
-			$attachmentFileExtension !== ''
-		) {
+		if ( $attachmentFileExtension !== '' ) {
 			$fileExtension = ltrim( $attachmentFileExtension, '.' );
 			if ( $fileExtension !== '' ) {
 				$extensionWithDot = '.' . $fileExtension;
@@ -261,7 +210,7 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 			$attachmentWikiTitle = $filenameBuilder->buildFromAttachmentData(
 				$attachmentSpaceId,
 				$attachmentOrigFilename,
-				$contextTitle
+				''
 			);
 		} catch ( Exception $ex ) {
 			Log::to( 'db' )->log(
@@ -269,80 +218,29 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 				"Could not build target filename for attachment $attachmentId: "
 				. $ex->getMessage()
 			);
-			$attachmentWikiTitle = null;
+			throw $ex;
 		}
 
-		if ( empty( $attachmentWikiTitle ) ) {
-			$message = "TitleCompressor delivers empty wiki title for attachment id $attachmentId";
-
+		if ( $attachmentWikiTitle === '' ) {
+			$message = "FilenameBuilder delivers empty wiki title for attachment id $attachmentId";
 			Log::to( 'db' )->error( $message );
-
-			throw new Exception(
-				$message
-			);
+			throw new Exception( $message );
 		}
 
-		$baseWikiTitle = $attachmentWikiTitle;
-		if ( str_ends_with( $attachmentWikiTitle, $extensionWithDot ) ) {
-			// Cut off file extension for a propper filename building
-			$baseWikiTitle = substr( $baseWikiTitle, 0, -strlen( $extensionWithDot ) );
-		} else {
-			// Add the attachment file extension to the base wiki title if it was not set.
-			$attachmentWikiTitle = $baseWikiTitle . $extensionWithDot;
+		if ( $extensionWithDot !== '' && !str_ends_with( $attachmentWikiTitle, $extensionWithDot ) ) {
+			$attachmentWikiTitle .= $extensionWithDot;
 		}
 
-		// Uncollide file title, scoped to attachments going into the same output wiki.
-		$groupSpaceIds = $this->spaceIdToWikiGroup[$attachmentSpaceId] ?? [ $attachmentSpaceId ];
-		$exists = $this->wikiTitleExists( $attachmentWikiTitle, $groupSpaceIds );
-		$counter = 1;
-		while ( $exists ) {
-			if ( $counter > self::MAX_UNCOLLIDE_ATTEMPTS ) {
-				Log::to( 'db' )->warning(
-					"Could not find unique {$this->getContentLabel()} attachment title for attachment "
-					. "$attachmentId after " . self::MAX_UNCOLLIDE_ATTEMPTS . ' attempts'
-				);
-				return null;
-			}
-
-			$attachmentWikiTitle = $baseWikiTitle . '-(' . $counter . ')' . $extensionWithDot;
-
-			$exists = $this->wikiTitleExists( $attachmentWikiTitle, $groupSpaceIds );
-			$counter++;
-		}
-
-		$this->reservedWikiTitles[$this->wikiGroupKey( $groupSpaceIds )][$attachmentWikiTitle] = true;
 		return $attachmentWikiTitle;
 	}
 
 	/**
-	 * @param string $wikiTitle
-	 * @param int[] $groupSpaceIds Space IDs sharing the destination wiki of the attachment being built.
-	 * @return bool
-	 */
-	private function wikiTitleExists( string $wikiTitle, array $groupSpaceIds ): bool {
-		$groupKey = $this->wikiGroupKey( $groupSpaceIds );
-		return isset( $this->reservedWikiTitles[$groupKey][$wikiTitle] )
-			|| $this->checkWikiTitleExists( $wikiTitle, $groupSpaceIds );
-	}
-
-	/**
-	 * @param int[] $groupSpaceIds
-	 * @return string
-	 */
-	private function wikiGroupKey( array $groupSpaceIds ): string {
-		sort( $groupSpaceIds );
-		return implode( ',', $groupSpaceIds );
-	}
-
-	/**
-	 * Compresses collected wiki titles and persists each attachment via `storeAttachment()`.
+	 * Persists base filenames; the following preprocessor handles collisions and compression.
 	 *
 	 * @param array<int,array{containerId:int,origFilename:string,wikiTitle:string}> $collected
 	 * @return void
 	 */
 	protected function finalizeAndStoreAttachments( array $collected ): void {
-		$collected = $this->compressWikiTitles( $collected );
-
 		foreach ( $collected as $attachmentId => $data ) {
 			Log::to( 'console' )->debug(
 				"Add {$this->getContentLabel()} attachment for attachment ID $attachmentId"
@@ -359,6 +257,19 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 	}
 
 	/**
+	 * Builds file titles without a space namespace unless the compatibility mode requires it.
+	 */
+	protected function createFilenameBuilder(): FilenameBuilder {
+		$spaceIdToPrefixMap = $this->getMapSpaceIdToPrefix();
+		if ( !$this->migrationConfig->getExtNsFileRepoCompat() ) {
+			// TODO: Remove this compatibility-specific namespace handling if the option is retired.
+			$spaceIdToPrefixMap = array_fill_keys( array_keys( $spaceIdToPrefixMap ), '' );
+		}
+
+		return new FilenameBuilder( $spaceIdToPrefixMap, $this->migrationConfig );
+	}
+
+	/**
 	 * Builds the space_id => prefix map used for attachment title generation.
 	 *
 	 * @return array
@@ -367,45 +278,4 @@ abstract class UpdateObjectAttachmentsTableBase extends ProcessorBase {
 		return $this->workspaceDB->getMapSpaceIdToPrefix();
 	}
 
-	/**
-	 * Apply TitleCompressor to shorten attachment wiki titles that exceed 255 characters.
-	 *
-	 * @param array<int,array{containerId:int,origFilename:string,wikiTitle:string}> $collected
-	 * @return array<int,array{containerId:int,origFilename:string,wikiTitle:string}>
-	 */
-	protected function compressWikiTitles( array $collected ): array {
-		$attachmentIdToWikiTitleMap = array_map(
-			static fn ( array $data ) => $data['wikiTitle'],
-			$collected
-		);
-
-		$titleCompressor = new TitleCompressor();
-		$compressedTitlesMap = $titleCompressor->execute( $attachmentIdToWikiTitleMap );
-		$applyCompressedTitles = new ApplyCompressedTitle( $compressedTitlesMap );
-		$compressedMap = $applyCompressedTitles->toMapValues( $attachmentIdToWikiTitleMap );
-
-		foreach ( $compressedMap as $attachmentId => $compressedTitle ) {
-			$collected[$attachmentId]['wikiTitle'] = $compressedTitle;
-		}
-
-		return $collected;
-	}
-
-	/**
-	 * @return void
-	 */
-	private function checkWikiTitles(): void {
-		$validityChecker = new TitleValidityChecker();
-		foreach ( $this->getStoredAttachments() as $attachment ) {
-			$attachmentId = $attachment['attachment_id'];
-			$wikiTitle = $attachment['target_attachment_filename'];
-			if ( !$validityChecker->hasValidLength( $wikiTitle ) ) {
-				$this->writer->addInvalidAttachmentTitle(
-					$attachmentId,
-					$wikiTitle,
-					'Attachment title contains too many characters (>255)'
-				);
-			}
-		}
-	}
 }

@@ -6,8 +6,8 @@ use DOMDocument;
 use DOMNode;
 use DOMText;
 use DOMXPath;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IDomPreprocessor;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Plain text from Confluence that happens to look like wikitext markup (e.g.
@@ -34,12 +34,7 @@ class EscapeWikiMarkup implements IDomPreprocessor {
 		'pre', 'code', 'plain-text-body', 'parameter', 'plain-text-link-body'
 	];
 
-	/**
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		private readonly PlaceholderManager $placeholderManager
-	) {
+	public function __construct( private ConversionContext $context ) {
 	}
 
 	/**
@@ -63,7 +58,7 @@ class EscapeWikiMarkup implements IDomPreprocessor {
 			[ , $before, $content, $after ] = $parts;
 
 			$textNode->data = $before
-				. $this->placeholderManager->getPlaceholder( "<nowiki>$content</nowiki>" )
+				. $this->context->placeholderManager->getPlaceholder( "<nowiki>$content</nowiki>" )
 				. $after;
 		}
 	}

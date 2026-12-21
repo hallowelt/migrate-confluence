@@ -7,8 +7,8 @@ use DOMElement;
 use DOMNode;
 use DOMText;
 use DOMXPath;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IDomPreprocessor;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Pandoc 3.11+ wraps bare URLs in plain text in <nowiki>, which stops MediaWiki
@@ -30,12 +30,7 @@ class ProtectBareUrls implements IDomPreprocessor {
 		'a', 'pre', 'code', 'plain-text-body', 'parameter', 'plain-text-link-body'
 	];
 
-	/**
-	 * @param PlaceholderManager $placeholderManager
-	 */
-	public function __construct(
-		private readonly PlaceholderManager $placeholderManager
-	) {
+	public function __construct( private ConversionContext $context ) {
 	}
 
 	/**
@@ -67,7 +62,9 @@ class ProtectBareUrls implements IDomPreprocessor {
 						$trailing = substr( $trailing, 1 );
 					}
 					// Pandoc escapes "&" in wikitext, too; this avoids accidental HTML entities
-					return $this->placeholderManager->getPlaceholder( str_replace( '&', '&amp;', $url ) ) . $trailing;
+					return $this->context->placeholderManager->getPlaceholder(
+						str_replace( '&', '&amp;', $url )
+					) . $trailing;
 				},
 				$textNode->data
 			);

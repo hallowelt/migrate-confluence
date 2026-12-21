@@ -142,6 +142,9 @@ interface IExtractorDataWriter extends IDataWriter {
 		string $targetAttachmentFilename
 	): bool;
 
+	/** Updates the target filename of a page attachment. */
+	public function updatePageAttachmentTargetFilename( int $attachmentId, string $targetAttachmentFilename ): bool;
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $wikiTitle
@@ -166,6 +169,11 @@ interface IExtractorDataWriter extends IDataWriter {
 		string $targetAttachmentFilename
 	): bool;
 
+	/** Updates the target filename of a blog post attachment. */
+	public function updateBlogPostAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
+	): bool;
+
 	/**
 	 * @param int $attachmentId
 	 * @param string $originalAttachmentFilename
@@ -177,6 +185,11 @@ interface IExtractorDataWriter extends IDataWriter {
 		int $attachmentId,
 		string $originalAttachmentFilename,
 		string $targetAttachmentFilename
+	): bool;
+
+	/** Updates the target filename of an additional attachment. */
+	public function updateAdditionalAttachmentTargetFilename(
+		int $attachmentId, string $targetAttachmentFilename
 	): bool;
 
 	/**

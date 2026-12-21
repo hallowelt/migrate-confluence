@@ -3,8 +3,9 @@
 namespace HalloWelt\MigrateConfluence\Tests\Converter\Processor;
 
 use DOMDocument;
-use HalloWelt\MigrateConfluence\Converter\Processor\CsvTableMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\JsonFromTableMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CsvTable;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\JsonFromTable;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
@@ -32,7 +33,13 @@ class SpreadsheetTableMacroTest extends ProcessorTestCase {
 		);
 
 		$dataLookup = new DBConversionDataLookup( ( new WorkspaceDbMock() )->createWithExtNsFileRepoCompat() );
-		$processor = new $processorClass( $dataLookup, 23, 'SomePage', new MigrationConfig( [] ) );
+		$context = ConversionContextTestFactory::fromProcessorArguments(
+			$dataLookup,
+			23,
+			'SomePage',
+			new MigrationConfig( [] )
+		);
+		$processor = new $processorClass( $context );
 		$processor->process( $dom );
 		$actual = $dom->saveXML( $dom->documentElement );
 
@@ -49,20 +56,20 @@ class SpreadsheetTableMacroTest extends ProcessorTestCase {
 
 		return [
 			'csv-table' => [
-				CsvTableMacro::class, 'csv-table', $attachment( 'Dummy_3.xls' ),
+				CsvTable::class, 'csv-table', $attachment( 'Dummy_3.xls' ),
 				'{{#spreadsheetrange:DEVOPS:SomePage-Dummy_3.xls|format=table}}', false
 			],
 			'json-from-table' => [
-				JsonFromTableMacro::class, 'json-from-table',
+				JsonFromTable::class, 'json-from-table',
 				$attachment( 'Dummy_3.xls' ) . '<ac:parameter ac:name="format">markdown</ac:parameter>',
 				'{{#spreadsheetrange:DEVOPS:SomePage-Dummy_3.xls|format=table}}', false
 			],
 			'attachment not migrated' => [
-				CsvTableMacro::class, 'csv-table', $attachment( 'Unknown.csv' ),
+				CsvTable::class, 'csv-table', $attachment( 'Unknown.csv' ),
 				'[[Category:Broken_macro/csv-table]]', true
 			],
 			'source other than attachment' => [
-				JsonFromTableMacro::class, 'json-from-table',
+				JsonFromTable::class, 'json-from-table',
 				'<ac:parameter ac:name="source">url</ac:parameter>',
 				'[[Category:Broken_macro/json-from-table]]', true
 			],

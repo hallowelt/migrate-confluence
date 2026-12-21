@@ -4,17 +4,18 @@ namespace HalloWelt\MigrateConfluence\Converter\Processor;
 
 use DOMElement;
 use DOMNode;
-use HalloWelt\MigrateConfluence\Converter\DataWriter\IConverterDataWriter;
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IProcessor;
-use HalloWelt\MigrateConfluence\Utility\ConversionHelper;
+use HalloWelt\MigrateConfluence\Converter\Trait\ConversionHelper;
 use HalloWelt\MigrateConfluence\Utility\FilenameResolver;
-use HalloWelt\MigrateConfluence\Utility\PlaceholderManager;
 
 /**
  * Shared logic used by both the <ac:image> processor (Image) and the raw
  * HTML <img> processor (ImgHtml).
  */
-abstract class ImageProcessorBase extends ConversionHelper implements IProcessor {
+abstract class ImageProcessorBase implements IProcessor {
+
+	use ConversionHelper;
 
 	private const IMAGE_EXTENSION_FALLBACK = 'jpg';
 
@@ -25,11 +26,7 @@ abstract class ImageProcessorBase extends ConversionHelper implements IProcessor
 
 	protected FilenameResolver $filenameResolver;
 
-	public function __construct(
-		protected IConverterDataWriter $writer,
-		protected int $currentSpaceId,
-		protected PlaceholderManager $placeholderManager,
-	) {
+	public function __construct( protected ConversionContext $context ) {
 	}
 
 	/**
@@ -121,13 +118,15 @@ abstract class ImageProcessorBase extends ConversionHelper implements IProcessor
 			$templateParams[] = "$name=$value";
 		}
 
-		$this->writer->registerDefaultPage(
-			$this->currentSpaceId,
+		$this->context->writer->registerDefaultPage(
+			$this->context->spaceId,
 			"ExternalImage"
 		);
 
 		// Placeholder prevents pandoc from wrapping URLs in the template in <nowiki> or escaping them
-		return $this->placeholderManager->getPlaceholder( '{{ExternalImage|' . implode( '|', $templateParams ) . '}}' );
+		return $this->context->placeholderManager->getPlaceholder(
+			'{{ExternalImage|' . implode( '|', $templateParams ) . '}}'
+		);
 	}
 
 	/**

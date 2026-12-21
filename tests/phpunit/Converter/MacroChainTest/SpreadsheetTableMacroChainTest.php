@@ -2,9 +2,10 @@
 
 namespace HalloWelt\MigrateConfluence\Tests\Converter\MacroChainTest;
 
-use HalloWelt\MigrateConfluence\Converter\Processor\CsvTableMacro;
-use HalloWelt\MigrateConfluence\Converter\Processor\JsonFromTableMacro;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\CsvTable;
+use HalloWelt\MigrateConfluence\Converter\Processor\Common\Macro\JsonFromTable;
 use HalloWelt\MigrateConfluence\Converter\UnhandledMacroConverter;
+use HalloWelt\MigrateConfluence\Tests\Converter\ConversionContextTestFactory;
 use HalloWelt\MigrateConfluence\Tests\Database\WorkspaceDbMock;
 use HalloWelt\MigrateConfluence\Utility\DBConversionDataLookup;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
@@ -44,8 +45,22 @@ class SpreadsheetTableMacroChainTest extends MacroChainTestBase {
 		$migrationConfig = new MigrationConfig( [] );
 
 		return [
-			new CsvTableMacro( $dataLookup, 23, 'SomePage', $migrationConfig ),
-			new JsonFromTableMacro( $dataLookup, 23, 'SomePage', $migrationConfig ),
+			new CsvTable(
+				ConversionContextTestFactory::fromProcessorArguments(
+					$dataLookup,
+					23,
+					'SomePage',
+					$migrationConfig
+				)
+			),
+			new JsonFromTable(
+				ConversionContextTestFactory::fromProcessorArguments(
+					$dataLookup,
+					23,
+					'SomePage',
+					$migrationConfig
+				)
+			),
 		];
 	}
 

@@ -2,6 +2,7 @@
 
 namespace HalloWelt\MigrateConfluence\Converter\Postprocessor;
 
+use HalloWelt\MigrateConfluence\Converter\ConversionContext;
 use HalloWelt\MigrateConfluence\Converter\IPostprocessor;
 
 /**
@@ -9,11 +10,7 @@ use HalloWelt\MigrateConfluence\Converter\IPostprocessor;
  */
 class AddDisplayTitle implements IPostprocessor {
 
-	/**
-	 * @param string $confluencePageTitle
-	 * @param string $wikiTitle
-	 */
-	public function __construct( private string $confluencePageTitle, private string $wikiTitle ) {
+	public function __construct( private ConversionContext $context ) {
 	}
 
 	/**
@@ -22,13 +19,13 @@ class AddDisplayTitle implements IPostprocessor {
 	 */
 	public function postprocess( string $wikiText ): string {
 		/* strip, in this order, namespace and parent pages */
-		$baseWikiTitle = basename( preg_replace( '/[^:]*:/', '', $this->wikiTitle ) );
+		$baseWikiTitle = basename( preg_replace( '/[^:]*:/', '', $this->context->wikiPageTitle ) );
 
 		/* replace the minimal set of characters interfering with the wikisyntax
 		 * below. Keep "foo/bar" structures intact, since that is allowed in
 		 * Confluence and we want to compare against a most authentic original
 		 * title. That's also why we cannot use TitleBuilder to sanitize it. */
-		$baseConfluenceTitle = str_replace( [ '}', '|', '\\', ], '', $this->confluencePageTitle );
+		$baseConfluenceTitle = str_replace( [ '}', '|', '\\', ], '', $this->context->confluencePageTitle );
 
 		if ( $baseWikiTitle !== str_replace( ' ', '_', $baseConfluenceTitle ) ) {
 			/* append and set the magic word with noreplace, so that a

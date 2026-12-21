@@ -3,6 +3,7 @@
 namespace HalloWelt\MigrateConfluence\Composer\Processor;
 
 use HalloWelt\MediaWiki\Lib\MediaWikiXML\Builder;
+use HalloWelt\MigrateConfluence\Composer\OutputPaths;
 use HalloWelt\MigrateConfluence\Utility\DBComposerDataLookup;
 use HalloWelt\MigrateConfluence\Utility\Hooks\ComposerHooks;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
@@ -33,7 +34,7 @@ class Categories extends ProcessorBase {
 
 	/** @inheritDoc */
 	protected function getOutputName(): string {
-		return 'categories';
+		return OutputPaths::CATEGORIES_NAME;
 	}
 
 	/** @inheritDoc */
