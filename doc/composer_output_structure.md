@@ -142,7 +142,8 @@ import file. One `users.xml` containing all migrated users is written at
 `workspace/result/_config/users.xml` for the whole migration, outside the per-wiki directories.
 Each package wiki directory also contains `SITENAME`, `DESC`, and `LANG` files for
 the content importer to use when creating farm instances. Currently, `SITENAME` is
-the target wiki name, `DESC` is empty, and `LANG` is `en`.
+the target wiki name, `DESC` is empty, and `LANG` is the wiki's
+[`mw-lang-code`](./configuration.md#mw-lang-code) (`en` if not set).
 Per-namespace skipped-page logs are stored below `_log/<namespace>/`, and invalid
 content reports and `invalid-contents-<namespace>.xml` are stored below
 `_invalid/<namespace>/`. These metadata files and directories do not use the

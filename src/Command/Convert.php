@@ -4,12 +4,11 @@ namespace HalloWelt\MigrateConfluence\Command;
 
 use Exception;
 use HalloWelt\MediaWiki\Lib\Migration\Command\Convert as CommandConvert;
-use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
 use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\IConverter;
 use HalloWelt\MediaWiki\Lib\Migration\IOutputAwareInterface;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
-use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Command\Traits\ExecutionTimeTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Converter\ConfluenceConverterBase;
@@ -24,7 +23,6 @@ use HalloWelt\MigrateConfluence\IDestinationPathAware;
 use HalloWelt\MigrateConfluence\Utility\DirectoryHelper;
 use HalloWelt\MigrateConfluence\Utility\MigrationConfig;
 use HalloWelt\MigrateConfluence\Utility\Version;
-use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -33,6 +31,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Convert extends CommandConvert {
 
 	use ParallelCommandTrait;
+	use ExecutionTimeTrait;
 	use SetupConfigTrait;
 
 	/** @var string */
@@ -138,18 +137,6 @@ class Convert extends CommandConvert {
 		if ( is_dir( $dir ) ) {
 			rmdir( $dir );
 		}
-	}
-
-	protected function logExecutionTime(): void {
-		if ( $this->shouldSkipExecutionTimeLogging() ) {
-			return;
-		}
-		if ( $this->workspace === null ) {
-			$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
-			$this->executionTimeBuckets = new DataBuckets( [ 'execution-time' ] );
-			$this->executionTimeBuckets->loadFromWorkspace( $this->workspace );
-		}
-		parent::logExecutionTime();
 	}
 
 	/**

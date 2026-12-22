@@ -197,6 +197,24 @@ See [`doc/output_profiles.md`](./output_profiles.md) for details.
 Without a wikis CSV (or for spaces it omits), the profile also decides how spaces
 are mapped to wikis: see [Defaults without a CSV](#defaults-without-a-csv).
 
+### `confluence-base-urls`
+
+* Type: list of strings
+* Default: `[]`
+
+The URLs under which your Confluence is reachable. Links to these addresses are converted
+to wiki links if their target is part of the export. Only `http` and `https` are valid.
+A port and a context path are allowed. Links that cannot be resolved are not converted
+and get the category `Broken_link`.
+See [Links to Confluence URLs](./behavior.md#links-to-confluence-urls).
+
+```yaml
+config:
+  confluence-base-urls:
+    - https://confluence.example.org
+    - http://wiki.example.org:8090/confluence
+```
+
 ### `csv-delimiter`
 
 * Type: string
@@ -265,8 +283,8 @@ Example:
 confluence-space-key,wiki-name,wiki-namespace,wiki-root-page,mw-lang-code
 PROD,production,,,en
 MAR,marketing,,Marketing,de
-ADV,marketing,,Advertising,
-EVENT,marketing,Events,,
+ADV,marketing,,Advertising,de
+EVENT,marketing,Events,,de
 ```
 
 ### Defaults without a CSV
@@ -323,3 +341,13 @@ several spaces into the same wiki and namespace.
 Optional. The MediaWiki language code to use for translated content and the
 default main page title in this space's target wiki (for example, `en` or
 `de`). If omitted or empty, the language defaults to `en`.
+
+Supported languages: `en` and `de`. Codes are case-insensitive. A code with several parts,
+such as `de-formal`, uses the language of the longest matching prefix (`de`). Codes without
+a match, and malformed codes, fall back to `en`. A space without a code gets `en`, even if
+other spaces of the same wiki have one. The main page title and the title of the attachments
+list are translated.
+
+Use the same code on every row of a wiki. If the codes differ, the wiki's language
+(the `LANG` file of the [content-install package](#use-content-install-package)) is the
+code of one of the rows; which one is not defined.

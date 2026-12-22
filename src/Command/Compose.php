@@ -9,6 +9,7 @@ use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
 use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
 use HalloWelt\MediaWiki\Lib\Migration\Workspace;
+use HalloWelt\MigrateConfluence\Command\Traits\ExecutionTimeTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Composer\DataWriter\ComposerDataWriter;
@@ -30,6 +31,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 class Compose extends CommandCompose {
 
 	use ParallelCommandTrait;
+	use ExecutionTimeTrait;
 	use SetupConfigTrait;
 
 	/**
@@ -138,7 +140,7 @@ class Compose extends CommandCompose {
 			$writer = new ComposerDataWriter();
 			$pool = new WorkerPool( $output, $writer );
 			// Total duration should cover workers + finalize pass, not just the (short)
-			// finalize pass on its own — see logExecutionTime()/initExecutionTime() overrides.
+			// finalize pass on its own; initExecutionTime() keeps this timer.
 			$this->executionTime = new ExecutionTime();
 			$result = $pool->run( WorkerPool::baseCommandFromArgv(), $workers );
 			if ( $result !== Command::SUCCESS ) {
@@ -156,35 +158,19 @@ class Compose extends CommandCompose {
 			$result = parent::execute( $input, $output );
 			$this->setFinalStep( false );
 
-			// Log the total (workers + finalize) execution time once, now that finalize's
-			// own processFiles() run has set up $this->workspace/executionTimeBuckets.
+			// Log the total (workers + finalize) execution time once.
 			$this->logExecutionTime();
 
 			return $result;
 		}
 
-		return parent::execute( $input, $output );
-	}
-
-	/**
-	 * @inheritDoc
-	 */
-	protected function initExecutionTime(): void {
-		if ( $this->isFinalStep() ) {
-			$this->preserveExecutionTime();
-			return;
+		$this->initExecutionTime();
+		$result = parent::execute( $input, $output );
+		if ( $result === Command::SUCCESS ) {
+			$this->logExecutionTime();
 		}
-		parent::initExecutionTime();
-	}
 
-	/**
-	 * @inheritDoc
-	 */
-	protected function logExecutionTime(): void {
-		if ( $this->shouldSkipExecutionTimeLogging() || $this->isFinalStep() ) {
-			return;
-		}
-		parent::logExecutionTime();
+		return $result;
 	}
 
 	/**
@@ -208,8 +194,6 @@ class Compose extends CommandCompose {
 		$this->ensureTargetDirs();
 		$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
 
-		$this->initExecutionTime();
-
 		$this->buckets = new DataBuckets( $this->getBucketKeys() );
 		$this->buckets->loadFromWorkspace( $this->workspace );
 
@@ -223,8 +207,6 @@ class Compose extends CommandCompose {
 			}
 			$composer->buildXML( $mediawikixmlbuilder );
 		}
-
-		$this->logExecutionTime();
 
 		return 0;
 	}
