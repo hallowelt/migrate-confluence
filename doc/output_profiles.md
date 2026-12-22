@@ -41,3 +41,10 @@ Known differences to the SMW version on Galaxy:
     the space home page).
 * `children`: `sort=creation|modified` uses DPL, sorting by title uses SubPageList.
     `depth`, `all`, `style` and `excerpt` are not supported.
+
+The `tasks-report-macro` becomes the `<galaxy_tasks>` tag of the
+BlueSpiceGalaxyDistributionConnector (requires SimpleTasks). Supported
+parameters are `spaces`, `pages`, `labels`, `assignees`, `creators`, `status`,
+`pageSize` and the created, completed and due date limits (`YYYY-MM-DD`). For
+`spaces`, only `@self` (the namespace of the page's space) and `@all` are
+supported. Other parameters and space keys are kept in an HTML comment next to the tag.
