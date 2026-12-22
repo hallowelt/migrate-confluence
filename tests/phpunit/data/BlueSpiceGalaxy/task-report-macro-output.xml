@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">
+	<p>
+		convert:placeholder=0
+	</p>
+	convert:placeholder=1
+</xml>

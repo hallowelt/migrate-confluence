@@ -1,0 +1,5 @@
+<galaxy_tasks assignees="TheFirstUser" limit="10" /><!-- tasks-report-macro parameters not fully migrated: spaces=MT, spaces=AB -->
+
+<galaxy_tasks assignees="TheFirstUser,TheSecondUser" limit="10" status="completed" /><!-- tasks-report-macro parameters not fully migrated: spaces=MT -->
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}
