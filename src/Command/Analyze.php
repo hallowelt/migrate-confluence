@@ -3,14 +3,13 @@
 namespace HalloWelt\MigrateConfluence\Command;
 
 use HalloWelt\MediaWiki\Lib\Migration\Command\Analyze as CommandAnalyze;
-use HalloWelt\MediaWiki\Lib\Migration\DataBuckets;
 use HalloWelt\MediaWiki\Lib\Migration\ExecutionTime;
 use HalloWelt\MediaWiki\Lib\Migration\Logging\Log;
-use HalloWelt\MediaWiki\Lib\Migration\Workspace;
 use HalloWelt\MigrateConfluence\Analyzer\ConfluenceAnalyzer;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerDirectDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\AnalyzerPipeDataWriter;
 use HalloWelt\MigrateConfluence\Analyzer\DataWriter\IAnalyzeDataWriter;
+use HalloWelt\MigrateConfluence\Command\Traits\ExecutionTimeTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\ParallelCommandTrait;
 use HalloWelt\MigrateConfluence\Command\Traits\SetupConfigTrait;
 use HalloWelt\MigrateConfluence\Database\DataWriter\PipeChannel;
@@ -24,7 +23,6 @@ use HalloWelt\MigrateConfluence\Utility\Sanitizer;
 use HalloWelt\MigrateConfluence\Utility\TitleValidityChecker;
 use HalloWelt\MigrateConfluence\Utility\Version;
 use HalloWelt\MigrateConfluence\Utility\WikisConfig;
-use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -34,6 +32,7 @@ use Throwable;
 class Analyze extends CommandAnalyze {
 
 	use ParallelCommandTrait;
+	use ExecutionTimeTrait;
 	use SetupConfigTrait;
 
 	/** @var IAnalyzeDataWriter|null */
@@ -236,18 +235,6 @@ class Analyze extends CommandAnalyze {
 		$analyzer->analyze( $file );
 
 		return true;
-	}
-
-	protected function logExecutionTime(): void {
-		if ( $this->shouldSkipExecutionTimeLogging() ) {
-			return;
-		}
-		if ( $this->workspace === null ) {
-			$this->workspace = new Workspace( new SplFileInfo( $this->dest ) );
-			$this->executionTimeBuckets = new DataBuckets( [ 'execution-time' ] );
-			$this->executionTimeBuckets->loadFromWorkspace( $this->workspace );
-		}
-		parent::logExecutionTime();
 	}
 
 	/** Analysis results go to the DB, so no file buckets are needed. */
