@@ -1,0 +1,49 @@
+<noinclude>Template added by Confluence migration to render space attachments.
+
+<templatedata>
+{
+    "description": {
+        "en": "Renders space attachments as a list.",
+        "de": "Gibt Space-Anhänge als Liste aus."
+    },
+    "params": {
+        "1": {
+            "label": {
+                "en": "Attachments",
+                "de": "Anhänge"
+            },
+            "type": "content",
+            "required": false,
+            "description": {
+                "en": "Pipe-separated attachment links.",
+                "de": "Durch senkrechte Striche getrennte Anhangslinks."
+            }
+        },
+        "empty": {
+            "label": {
+                "en": "Empty list",
+                "de": "Leere Liste"
+            },
+            "type": "boolean",
+            "required": false,
+            "description": {
+                "en": "Show the empty-list message.",
+                "de": "Die Meldung für eine leere Liste anzeigen."
+            }
+        },
+        "broken": {
+            "label": {
+                "en": "Incomplete data",
+                "de": "Unvollständige Daten"
+            },
+            "type": "boolean",
+            "required": false,
+            "description": {
+                "en": "Mark incomplete attachment data.",
+                "de": "Unvollständige Anhangsdaten markieren."
+            }
+        }
+    }
+}
+</templatedata></noinclude><includeonly>{{#if:{{{empty|}}}|No attachments found.|{{#arraymap:{{{1|}}}|{{!}}|@@|* @@|
+}}}}{{#if:{{{broken|}}}|[[Category:Broken_macro/space-attachments]]}}</includeonly>

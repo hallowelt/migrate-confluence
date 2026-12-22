@@ -521,6 +521,12 @@ abstract class ConfluenceConverterBase extends PandocHTML implements IDestinatio
 		if ( isset( $macroProcessors['livesearch'] ) ) {
 			$macroProcessors['livesearch']->process( $dom );
 		}
+		if ( isset( $macroProcessors['listlabels'] ) ) {
+			$macroProcessors['listlabels']->process( $dom );
+		}
+		if ( isset( $macroProcessors['space-attachments'] ) ) {
+			$macroProcessors['space-attachments']->process( $dom );
+		}
 	}
 
 	/** Preserves selected HTML elements before Pandoc processes the document. */

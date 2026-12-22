@@ -1,0 +1,6 @@
+<xml xmlns:ac="sample_namespace" xmlns:ri="sample_second_namespace">
+	<p><ac:structured-macro ac:name="space-attachments">
+		<ac:parameter ac:name="space"><ri:space ri:space-key="MKT" /></ac:parameter>
+		<ac:parameter ac:name="showFilter">false</ac:parameter>
+	</ac:structured-macro></p>
+</xml>

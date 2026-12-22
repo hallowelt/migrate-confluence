@@ -68,6 +68,11 @@ class DBConversionDataLookup {
 		return $this->workspaceDB->getWikiPageTitleFromPageId( $pageId );
 	}
 
+	/** Returns the migrated title for a blog post ID. */
+	public function getWikiBlogPostTitleFromBlogPostId( int $blogPostId ): ?string {
+		return $this->workspaceDB->getWikiBlogPostTitleFromBlogPostId( $blogPostId );
+	}
+
 	/**
 	 * @param string $markerRef
 	 * @return array|null
@@ -95,6 +100,16 @@ class DBConversionDataLookup {
 		}
 
 		return $this->workspaceDB->getSpaceIdFromSpaceKey( $spaceKey );
+	}
+
+	/**
+	 * Returns unique category labels used by pages, blog posts, and attachments in the given spaces.
+	 *
+	 * @param int[] $spaceIds
+	 * @return string[] Labels found in the supplied spaces.
+	 */
+	public function getCategoryLabelsForSpaceIds( array $spaceIds ): array {
+		return $this->workspaceDB->getCategoryLabelsForSpaceIds( $spaceIds );
 	}
 
 	/**
@@ -172,6 +187,11 @@ class DBConversionDataLookup {
 	 */
 	public function getSpaceMainPageWikiTitleForSpaceId( int $spaceId ): ?string {
 		return $this->workspaceDB->getSpaceMainPageWikiTitleForSpaceId( $spaceId );
+	}
+
+	/** Returns the homepage page ID for a space. */
+	public function getSpaceHomepageIdForSpaceId( int $spaceId ): ?int {
+		return $this->workspaceDB->getSpaceHomepageIdForSpaceId( $spaceId );
 	}
 
 	/**
@@ -388,6 +408,16 @@ class DBConversionDataLookup {
 	 */
 	public function getPageAttachmentsForPageId( int $pageId ): array {
 		return $this->workspaceDB->getPageAttachmentsForPageId( $pageId );
+	}
+
+	/** Returns attachment mappings for pages in a space. */
+	public function getPageAttachments( ?int $spaceId = null ): array {
+		return $this->workspaceDB->getPageAttachments( $spaceId );
+	}
+
+	/** Returns attachment mappings for blog posts in a space. */
+	public function getBlogPostAttachments( ?int $spaceId = null ): array {
+		return $this->workspaceDB->getBlogPostAttachments( $spaceId );
 	}
 
 	/**

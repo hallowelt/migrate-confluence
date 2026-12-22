@@ -1,0 +1,3 @@
+{{ListCategories|Beta{{!}}Zeta}}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}

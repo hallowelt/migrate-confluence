@@ -1,0 +1,1 @@
+<noinclude>Widget added by Confluence migration to render the "html" macro. Requires Extension:Widgets. This widget emits HTML without escaping it; only use it for trusted content and restrict who can edit this widget page.</noinclude><includeonly>{$html}</includeonly>

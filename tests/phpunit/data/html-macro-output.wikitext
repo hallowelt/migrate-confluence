@@ -1,0 +1,11 @@
+{{HTML|html=<div>plain body</div>}}
+
+{{HTML|html=<strong>rich body</strong>}}
+
+{{HTML|html=<div>
+			<div>
+				<strong>rich body</strong>
+			</div>
+		</div>}}
+
+{{DISPLAYTITLE:SomeConfluenceTitle|noreplace}}
