@@ -42,18 +42,30 @@ class TranslatableString {
 		return new Message( $key, false, false );
 	}
 
-	/** Loads one language catalogue from the repository's i18n directory. */
+	/**
+	 * Loads one language catalogue from the repository's i18n directory. A code like `de-formal`
+	 * falls back to `de` by stripping trailing `-` parts; matching is case-insensitive.
+	 */
 	private function loadMessages( string $language ): array|false {
 		if ( !preg_match( '/^[A-Za-z0-9_-]+$/D', $language ) ) {
 			return false;
 		}
 
-		$path = dirname( __DIR__, 2 ) . '/i18n/' . $language . '.json';
-		if ( !is_file( $path ) ) {
-			return false;
+		$files = [];
+		foreach ( glob( dirname( __DIR__, 2 ) . '/i18n/*.json' ) ?: [] as $file ) {
+			$files[strtolower( basename( $file, '.json' ) )] = $file;
 		}
 
-		$json = file_get_contents( $path );
+		$language = strtolower( $language );
+		while ( !isset( $files[$language] ) ) {
+			$pos = strrpos( $language, '-' );
+			if ( $pos === false ) {
+				return false;
+			}
+			$language = substr( $language, 0, $pos );
+		}
+
+		$json = file_get_contents( $files[$language] );
 		if ( $json === false ) {
 			return false;
 		}
